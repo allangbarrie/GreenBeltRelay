@@ -20,6 +20,7 @@ export const keys = {
   leaderboard: (eventId: number, afterStage?: number) => ['events', eventId, 'standings', 'leaderboard', afterStage ?? 'latest'] as const,
   mountains: (eventId: number) => ['events', eventId, 'standings', 'mountains'] as const,
   recordBreakers: (eventId: number) => ['events', eventId, 'standings', 'record-breakers'] as const,
+  missingResults: (eventId: number) => ['events', eventId, 'standings', 'missing-results'] as const,
   records: ['records'] as const,
   teams: (eventId: number) => ['teams', 'event', eventId] as const,
   team: (teamId: number) => ['teams', teamId] as const,
@@ -408,6 +409,15 @@ function useInvalidateResults() {
       queryClient.invalidateQueries({ queryKey: ['stages'] }),
       queryClient.invalidateQueries({ queryKey: ['events'] }),
     ])
+}
+
+/** Teams with no result on stages that have results. Under 'standings', so live updates refresh it too. */
+export function useMissingResults(eventId: number | undefined) {
+  return useQuery({
+    queryKey: keys.missingResults(eventId ?? 0),
+    queryFn: () => unwrap(api.GET('/api/events/{eventId}/results/missing', { params: { path: { eventId: eventId! } } })),
+    enabled: eventId !== undefined,
+  })
 }
 
 export function useSaveResults(eventId: number) {

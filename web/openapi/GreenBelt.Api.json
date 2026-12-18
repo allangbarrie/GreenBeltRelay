@@ -533,6 +533,42 @@
         }
       }
     },
+    "/api/events/{eventId}/results/missing": {
+      "get": {
+        "tags": [
+          "Results import"
+        ],
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MissingResultsDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
     "/api/events/{eventId}/results-sheet": {
       "get": {
         "tags": [
@@ -2138,7 +2174,8 @@
           "new",
           "updates",
           "unchanged",
-          "errors"
+          "errors",
+          "missing"
         ],
         "type": "object",
         "properties": {
@@ -2163,6 +2200,12 @@
           "errors": {
             "type": "integer",
             "format": "int32"
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MissingResultsDto"
+            }
           }
         }
       },
@@ -2426,6 +2469,34 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "MissingResultsDto": {
+        "required": [
+          "stageId",
+          "stageNumber",
+          "stageName",
+          "teams"
+        ],
+        "type": "object",
+        "properties": {
+          "stageId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stageNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stageName": {
+            "type": "string"
+          },
+          "teams": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

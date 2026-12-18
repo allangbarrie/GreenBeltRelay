@@ -680,3 +680,24 @@ label.button:has(input:focus-visible) {
     animation: none;
   }
 }
+
+/* A list of stages with teams still missing a result. */
+.alert--warn {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+
+.alert--warn a {
+  color: inherit;
+  font-weight: 600;
+}
+
+.alert--warn h3 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+
+.missing-list {
+  margin: 0;
+  padding-left: 1.25rem;
+}

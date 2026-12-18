@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Schema } from '../../api/client'
 import {
   useCurrentEvent,
+  useMissingResults,
   usePreviewCsv,
   usePreviewSheet,
   useResultsSheet,
@@ -20,6 +21,7 @@ vi.mock('../../api/queries', () => ({
   usePreviewCsv: vi.fn(),
   usePreviewSheet: vi.fn(),
   useSaveResults: vi.fn(),
+  useMissingResults: vi.fn(),
 }))
 
 const row = (overrides: Partial<Schema<'ImportRowDto'>>): Schema<'ImportRowDto'> => ({
@@ -50,6 +52,7 @@ const preview: Schema<'ImportPreviewDto'> = {
   updates: 1,
   unchanged: 1,
   errors: 1,
+  missing: [{ stageId: 21, stageNumber: 1, stageName: 'Start', teams: ['Canal Path AC', 'Hilltop Harriers'] }],
 }
 
 const saveMutate = vi.fn()
@@ -66,6 +69,7 @@ function setup({ sheetUrl = null as string | null } = {}) {
   } as never)
   vi.mocked(usePreviewSheet).mockReturnValue(idle as never)
   vi.mocked(useSaveResults).mockReturnValue({ ...idle, mutate: saveMutate } as never)
+  vi.mocked(useMissingResults).mockReturnValue({ data: [], isPending: false, isError: false } as never)
 
   const router = createMemoryRouter([{ path: '/admin/results', element: <AdminResultsPage /> }], { initialEntries: ['/admin/results'] })
   render(<RouterProvider router={router} />)
@@ -87,6 +91,15 @@ describe('AdminResultsPage', () => {
 
     await user.click(screen.getByLabelText('Show unchanged rows'))
     expect(within(table).getAllByRole('row')).toHaveLength(1 + 4)
+  })
+
+  it('lists teams that would still have no result on the stages in the file', async () => {
+    setup()
+    await userEvent.setup().upload(screen.getByLabelText('Upload CSV file'), new File(['x'], 'results.csv'))
+
+    const missing = screen.getByRole('heading', { name: 'Still missing after this import' }).parentElement!
+    expect(within(missing).getByText(/Canal Path AC, Hilltop Harriers/)).toBeInTheDocument()
+    expect(within(missing).getByRole('link', { name: 'Stage 1, Start' })).toHaveAttribute('href', '/admin/results/21')
   })
 
   it('saves only new and changed rows', async () => {

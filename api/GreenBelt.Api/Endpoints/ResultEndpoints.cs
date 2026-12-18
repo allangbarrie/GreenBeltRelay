@@ -22,6 +22,7 @@ public static class ResultEndpoints
         byEvent.MapPost("/results/import/csv", PreviewCsv);
         byEvent.MapPost("/results/import/sheet", PreviewSheet);
         byEvent.MapPost("/results", SaveResults);
+        byEvent.MapGet("/results/missing", MissingResults);
         byEvent.MapGet("/results-sheet", GetResultsSheet);
         byEvent.MapPut("/results-sheet", SetResultsSheet);
 
@@ -91,7 +92,7 @@ public static class ResultEndpoints
         var lines = request.Results
             .Select((r, i) => ResultSheet.ReadLine(i + 1, r.StageNumber.ToString(), r.BibNumber.ToString(), FormatForSheet(r.Time)))
             .ToList();
-        var rows = await ResultChecker.CheckAsync(db, eventId, lines, ct);
+        var rows = (await ResultChecker.CheckAsync(db, eventId, lines, ct)).Rows;
 
         var errors = rows
             .Select((r, i) => (Index: i, r.Dto.Error))
@@ -119,6 +120,31 @@ public static class ResultEndpoints
             await live.ResultsChangedAsync(eventId, changed);
         }
         return TypedResults.Ok(saved);
+    }
+
+    /// <summary>
+    /// Every team should have a result on every stage. For each stage that has any results so far, the teams that
+    /// don't. Stages with no results at all aren't listed: they simply haven't been run or imported yet.
+    /// </summary>
+    static async Task<Results<Ok<List<MissingResultsDto>>, NotFound>> MissingResults(int eventId, GreenBeltDbContext db, CancellationToken ct)
+    {
+        if (!await db.Events.AnyAsync(e => e.Id == eventId, ct))
+        {
+            return TypedResults.NotFound();
+        }
+
+        var covered = (await db.Results
+                .Where(r => r.Stage!.EventId == eventId)
+                .Select(r => new { r.Bib!.TeamId, r.StageId })
+                .Distinct()
+                .ToListAsync(ct))
+            .Select(r => (r.TeamId, r.StageId))
+            .ToHashSet();
+        var stageIds = covered.Select(c => c.StageId).ToHashSet();
+        var stages = await db.Stages.AsNoTracking().Where(s => s.EventId == eventId && stageIds.Contains(s.Id)).ToListAsync(ct);
+        var teams = await db.Teams.Where(t => t.EventId == eventId).Select(t => new ResultChecker.TeamRef(t.Id, t.Name)).ToListAsync(ct);
+
+        return TypedResults.Ok(ResultChecker.MissingResults(stages, teams, covered));
     }
 
     static string FormatForSheet(TimeSpan time) => time > TimeSpan.Zero ? RaceTime.Format(time) : time.ToString();
@@ -165,6 +191,16 @@ public static class ResultEndpoints
         if (bib is null)
         {
             return ApiProblems.Invalid("BibNumber", $"Bib {bibNumber} isn't issued to any team.");
+        }
+
+        // One runner per team per stage, as the import checks: a second would be counted twice in the team's total.
+        var teammate = await db.Results
+            .Where(r => r.StageId == stageId && r.Bib!.TeamId == bib.TeamId && r.BibId != bib.Id)
+            .Select(r => new { r.Bib!.Number, Team = r.Bib.Team!.Name })
+            .FirstOrDefaultAsync(ct);
+        if (teammate is not null)
+        {
+            return ApiProblems.Invalid("BibNumber", $"{teammate.Team} already has a result on this stage from bib {teammate.Number}. If this one is right, remove that result first.");
         }
 
         var result = await db.Results.FirstOrDefaultAsync(r => r.StageId == stageId && r.BibId == bib.Id, ct);

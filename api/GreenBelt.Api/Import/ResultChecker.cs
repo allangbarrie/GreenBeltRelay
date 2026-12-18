@@ -14,16 +14,21 @@ namespace GreenBelt.Api.Import;
 public static class ResultChecker
 {
     /// <summary>A checked row, with the database ids needed to save it.</summary>
-    public record CheckedRow(ImportRowDto Dto, int? StageId, int? BibId);
+    public record CheckedRow(ImportRowDto Dto, int? StageId, int? BibId, int? TeamId);
 
-    public static async Task<List<CheckedRow>> CheckAsync(GreenBeltDbContext db, int eventId, IReadOnlyList<ResultLine> lines, CancellationToken ct)
+    /// <param name="Missing">Teams that would still have no result on the stages in the sheet, once it's saved.</param>
+    public record CheckResult(List<CheckedRow> Rows, List<MissingResultsDto> Missing);
+
+    public static async Task<CheckResult> CheckAsync(GreenBeltDbContext db, int eventId, IReadOnlyList<ResultLine> lines, CancellationToken ct)
     {
-        // Four queries load everything the checks need, however many rows there are.
+        // A handful of queries load everything the checks need, however many rows there are.
         var stages = await db.Stages.AsNoTracking().Where(s => s.EventId == eventId).ToDictionaryAsync(s => s.Number, ct);
+        var teams = await db.Teams.Where(t => t.EventId == eventId).Select(t => new TeamRef(t.Id, t.Name)).ToListAsync(ct);
         var bibs = await db.Bibs
             .Where(b => b.EventId == eventId)
-            .Select(b => new { b.Id, b.Number, Team = b.Team!.Name })
+            .Select(b => new { b.Id, b.Number, b.TeamId, Team = b.Team!.Name })
             .ToDictionaryAsync(b => b.Number, ct);
+        var bibById = bibs.Values.ToDictionary(b => b.Id);
         var runners = await db.Runners
             .Where(r => r.BibId != null && r.Team!.EventId == eventId)
             .Select(r => new { BibId = r.BibId!.Value, Name = r.FirstName + " " + r.LastName, r.EarlyStartSaturday, r.EarlyStartSunday })
@@ -42,6 +47,7 @@ public static class ResultChecker
             .ToDictionary(g => g.Key, g => g.Select(r => stagesById.GetValueOrDefault(r.StageId)).OfType<Stage>().ToHashSet());
         var seen = new Dictionary<(int Stage, int Bib), int>(); // (stage, bib) -> line it first appeared on
 
+        // ---- Pass 1: each row on its own ----
         var rows = new List<CheckedRow>();
         foreach (var line in lines)
         {
@@ -91,32 +97,84 @@ public static class ResultChecker
             }
 
             var dto = new ImportRowDto(
-                line.Line,
-                line.StageText,
-                line.BibText,
-                line.TimeText,
-                line.StageNumber,
-                line.BibNumber,
-                line.Time,
-                bib?.Team,
-                runner?.Name,
-                status,
-                current,
-                error,
-                notes);
-            rows.Add(new CheckedRow(dto, stage?.Id, bib?.Id));
+                line.Line, line.StageText, line.BibText, line.TimeText, line.StageNumber, line.BibNumber, line.Time,
+                bib?.Team, runner?.Name, status, current, error, notes);
+            rows.Add(new CheckedRow(dto, stage?.Id, bib?.Id, bib?.TeamId));
         }
 
-        return rows;
+        // ---- Pass 2: one runner per team per stage ----
+        // A relay team has one runner on each stage, and team totals add up the team's times on each stage, so a
+        // second runner from the same team would be counted twice. Usually it's a mistyped bib.
+        var savedByTeamStage = saved
+            .Where(r => bibById.ContainsKey(r.BibId))
+            .ToLookup(r => (bibById[r.BibId].TeamId, r.StageId), r => bibById[r.BibId].Number);
+
+        foreach (var group in rows.Where(r => r.Dto.Status != ImportStatus.Error).GroupBy(r => (r.TeamId!.Value, r.StageId!.Value)).ToList())
+        {
+            var inSheet = group.ToList();
+            var stageNumber = inSheet[0].Dto.StageNumber;
+            var team = inSheet[0].Dto.Team;
+            string? problem = null;
+
+            if (inSheet.Count > 1)
+            {
+                // Two bibs from one team in the sheet: which one is wrong isn't knowable, so neither is saved.
+                var list = string.Join(", ", inSheet.Select(r => $"bib {r.Dto.BibNumber} (row {r.Dto.Line})"));
+                problem = $"{team} has more than one runner on stage {stageNumber}: {list}.";
+            }
+            else
+            {
+                var otherBibs = savedByTeamStage[group.Key].Where(n => n != inSheet[0].Dto.BibNumber).ToList();
+                if (otherBibs.Count > 0)
+                {
+                    problem = $"{team} already has a result on stage {stageNumber} from bib {string.Join(", ", otherBibs)}. " +
+                        "If this one is right, remove that result first.";
+                }
+            }
+
+            if (problem is not null)
+            {
+                foreach (var row in inSheet)
+                {
+                    rows[rows.IndexOf(row)] = row with { Dto = row.Dto with { Status = ImportStatus.Error, Error = problem } };
+                }
+            }
+        }
+
+        // ---- Completeness: every team should have a result on every stage in the sheet ----
+        var covered = saved
+            .Where(r => bibById.ContainsKey(r.BibId))
+            .Select(r => (bibById[r.BibId].TeamId, r.StageId))
+            .Concat(rows.Where(r => r.Dto.Status != ImportStatus.Error).Select(r => (r.TeamId!.Value, r.StageId!.Value)))
+            .ToHashSet();
+        var stagesInSheet = rows.Where(r => r.StageId is not null).Select(r => stagesById[r.StageId!.Value]).Distinct();
+        var missing = MissingResults(stagesInSheet, teams, covered);
+
+        return new CheckResult(rows, missing);
     }
 
-    public static ImportPreviewDto Preview(IReadOnlyList<CheckedRow> rows) =>
+    public record TeamRef(int Id, string Name);
+
+    /// <summary>For each stage, the teams with no result on it, in stage order. Stages where every team has one are left out.</summary>
+    public static List<MissingResultsDto> MissingResults(IEnumerable<Stage> stages, IReadOnlyList<TeamRef> teams, IReadOnlySet<(int TeamId, int StageId)> covered) =>
+        stages
+            .OrderBy(s => s.Number)
+            .Select(s => new MissingResultsDto(
+                s.Id,
+                s.Number,
+                s.Name,
+                teams.Where(t => !covered.Contains((t.Id, s.Id))).Select(t => t.Name).Order().ToList()))
+            .Where(m => m.Teams.Count > 0)
+            .ToList();
+
+    public static ImportPreviewDto Preview(CheckResult check) =>
         new(
-            rows.Select(r => r.Dto).ToList(),
-            rows.Count(r => r.Dto.Status == ImportStatus.New),
-            rows.Count(r => r.Dto.Status == ImportStatus.Update),
-            rows.Count(r => r.Dto.Status == ImportStatus.Unchanged),
-            rows.Count(r => r.Dto.Status == ImportStatus.Error));
+            check.Rows.Select(r => r.Dto).ToList(),
+            check.Rows.Count(r => r.Dto.Status == ImportStatus.New),
+            check.Rows.Count(r => r.Dto.Status == ImportStatus.Update),
+            check.Rows.Count(r => r.Dto.Status == ImportStatus.Unchanged),
+            check.Rows.Count(r => r.Dto.Status == ImportStatus.Error),
+            check.Missing);
 
     /// <summary>
     /// Adds or updates results for rows that passed the checks: one row per (stage, bib), so importing the

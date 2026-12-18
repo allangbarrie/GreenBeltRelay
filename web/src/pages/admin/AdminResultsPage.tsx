@@ -1,7 +1,15 @@
 import { useState, type ChangeEvent } from 'react'
 import { Link } from 'react-router'
 import type { Schema } from '../../api/client'
-import { useCurrentEvent, usePreviewCsv, usePreviewSheet, useResultsSheet, useSaveResults, useStages } from '../../api/queries'
+import {
+  useCurrentEvent,
+  useMissingResults,
+  usePreviewCsv,
+  usePreviewSheet,
+  useResultsSheet,
+  useSaveResults,
+  useStages,
+} from '../../api/queries'
 import { Checkbox, FormAlert } from '../../components/Fields'
 import { ErrorMessage, Loading } from '../../components/Status'
 import { formError } from '../../lib/forms'
@@ -28,6 +36,7 @@ export function AdminResultsPage() {
       <p className="lede">{event.data.name}</p>
 
       <Import eventId={event.data.id} />
+      <MissingOverview eventId={event.data.id} />
 
       <h2>Enter or correct results by stage</h2>
       {stages.isPending ? (
@@ -116,6 +125,13 @@ function Import({ eventId }: { eventId: number }) {
       )}
 
       {preview && <PreviewTable preview={preview} />}
+      {preview && preview.missing.length > 0 && (
+        <MissingList
+          heading="Still missing after this import"
+          intro="Every team runs every stage. These teams would still have no result on the stages in this file:"
+          missing={preview.missing}
+        />
+      )}
 
       {preview && (
         <div className="form__actions">
@@ -207,5 +223,41 @@ function PreviewTable({ preview }: { preview: Preview }) {
         </div>
       )}
     </>
+  )
+}
+
+/** Every team should have a result on every stage: which don't, on stages that have results so far. */
+function MissingOverview({ eventId }: { eventId: number }) {
+  const missing = useMissingResults(eventId)
+  if (missing.isPending) return null
+  if (missing.isError) return <ErrorMessage error={missing.error} />
+  return (
+    <section>
+      <h2>Missing results</h2>
+      {missing.data.length === 0 ? (
+        <p>Every team has a result on every stage with results so far.</p>
+      ) : (
+        <MissingList intro="Every team runs every stage. These teams have no result yet on a stage that has other results:" missing={missing.data} />
+      )}
+    </section>
+  )
+}
+
+function MissingList({ heading, intro, missing }: { heading?: string; intro: string; missing: Schema<'MissingResultsDto'>[] }) {
+  return (
+    <div className="alert alert--warn">
+      {heading && <h3>{heading}</h3>}
+      <p className="small">{intro}</p>
+      <ul className="missing-list">
+        {missing.map((m) => (
+          <li key={m.stageId}>
+            <Link to={`/admin/results/${m.stageId}`}>
+              Stage {m.stageNumber}, {m.stageName}
+            </Link>
+            : {m.teams.join(', ')}
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }

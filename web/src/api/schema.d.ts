@@ -532,6 +532,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/events/{eventId}/results/missing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    eventId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MissingResultsDto"][];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/events/{eventId}/results-sheet": {
         parameters: {
             query?: never;
@@ -2134,6 +2178,7 @@ export interface components {
             unchanged: number;
             /** Format: int32 */
             errors: number;
+            missing: components["schemas"]["MissingResultsDto"][];
         };
         ImportRowDto: {
             /** Format: int32 */
@@ -2191,6 +2236,14 @@ export interface components {
             password: string;
             twoFactorCode?: null | string;
             twoFactorRecoveryCode?: null | string;
+        };
+        MissingResultsDto: {
+            /** Format: int32 */
+            stageId: number;
+            /** Format: int32 */
+            stageNumber: number;
+            stageName: string;
+            teams: string[];
         };
         MountainRowDto: {
             /** Format: int32 */

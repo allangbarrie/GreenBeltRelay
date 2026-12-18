@@ -115,7 +115,11 @@ public record ImportRowDto(
     string? Error,
     IReadOnlyList<string> Notes);
 
-public record ImportPreviewDto(IReadOnlyList<ImportRowDto> Rows, int New, int Updates, int Unchanged, int Errors);
+/// <summary>Teams with no result on a stage. Every team runs every stage, so each one is a result still to come (or lost).</summary>
+public record MissingResultsDto(int StageId, int StageNumber, string StageName, IReadOnlyList<string> Teams);
+
+/// <param name="Missing">For the stages in the sheet: teams that would still have no result once it's saved.</param>
+public record ImportPreviewDto(IReadOnlyList<ImportRowDto> Rows, int New, int Updates, int Unchanged, int Errors, IReadOnlyList<MissingResultsDto> Missing);
 
 /// <summary>The contents of a CSV file. The browser reads the file and sends its text, so this is plain JSON.</summary>
 public record CsvImportRequest([property: Required, StringLength(1_000_000)] string Text);

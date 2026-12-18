@@ -86,6 +86,61 @@ public class ResultImportTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Two_runners_from_one_team_on_the_same_stage_are_both_rejected()
+    {
+        // Bibs 1 and 2 belong to the same team. Which one is the mistake can't be known, so neither is saved.
+        var preview = await PreviewCsvAsync(await AdminAsync(), "21,1,1:00:00\n21,2,1:01:00\n21,16,1:02:00\n");
+
+        Assert.Equal([ImportStatus.Error, ImportStatus.Error, ImportStatus.New], preview.Rows.Select(r => r.Status));
+        Assert.All(preview.Rows.Take(2), r => Assert.Contains("has more than one runner on stage 21: bib 1 (row 1), bib 2 (row 2).", r.Error));
+    }
+
+    [Fact]
+    public async Task A_runner_on_a_stage_where_a_teammate_already_has_a_result_is_rejected()
+    {
+        // The sample data has bib 1 (team 1) on stage 1. Bib 2 is the same team.
+        var admin = await AdminAsync();
+        var preview = await PreviewCsvAsync(admin, "1,2,0:59:00\n");
+        var row = Assert.Single(preview.Rows);
+        Assert.Equal(ImportStatus.Error, row.Status);
+        Assert.EndsWith("already has a result on stage 1 from bib 1. If this one is right, remove that result first.", row.Error);
+
+        // Entering it by hand is refused for the same reason.
+        var byHand = await admin.PutAsJsonAsync($"/api/stages/{await StageIdAsync(1)}/results/2", new { time = "00:59:00" });
+        Assert.Equal(HttpStatusCode.BadRequest, byHand.StatusCode);
+        Assert.Contains("already has a result on this stage from bib 1", await byHand.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Preview_lists_teams_that_would_still_have_no_result_on_the_stages_in_the_sheet()
+    {
+        var teams = (await factory.CreateClient().GetFromJsonAsync<List<TeamSummaryDto>>($"/api/events/{EventId}/teams"))!;
+        var team1 = teams.Single(t => t.FirstBib == 1).Name;
+
+        var preview = await PreviewCsvAsync(await AdminAsync(), "21,1,1:00:00\n21,9999,1:00:00\n");
+
+        var missing = Assert.Single(preview.Missing);
+        Assert.Equal(21, missing.StageNumber);
+        Assert.Equal(teams.Count - 1, missing.Teams.Count); // everyone except team 1; the bad row covers nobody
+        Assert.DoesNotContain(team1, missing.Teams);
+    }
+
+    [Fact]
+    public async Task Missing_results_lists_teams_without_a_result_on_stages_that_have_results()
+    {
+        // The sample data has results on stages 1-5 for every team except the last, which has no stage 5 result.
+        var admin = await AdminAsync();
+        var missing = (await admin.GetFromJsonAsync<List<MissingResultsDto>>($"/api/events/{EventId}/results/missing"))!;
+
+        var stage5 = Assert.Single(missing);
+        Assert.Equal(5, stage5.StageNumber);
+        Assert.Single(stage5.Teams);
+
+        var captain = await factory.SignedInClientAsync(DevelopmentSeeder.CaptainEmail);
+        Assert.Equal(HttpStatusCode.Forbidden, (await captain.GetAsync($"/api/events/{EventId}/results/missing")).StatusCode);
+    }
+
+    [Fact]
     public async Task Saving_twice_updates_the_result_instead_of_adding_another()
     {
         var admin = await AdminAsync();
