@@ -40,9 +40,23 @@ public class ApiFactory : WebApplicationFactory<Program>
         builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:GreenBelt", ConnectionString);
 
+        // Stands in for the built React app (web/dist), so the tests can check how the API serves it.
+        builder.UseWebRoot(SpaRoot.Value);
+
         // Swap the real Google Sheets reader for one the tests control: no network, no Google account.
         builder.ConfigureTestServices(services => services.AddSingleton<IResultsSheetReader>(Sheets));
     }
+
+    public const string IndexMarker = "<!-- test index.html -->";
+
+    static readonly Lazy<string> SpaRoot = new(() =>
+    {
+        var root = Directory.CreateTempSubdirectory("greenbelt-spa-").FullName;
+        Directory.CreateDirectory(Path.Combine(root, "assets"));
+        File.WriteAllText(Path.Combine(root, "index.html"), $"<!doctype html>{IndexMarker}<div id=\"root\"></div>");
+        File.WriteAllText(Path.Combine(root, "assets", "index-abc123.js"), "console.log('app')");
+        return root;
+    });
 
     /// <summary>Stands in for Google Sheets; set Rows to what "the sheet" contains.</summary>
     public FakeSheetReader Sheets { get; } = new();

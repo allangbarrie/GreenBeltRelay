@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 using GreenBelt.Api.Auth;
-using GreenBelt.Api.Development;
+using GreenBelt.Api.Hosting;
 using GreenBelt.Api.Endpoints;
 using GreenBelt.Api.Import;
 using GreenBelt.Api.Live;
@@ -16,7 +16,7 @@ builder.Services.AddDbContext<GreenBeltDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("GreenBelt")));
 
 // Sign-in (cookies and bearer tokens), roles, password rules and authorization policies. See Auth/AuthSetup.cs.
-builder.Services.AddGreenBeltAuth(builder.Environment);
+builder.Services.AddGreenBeltAuth(builder.Environment, builder.Configuration);
 
 // Validates [Required], [Range] etc. on request DTOs before the endpoint runs; failures become a 400 ValidationProblem.
 builder.Services.AddValidation();
@@ -44,6 +44,10 @@ builder.Services.AddSingleton<ResultsNotifier>();
 // Errors are returned as RFC 9457 "problem details" JSON rather than HTML error pages, which suits an API.
 builder.Services.AddProblemDetails();
 
+// GET /healthz answers 200 while the app is running. App Service's health check calls it, and restarts the app
+// if it stops answering.
+builder.Services.AddHealthChecks();
+
 // Generates an OpenAPI description of every endpoint at /openapi/v1.json.
 // The React app will generate its TypeScript API client from this in phase 3.
 builder.Services.AddOpenApi();
@@ -60,15 +64,25 @@ if (app.Environment.IsDevelopment())
     // The docs are public in development; the fallback policy would otherwise require sign-in.
     app.MapOpenApi().AllowAnonymous();
     app.MapScalarApiReference().AllowAnonymous(); // interactive API explorer at /scalar
-
-    // In development only: bring the local database up to date and add sample data.
-    // Production migrations will run as a deployment step (phase 6), not on app startup.
-    using var scope = app.Services.CreateScope();
-    await scope.ServiceProvider.GetRequiredService<GreenBeltDbContext>().Database.MigrateAsync();
-    await DevelopmentSeeder.SeedAsync(scope.ServiceProvider);
+}
+else
+{
+    // Tells browsers to use HTTPS for this site from now on, even if someone types http://.
+    app.UseHsts();
 }
 
+// Migrations, sample data in development, and the first administrator in a new database. See Hosting/StartupTasks.cs.
+await StartupTasks.RunAsync(app);
+
 app.UseHttpsRedirection();
+
+// The built React app (production only; see Hosting/SpaHosting.cs). Before authentication, as its files are public.
+app.UseSpaFiles();
+
+// Routing picks the endpoint for a request. Called here, after the files, on purpose: WebApplication would otherwise
+// run it first, and the file server steps aside for any request that already has an endpoint (such as the 404 for
+// missing files), so real files would never be served.
+app.UseRouting();
 
 // Order matters: first work out who the caller is (from the cookie or bearer token), then check what they may do.
 app.UseAuthentication();
@@ -86,6 +100,11 @@ app.MapUserEndpoints();
 
 // Anyone may listen for "results changed": the messages carry no data, only which stages to refetch.
 app.MapHub<ResultsHub>("/hubs/results").AllowAnonymous();
+
+app.MapHealthChecks("/healthz").AllowAnonymous();
+
+// Last: any other address gets the React app's index.html (unknown /api addresses get a 404).
+app.MapSpaFallback();
 
 app.Run();
 

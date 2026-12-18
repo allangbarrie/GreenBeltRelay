@@ -1,5 +1,7 @@
 # Green Belt Relay
 
+[![CI](https://github.com/allangbarrie/GreenBeltRelay/actions/workflows/ci.yml/badge.svg)](https://github.com/allangbarrie/GreenBeltRelay/actions/workflows/ci.yml)
+
 Results and team management for the Green Belt Relay.
 
 - `api/` - ASP.NET Core Web API (.NET 10, EF Core, SQL Server / Azure SQL, ASP.NET Identity)
@@ -149,6 +151,20 @@ protected by default.
 cd api
 dotnet ef migrations add <Name> --project GreenBelt.Data --startup-project GreenBelt.Api
 ```
+
+## Checks on every pull request
+
+GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) builds and tests every PR and every push to
+`main` on a fresh Linux machine:
+
+- **API:** build, then the tests against a SQL Server container started just for the run. It also fails if the
+  OpenAPI document in `web/openapi` wasn't regenerated after an API change.
+- **Web:** checks the generated API types match that document, then typecheck, lint, tests and a production build.
+
+## Production
+
+See [docs/production.md](docs/production.md): one App Service serves the API and the React app, the settings it
+needs, migrations on startup, creating the first administrator, and email.
 
 ## Data rules
 

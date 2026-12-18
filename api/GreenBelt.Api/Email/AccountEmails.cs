@@ -1,0 +1,53 @@
+using System.Net;
+using GreenBelt.Api.Hosting;
+using Microsoft.Extensions.Options;
+
+namespace GreenBelt.Api.Email;
+
+/// <summary>An email ready to send: a subject, and the same message as HTML and plain text.</summary>
+public record EmailContent(string Subject, string Html, string Text);
+
+/// <summary>
+/// Writes the emails the site sends about accounts. Kept apart from sending, so the wording and links can be tested
+/// without an email service, and the same text goes out however it's sent.
+/// </summary>
+public class AccountEmails(IOptions<AppOptions> app)
+{
+    string BaseUrl => app.Value.PublicUrl.TrimEnd('/');
+
+    /// <summary>
+    /// The React app's reset page, with the email and the reset code from Identity filled in. The code is already
+    /// URL-safe (base64url), but both are escaped anyway.
+    /// </summary>
+    public string ResetLink(string email, string code) =>
+        $"{BaseUrl}/reset-password?email={Uri.EscapeDataString(email)}&code={Uri.EscapeDataString(code)}";
+
+    public EmailContent PasswordReset(string email, string code) =>
+        Build(
+            "Reset your Green Belt Relay password",
+            "Someone asked to reset the password for your Green Belt Relay account.",
+            "Choose a new password",
+            ResetLink(email, code),
+            "If that wasn't you, ignore this email: your password hasn't changed. The link works once, for a limited time.");
+
+    /// <summary>Sent to the first administrator, whose account is created without a password.</summary>
+    public EmailContent SetFirstPassword(string email, string code) =>
+        Build(
+            "Your Green Belt Relay administrator account",
+            "An administrator account has been created for you on the Green Belt Relay site.",
+            "Choose your password",
+            ResetLink(email, code),
+            "The link works once, for a limited time. If it has expired, use \"Forgot your password?\" on the sign-in page.");
+
+    static EmailContent Build(string subject, string intro, string action, string link, string footer)
+    {
+        // Everything put into the HTML is encoded, so nothing in an address or code can change the markup.
+        var html = $"""
+            <p>{WebUtility.HtmlEncode(intro)}</p>
+            <p><a href="{WebUtility.HtmlEncode(link)}">{WebUtility.HtmlEncode(action)}</a></p>
+            <p>{WebUtility.HtmlEncode(footer)}</p>
+            """;
+        var text = $"{intro}\n\n{action}: {link}\n\n{footer}\n";
+        return new EmailContent(subject, html, text);
+    }
+}

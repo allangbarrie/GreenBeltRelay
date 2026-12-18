@@ -146,6 +146,23 @@ export function useLogin() {
   })
 }
 
+/**
+ * Asks for a password-reset email. The API answers 200 whether or not the address has an account, so this can't be
+ * used to find out who has one.
+ */
+export function useForgotPassword() {
+  return useMutation({
+    mutationFn: (email: string) => unwrap(api.POST('/api/auth/forgotPassword', { body: { email } })),
+  })
+}
+
+/** Sets a new password with the code from the emailed link. */
+export function useResetPassword() {
+  return useMutation({
+    mutationFn: (body: Schema<'ResetPasswordRequest'>) => unwrap(api.POST('/api/auth/resetPassword', { body })),
+  })
+}
+
 export function useLogout() {
   const queryClient = useQueryClient()
   return useMutation({
