@@ -1,0 +1,45 @@
+# Sample requests. In Visual Studio or VS Code (REST Client extension), click "Send Request" above each one.
+# Start the API first:  dotnet run --project GreenBelt.Api --launch-profile http
+@api = http://localhost:5190
+
+### Events (newest first)
+GET {{api}}/api/events
+
+### Stages of event 1
+GET {{api}}/api/events/1/stages
+
+### Teams of event 1, with bib ranges and runner counts
+GET {{api}}/api/events/1/teams
+
+### One team with its bibs and runners
+GET {{api}}/api/teams/1
+
+### Public results for stage 1 (positions, category positions, cutoff applied)
+GET {{api}}/api/stages/1/results
+
+### Create a team with 15 bibs starting at 500  -> 201 Created + Location header
+POST {{api}}/api/events/1/teams
+Content-Type: application/json
+
+{
+  "name": "Example Team",
+  "teamCategoryId": 3,
+  "firstBib": 500
+}
+
+### Validation failure -> 400 with per-field errors
+POST {{api}}/api/events/1/teams
+Content-Type: application/json
+
+{
+  "name": "",
+  "teamCategoryId": 1,
+  "firstBib": 500,
+  "bibCount": 0
+}
+
+### Lookup lists for drop-downs
+GET {{api}}/api/categories
+
+###
+GET {{api}}/api/team-categories

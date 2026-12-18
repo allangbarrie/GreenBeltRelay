@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="GreenBelt.Api/GreenBelt.Api.csproj" />
+  <Project Path="GreenBelt.Data/GreenBelt.Data.csproj" />
+  <Project Path="GreenBelt.Domain/GreenBelt.Domain.csproj" />
+  <Project Path="GreenBelt.Tests/GreenBelt.Tests.csproj" />
+</Solution>

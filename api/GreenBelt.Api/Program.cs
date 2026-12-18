@@ -1,0 +1,54 @@
+using GreenBelt.Api.Development;
+using GreenBelt.Api.Endpoints;
+using GreenBelt.Data;
+using Microsoft.EntityFrameworkCore;
+using Scalar.AspNetCore;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// ---- Services ----
+
+builder.Services.AddDbContext<GreenBeltDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("GreenBelt")));
+
+// Validates [Required], [Range] etc. on request DTOs before the endpoint runs; failures become a 400 ValidationProblem.
+builder.Services.AddValidation();
+
+// Errors are returned as RFC 9457 "problem details" JSON rather than HTML error pages, which suits an API.
+builder.Services.AddProblemDetails();
+
+// Generates an OpenAPI description of every endpoint at /openapi/v1.json.
+// The React app will generate its TypeScript API client from this in phase 3.
+builder.Services.AddOpenApi();
+
+var app = builder.Build();
+
+// ---- HTTP pipeline ----
+
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+    app.MapScalarApiReference(); // interactive API explorer at /scalar
+
+    // In development only: bring the local database up to date and add sample data.
+    // Production migrations will run as a deployment step (phase 6), not on app startup.
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<GreenBeltDbContext>();
+    await db.Database.MigrateAsync();
+    await DevelopmentSeeder.SeedAsync(db);
+}
+
+app.UseHttpsRedirection();
+
+app.MapEventEndpoints();
+app.MapStageEndpoints();
+app.MapTeamEndpoints();
+app.MapReferenceDataEndpoints();
+
+app.Run();
+
+// Lets integration tests start the API in memory with WebApplicationFactory<Program>.
+public partial class Program;

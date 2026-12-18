@@ -1,0 +1,261 @@
+using GreenBelt.Api.Contracts;
+using GreenBelt.Data;
+using GreenBelt.Domain.Entities;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.EntityFrameworkCore;
+
+namespace GreenBelt.Api.Endpoints;
+
+public static class TeamEndpoints
+{
+    public static void MapTeamEndpoints(this IEndpointRouteBuilder app)
+    {
+        var byEvent = app.MapGroup("/api/events/{eventId:int}/teams").WithTags("Teams");
+        byEvent.MapGet("/", ListTeams);
+        byEvent.MapPost("/", CreateTeam);
+
+        var single = app.MapGroup("/api/teams/{teamId:int}").WithTags("Teams");
+        single.MapGet("/", GetTeam).WithName(nameof(GetTeam));
+        single.MapPut("/", UpdateTeam);
+        single.MapDelete("/", DeleteTeam);
+        single.MapPost("/runners", CreateRunner).WithTags("Runners");
+
+        var runner = app.MapGroup("/api/runners/{runnerId:int}").WithTags("Runners");
+        runner.MapPut("/", UpdateRunner);
+        runner.MapDelete("/", DeleteRunner);
+    }
+
+    static async Task<Results<Ok<List<TeamSummaryDto>>, NotFound>> ListTeams(int eventId, GreenBeltDbContext db, CancellationToken ct)
+    {
+        if (!await db.Events.AnyAsync(e => e.Id == eventId, ct))
+        {
+            return TypedResults.NotFound();
+        }
+
+        // Projecting straight into the DTO lets EF write one SQL query with the aggregates in it,
+        // instead of loading every bib and runner into memory.
+        return TypedResults.Ok(await db.Teams
+            .Where(t => t.EventId == eventId)
+            .OrderBy(t => t.Name)
+            .Select(t => new TeamSummaryDto(
+                t.Id,
+                t.Name,
+                t.TeamCategoryId,
+                t.TeamCategory!.Name,
+                t.Bibs.Min(b => (int?)b.Number),
+                t.Bibs.Max(b => (int?)b.Number),
+                t.Runners.Count))
+            .ToListAsync(ct));
+    }
+
+    static async Task<Results<Ok<TeamDetailDto>, NotFound>> GetTeam(int teamId, GreenBeltDbContext db, CancellationToken ct)
+    {
+        var team = await db.Teams
+            .Where(t => t.Id == teamId)
+            .Select(t => new
+            {
+                t.Id,
+                t.EventId,
+                t.Name,
+                t.TeamCategoryId,
+                TeamCategory = t.TeamCategory!.Name,
+                Bibs = t.Bibs.OrderBy(b => b.Number).Select(b => new { b.Id, b.Number }).ToList(),
+                Runners = t.Runners
+                    .OrderBy(r => r.LastName).ThenBy(r => r.FirstName)
+                    .Select(r => new RunnerDto(r.Id, r.FirstName, r.LastName, r.CategoryId, r.Category!.Name, r.BibId, r.Bib != null ? r.Bib.Number : null, r.Saturday, r.Sunday))
+                    .ToList(),
+            })
+            .AsSplitQuery()
+            .FirstOrDefaultAsync(ct);
+
+        if (team is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var runnerByBib = team.Runners.Where(r => r.BibId is not null).ToDictionary(r => r.BibId!.Value, r => r.Id);
+        var bibs = team.Bibs.Select(b => new BibDto(b.Id, b.Number, runnerByBib.TryGetValue(b.Id, out var rid) ? rid : null)).ToList();
+
+        return TypedResults.Ok(new TeamDetailDto(team.Id, team.EventId, team.Name, team.TeamCategoryId, team.TeamCategory, bibs, team.Runners));
+    }
+
+    /// <summary>Creates a team and its block of bib numbers together (the old app did this in a seeding script).</summary>
+    static async Task<Results<CreatedAtRoute<TeamSummaryDto>, NotFound, ValidationProblem, ProblemHttpResult>> CreateTeam(
+        int eventId, CreateTeamRequest request, GreenBeltDbContext db, CancellationToken ct)
+    {
+        if (!await db.Events.AnyAsync(e => e.Id == eventId, ct))
+        {
+            return TypedResults.NotFound();
+        }
+
+        var teamCategory = await db.TeamCategories.FindAsync([request.TeamCategoryId], ct);
+        if (teamCategory is null)
+        {
+            return ApiProblems.Invalid(nameof(request.TeamCategoryId), "Unknown team category.");
+        }
+
+        if (await db.Teams.AnyAsync(t => t.EventId == eventId && t.Name == request.Name, ct))
+        {
+            return ApiProblems.Conflict($"A team called '{request.Name}' already exists.");
+        }
+
+        var lastBib = request.FirstBib + request.BibCount - 1;
+        var clash = await db.Bibs
+            .Where(b => b.EventId == eventId && b.Number >= request.FirstBib && b.Number <= lastBib)
+            .OrderBy(b => b.Number)
+            .Select(b => (int?)b.Number)
+            .FirstOrDefaultAsync(ct);
+        if (clash is not null)
+        {
+            return ApiProblems.Conflict($"Bib {clash} is already issued to another team.");
+        }
+
+        var team = new Team
+        {
+            EventId = eventId,
+            Name = request.Name,
+            TeamCategoryId = request.TeamCategoryId,
+            Bibs = Enumerable.Range(request.FirstBib, request.BibCount)
+                .Select(n => new Bib { EventId = eventId, Number = n })
+                .ToList(),
+        };
+        db.Teams.Add(team);
+        await db.SaveChangesAsync(ct); // team and bibs are inserted in one transaction
+
+        return TypedResults.CreatedAtRoute(
+            new TeamSummaryDto(team.Id, team.Name, team.TeamCategoryId, teamCategory.Name, request.FirstBib, lastBib, 0),
+            nameof(GetTeam),
+            new { teamId = team.Id });
+    }
+
+    static async Task<Results<NoContent, NotFound, ValidationProblem, ProblemHttpResult>> UpdateTeam(
+        int teamId, UpdateTeamRequest request, GreenBeltDbContext db, CancellationToken ct)
+    {
+        var team = await db.Teams.FindAsync([teamId], ct);
+        if (team is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        if (!await db.TeamCategories.AnyAsync(c => c.Id == request.TeamCategoryId, ct))
+        {
+            return ApiProblems.Invalid(nameof(request.TeamCategoryId), "Unknown team category.");
+        }
+
+        if (await db.Teams.AnyAsync(t => t.EventId == team.EventId && t.Name == request.Name && t.Id != teamId, ct))
+        {
+            return ApiProblems.Conflict($"A team called '{request.Name}' already exists.");
+        }
+
+        team.Name = request.Name;
+        team.TeamCategoryId = request.TeamCategoryId;
+        await db.SaveChangesAsync(ct);
+        return TypedResults.NoContent();
+    }
+
+    static async Task<Results<NoContent, NotFound, ProblemHttpResult>> DeleteTeam(int teamId, GreenBeltDbContext db, CancellationToken ct)
+    {
+        if (!await db.Teams.AnyAsync(t => t.Id == teamId, ct))
+        {
+            return TypedResults.NotFound();
+        }
+
+        // Results are kept safe on purpose (the Result -> Bib relationship is Restrict).
+        if (await db.Results.AnyAsync(r => r.Bib!.TeamId == teamId, ct))
+        {
+            return ApiProblems.Conflict("This team has results recorded. Delete its results first.");
+        }
+
+        await db.Teams.Where(t => t.Id == teamId).ExecuteDeleteAsync(ct); // bibs and runners cascade
+        return TypedResults.NoContent();
+    }
+
+    // ---- Runners ----
+
+    static async Task<Results<Created<RunnerDto>, NotFound, ValidationProblem>> CreateRunner(
+        int teamId, RunnerRequest request, GreenBeltDbContext db, CancellationToken ct)
+    {
+        if (!await db.Teams.AnyAsync(t => t.Id == teamId, ct))
+        {
+            return TypedResults.NotFound();
+        }
+
+        if (await ValidateRunner(request, teamId, runnerId: null, db, ct) is { } problem)
+        {
+            return problem;
+        }
+
+        var runner = new Runner
+        {
+            TeamId = teamId,
+            FirstName = request.FirstName,
+            LastName = request.LastName,
+            CategoryId = request.CategoryId,
+            BibId = request.BibId,
+            Saturday = request.Saturday,
+            Sunday = request.Sunday,
+        };
+        db.Runners.Add(runner);
+        await db.SaveChangesAsync(ct);
+
+        var dto = await db.Runners
+            .Where(r => r.Id == runner.Id)
+            .Select(r => new RunnerDto(r.Id, r.FirstName, r.LastName, r.CategoryId, r.Category!.Name, r.BibId, r.Bib != null ? r.Bib.Number : null, r.Saturday, r.Sunday))
+            .FirstAsync(ct);
+        return TypedResults.Created($"/api/teams/{teamId}", dto);
+    }
+
+    static async Task<Results<NoContent, NotFound, ValidationProblem>> UpdateRunner(
+        int runnerId, RunnerRequest request, GreenBeltDbContext db, CancellationToken ct)
+    {
+        var runner = await db.Runners.FindAsync([runnerId], ct);
+        if (runner is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        if (await ValidateRunner(request, runner.TeamId, runnerId, db, ct) is { } problem)
+        {
+            return problem;
+        }
+
+        runner.FirstName = request.FirstName;
+        runner.LastName = request.LastName;
+        runner.CategoryId = request.CategoryId;
+        runner.BibId = request.BibId;
+        runner.Saturday = request.Saturday;
+        runner.Sunday = request.Sunday;
+        await db.SaveChangesAsync(ct);
+        return TypedResults.NoContent();
+    }
+
+    static async Task<Results<NoContent, NotFound>> DeleteRunner(int runnerId, GreenBeltDbContext db, CancellationToken ct)
+    {
+        var deleted = await db.Runners.Where(r => r.Id == runnerId).ExecuteDeleteAsync(ct);
+        return deleted == 0 ? TypedResults.NotFound() : TypedResults.NoContent();
+    }
+
+    /// <summary>Business rules that need the database, so they can't be expressed as attributes on the DTO.</summary>
+    static async Task<ValidationProblem?> ValidateRunner(RunnerRequest request, int teamId, int? runnerId, GreenBeltDbContext db, CancellationToken ct)
+    {
+        if (!await db.Categories.AnyAsync(c => c.Id == request.CategoryId, ct))
+        {
+            return ApiProblems.Invalid(nameof(request.CategoryId), "Unknown category.");
+        }
+
+        if (request.BibId is int bibId)
+        {
+            if (!await db.Bibs.AnyAsync(b => b.Id == bibId && b.TeamId == teamId, ct))
+            {
+                return ApiProblems.Invalid(nameof(request.BibId), "That bib doesn't belong to this team.");
+            }
+
+            if (await db.Runners.AnyAsync(r => r.BibId == bibId && r.Id != runnerId, ct))
+            {
+                return ApiProblems.Invalid(nameof(request.BibId), "That bib is already assigned to another runner.");
+            }
+        }
+
+        return null;
+    }
+}

@@ -1,0 +1,110 @@
+using GreenBelt.Domain.Entities;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+
+namespace GreenBelt.Data;
+
+public class GreenBeltDbContext(DbContextOptions<GreenBeltDbContext> options)
+    : IdentityDbContext<AppUser>(options)
+{
+    public DbSet<Event> Events => Set<Event>();
+    public DbSet<Stage> Stages => Set<Stage>();
+    public DbSet<Category> Categories => Set<Category>();
+    public DbSet<TeamCategory> TeamCategories => Set<TeamCategory>();
+    public DbSet<Team> Teams => Set<Team>();
+    public DbSet<Bib> Bibs => Set<Bib>();
+    public DbSet<Runner> Runners => Set<Runner>();
+    public DbSet<Result> Results => Set<Result>();
+    public DbSet<StageRecord> StageRecords => Set<StageRecord>();
+
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        base.OnModelCreating(builder); // Identity tables
+
+        // SQL Server refuses two cascade-delete paths to the same table, so deleting an event
+        // cascades along one path only (Event -> Team -> Bib/Runner, Event -> Stage -> Result)
+        // and the other relationships are Restrict: the API checks and reports those cases instead.
+
+        builder.Entity<Event>(e =>
+        {
+            e.Property(x => x.Name).HasMaxLength(100);
+            e.HasIndex(x => x.Year).IsUnique();
+        });
+
+        builder.Entity<Stage>(e =>
+        {
+            e.Property(x => x.Name).HasMaxLength(100);
+            e.HasIndex(x => new { x.EventId, x.Number }).IsUnique();
+            e.HasOne(x => x.Event).WithMany(x => x.Stages).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Category>(e =>
+        {
+            e.Property(x => x.Name).HasMaxLength(50);
+            e.HasIndex(x => x.Name).IsUnique();
+            e.Property(x => x.Sex).HasConversion<string>().HasMaxLength(10);
+            e.HasData(
+                new Category { Id = 1, Name = "Senior Men", Sex = Sex.Male },
+                new Category { Id = 2, Name = "Senior Women", Sex = Sex.Female },
+                new Category { Id = 3, Name = "V35 Men", Sex = Sex.Male },
+                new Category { Id = 4, Name = "V35 Women", Sex = Sex.Female },
+                new Category { Id = 5, Name = "V45 Men", Sex = Sex.Male },
+                new Category { Id = 6, Name = "V45 Women", Sex = Sex.Female },
+                new Category { Id = 7, Name = "V55 Men", Sex = Sex.Male },
+                new Category { Id = 8, Name = "V55 Women", Sex = Sex.Female },
+                new Category { Id = 9, Name = "V65 Men", Sex = Sex.Male },
+                new Category { Id = 10, Name = "V65 Women", Sex = Sex.Female });
+        });
+
+        builder.Entity<TeamCategory>(e =>
+        {
+            e.Property(x => x.Name).HasMaxLength(50);
+            e.HasIndex(x => x.Name).IsUnique();
+            e.HasData(
+                new TeamCategory { Id = 1, Name = "Open Men" },
+                new TeamCategory { Id = 2, Name = "Open Women" },
+                new TeamCategory { Id = 3, Name = "Open Mixed" },
+                new TeamCategory { Id = 4, Name = "Veterans" },
+                new TeamCategory { Id = 5, Name = "Super Vets" });
+        });
+
+        builder.Entity<Team>(e =>
+        {
+            e.Property(x => x.Name).HasMaxLength(60);
+            e.HasIndex(x => new { x.EventId, x.Name }).IsUnique();
+            e.HasOne(x => x.Event).WithMany(x => x.Teams).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.TeamCategory).WithMany().OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<AppUser>().WithMany().HasForeignKey(x => x.CaptainUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<Bib>(e =>
+        {
+            e.HasIndex(x => new { x.EventId, x.Number }).IsUnique();
+            e.HasOne(x => x.Team).WithMany(x => x.Bibs).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Event>().WithMany().HasForeignKey(x => x.EventId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<Runner>(e =>
+        {
+            e.Property(x => x.FirstName).HasMaxLength(50);
+            e.Property(x => x.LastName).HasMaxLength(50);
+            e.HasOne(x => x.Team).WithMany(x => x.Runners).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Category).WithMany().OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Bib).WithMany().OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => x.BibId).IsUnique(); // one runner per bib (nulls allowed)
+        });
+
+        builder.Entity<Result>(e =>
+        {
+            e.HasIndex(x => new { x.StageId, x.BibId }).IsUnique(); // lets imports update instead of duplicating
+            e.HasOne(x => x.Stage).WithMany().OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Bib).WithMany().OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<StageRecord>(e =>
+        {
+            e.HasIndex(x => new { x.StageNumber, x.CategoryId }).IsUnique();
+            e.HasOne(x => x.Category).WithMany().OnDelete(DeleteBehavior.Restrict);
+        });
+    }
+}
