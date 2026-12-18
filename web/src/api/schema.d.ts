@@ -2297,6 +2297,8 @@ export interface components {
             currentTime: null | string;
             error: null | string;
             notes: string[];
+            didNotFinish: boolean;
+            currentDidNotFinish: boolean;
         };
         /** @enum {unknown} */
         ImportStatus: "New" | "Update" | "Unchanged" | "Error";
@@ -2431,7 +2433,9 @@ export interface components {
             stageNumber: number;
             /** Format: int32 */
             bibNumber: number;
-            time: string;
+            time: null | string;
+            /** @default false */
+            didNotFinish: boolean;
         };
         ResultsSheetDto: {
             url: null | string;
@@ -2483,7 +2487,9 @@ export interface components {
             newPassword: string;
         };
         SetResultRequest: {
-            time: string;
+            time: null | string;
+            /** @default false */
+            didNotFinish: boolean;
         };
         SetRoleRequest: {
             role: string;
@@ -2530,6 +2536,7 @@ export interface components {
             cutoffApplied: boolean;
             earlyStart: boolean;
             noRunner: boolean;
+            didNotFinish: boolean;
             behindLeader: string;
             behindCategoryLeader: null | string;
         };

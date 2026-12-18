@@ -77,13 +77,16 @@ public record StageResultRowDto(
     bool CutoffApplied,
     bool EarlyStart,
     bool NoRunner,
+    bool DidNotFinish,
     TimeSpan BehindLeader,
     TimeSpan? BehindCategoryLeader);
 
 public record StageResultsDto(int StageId, int StageNumber, string StageName, IReadOnlyList<StageResultRowDto> Rows);
 
 /// <summary>An administrator entering or correcting one result by hand.</summary>
-public record SetResultRequest(TimeSpan Time);
+/// <param name="Time">The finishing time; leave out (null) when DidNotFinish is true.</param>
+/// <param name="DidNotFinish">The runner started but didn't finish: counts as the stage cutoff.</param>
+public record SetResultRequest(TimeSpan? Time, bool DidNotFinish = false);
 
 // ---- Results import ----
 // Importing is two steps. Preview reads the rows (from pasted CSV text or the event's Google Sheet) and checks
@@ -116,7 +119,9 @@ public record ImportRowDto(
     ImportStatus Status,
     TimeSpan? CurrentTime,
     string? Error,
-    IReadOnlyList<string> Notes);
+    IReadOnlyList<string> Notes,
+    bool DidNotFinish,
+    bool CurrentDidNotFinish);
 
 /// <summary>Teams with no result on a stage. Every team runs every stage, so each one is a result still to come (or lost).</summary>
 public record MissingResultsDto(int StageId, int StageNumber, string StageName, IReadOnlyList<string> Teams);
@@ -127,7 +132,12 @@ public record ImportPreviewDto(IReadOnlyList<ImportRowDto> Rows, int New, int Up
 /// <summary>The contents of a CSV file. The browser reads the file and sends its text, so this is plain JSON.</summary>
 public record CsvImportRequest([property: Required, StringLength(1_000_000)] string Text);
 
-public record ResultEntry([property: Range(1, 50)] int StageNumber, [property: Range(1, 99999)] int BibNumber, TimeSpan Time);
+/// <param name="Time">Null when DidNotFinish is true.</param>
+public record ResultEntry(
+    [property: Range(1, 50)] int StageNumber,
+    [property: Range(1, 99999)] int BibNumber,
+    TimeSpan? Time,
+    bool DidNotFinish = false);
 
 public record SaveResultsRequest([property: Required, Length(1, 5000)] List<ResultEntry> Results);
 

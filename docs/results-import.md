@@ -36,7 +36,8 @@ To add a missing time or correct one by hand, choose the stage under **Enter or 
 
 ## Sheet layout
 
-Three columns: stage, bib and time (`h:mm:ss`, e.g. `1:02:44`). The stage can be `4` or `Stage 4`.
+Three columns: stage, bib and time (`h:mm:ss`, e.g. `1:02:44`). The stage can be `4` or `Stage 4`. For a runner who
+started but didn't finish, put `DNF` in the time column: they count as the stage cutoff.
 
 - **Without a header row**, the columns must be in the order stage, bib, time. This is the old app's CSV format.
 - **With a header row** (for example `Stage, Bib, Time`), the columns are found by name. They can be in any order,

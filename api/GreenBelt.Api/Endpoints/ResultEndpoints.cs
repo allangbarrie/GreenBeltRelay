@@ -97,7 +97,7 @@ public static class ResultEndpoints
 
         // Turned back into text and read by the same parser as a sheet, so every rule applies the same way.
         var lines = request.Results
-            .Select((r, i) => ResultSheet.ReadLine(i + 1, r.StageNumber.ToString(), r.BibNumber.ToString(), FormatForSheet(r.Time)))
+            .Select((r, i) => ResultSheet.ReadLine(i + 1, r.StageNumber.ToString(), r.BibNumber.ToString(), r.DidNotFinish ? "DNF" : FormatForSheet(r.Time)))
             .ToList();
         var rows = (await ResultChecker.CheckAsync(db, eventId, lines, ct)).Rows;
 
@@ -154,7 +154,7 @@ public static class ResultEndpoints
         return TypedResults.Ok(ResultChecker.MissingResults(stages, teams, covered));
     }
 
-    static string FormatForSheet(TimeSpan time) => time > TimeSpan.Zero ? RaceTime.Format(time) : time.ToString();
+    static string FormatForSheet(TimeSpan? time) => time is not { } t ? "" : t > TimeSpan.Zero ? RaceTime.Format(t) : t.ToString();
 
     static async Task<Results<Ok<ResultsSheetDto>, NotFound>> GetResultsSheet(int eventId, GreenBeltDbContext db, IResultsSheetReader sheets, CancellationToken ct)
     {
@@ -189,10 +189,13 @@ public static class ResultEndpoints
         {
             return TypedResults.NotFound();
         }
-        if (request.Time <= TimeSpan.Zero || request.Time >= TimeSpan.FromDays(1))
+        if (!request.DidNotFinish && (request.Time is not { } time || time <= TimeSpan.Zero || time >= TimeSpan.FromDays(1)))
         {
-            return ApiProblems.Invalid("Time", "Enter a time between 0:00:01 and 23:59:59.");
+            return ApiProblems.Invalid("Time", "Enter a time between 0:00:01 and 23:59:59, or mark the runner as not finishing.");
         }
+
+        // A runner who didn't finish has no time: the cutoff is stored in its place (and counted, whatever it is).
+        var recorded = request.DidNotFinish ? stage.Cutoff : request.Time!.Value;
 
         var bib = await db.Bibs.FirstOrDefaultAsync(b => b.EventId == stage.EventId && b.Number == bibNumber, ct);
         if (bib is null)
@@ -213,12 +216,13 @@ public static class ResultEndpoints
 
         if (result is null)
         {
-            db.Results.Add(new Result { StageId = stageId, TeamId = bib.TeamId, BibId = bib.Id, RecordedTime = request.Time });
+            db.Results.Add(new Result { StageId = stageId, TeamId = bib.TeamId, BibId = bib.Id, RecordedTime = recorded, DidNotFinish = request.DidNotFinish });
         }
         else
         {
             result.BibId = bib.Id;
-            result.RecordedTime = request.Time;
+            result.RecordedTime = recorded;
+            result.DidNotFinish = request.DidNotFinish;
         }
 
         await db.SaveChangesAsync(ct);

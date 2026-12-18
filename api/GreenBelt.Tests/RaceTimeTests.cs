@@ -21,6 +21,15 @@ public class RaceTimeTests
             TimeSpan.Parse(expected),
             RaceTime.CountedTime(TimeSpan.Parse(recorded), TimeSpan.Parse("02:00:00"), early));
 
+    [Theory]
+    [InlineData("00:50:00", false, false, true, "02:00:00")]  // didn't finish: the cutoff, whatever was recorded
+    [InlineData("00:00:00", true, false, false, "02:00:00")]  // no runner: the cutoff
+    [InlineData("00:50:00", false, true, true, "02:00:01")]   // early starter who didn't finish: still cutoff + 1s
+    public void Did_not_finish_and_no_runner_count_as_the_cutoff(string recorded, bool noRunner, bool early, bool dnf, string expected) =>
+        Assert.Equal(
+            TimeSpan.Parse(expected),
+            RaceTime.CountedTime(TimeSpan.Parse(recorded), TimeSpan.Parse("02:00:00"), early, noRunner, dnf));
+
     [Fact]
     public void Early_starters_rank_behind_anyone_who_made_the_cutoff()
     {

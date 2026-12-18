@@ -14,7 +14,8 @@ namespace GreenBelt.Api.Import;
 public static class ResultChecker
 {
     /// <summary>A checked row, with the database ids needed to save it.</summary>
-    public record CheckedRow(ImportRowDto Dto, int? StageId, int? BibId, int? TeamId);
+    /// <param name="Cutoff">The stage cutoff, saved as the recorded time of a runner who didn't finish.</param>
+    public record CheckedRow(ImportRowDto Dto, int? StageId, int? BibId, int? TeamId, TimeSpan? Cutoff);
 
     /// <param name="Missing">Teams that would still have no result on the stages in the sheet, once it's saved.</param>
     public record CheckResult(List<CheckedRow> Rows, List<MissingResultsDto> Missing);
@@ -35,7 +36,7 @@ public static class ResultChecker
             .ToDictionaryAsync(r => r.BibId, ct);
         var saved = await db.Results
             .Where(r => r.Stage!.EventId == eventId)
-            .Select(r => new { r.BibId, r.TeamId, r.StageId, r.RecordedTime })
+            .Select(r => new { r.BibId, r.TeamId, r.StageId, r.RecordedTime, r.DidNotFinish })
             .ToListAsync(ct);
         // One entry per team per stage: either a runner's time (BibId set) or a "no runner" entry (BibId null).
         var savedEntry = saved.ToDictionary(r => (r.StageId, r.TeamId));
@@ -65,13 +66,15 @@ public static class ResultChecker
                     : null);
 
             TimeSpan? current = null;
+            var currentDnf = false;
             var notes = new List<string>();
             var status = ImportStatus.Error;
 
             if (error is null)
             {
                 seen[(stage!.Number, bib!.Number)] = line.Line;
-                var time = line.Time!.Value;
+                var dnf = line.DidNotFinish;
+                var time = line.Time; // null when the runner didn't finish
                 var entry = savedEntry.GetValueOrDefault((stage.Id, bib.TeamId));
                 if (entry is { BibId: null })
                 {
@@ -83,8 +86,12 @@ public static class ResultChecker
                 else
                 {
                     // A different bib's entry for the team is reported in pass 2; here it's treated as new.
-                    current = entry?.BibId == bib.Id ? entry.RecordedTime : null;
-                    status = current is null ? ImportStatus.New : current == time ? ImportStatus.Unchanged : ImportStatus.Update;
+                    var same = entry?.BibId == bib.Id ? entry : null;
+                    current = same?.RecordedTime;
+                    currentDnf = same?.DidNotFinish ?? false;
+                    status = same is null ? ImportStatus.New
+                        : same.DidNotFinish == dnf && (dnf || same.RecordedTime == time) ? ImportStatus.Unchanged
+                        : ImportStatus.Update;
                 }
 
                 var early = runner is not null && (stage.Day == RaceDay.Saturday ? runner.EarlyStartSaturday : runner.EarlyStartSunday);
@@ -94,7 +101,11 @@ public static class ResultChecker
                 }
                 if (early)
                 {
-                    notes.Add($"Early starter: counts as {RaceTime.Format(RaceTime.CountedTime(time, stage.Cutoff, true))}.");
+                    notes.Add($"Early starter: counts as {RaceTime.Format(RaceTime.CountedTime(stage.Cutoff, stage.Cutoff, true))}.");
+                }
+                else if (dnf)
+                {
+                    notes.Add($"Did not finish: counts as the cutoff, {RaceTime.Format(stage.Cutoff)}.");
                 }
                 else if (time > stage.Cutoff)
                 {
@@ -112,8 +123,8 @@ public static class ResultChecker
 
             var dto = new ImportRowDto(
                 line.Line, line.StageText, line.BibText, line.TimeText, line.StageNumber, line.BibNumber, line.Time,
-                bib?.Team, runner?.Name, status, current, error, notes);
-            rows.Add(new CheckedRow(dto, stage?.Id, bib?.Id, bib?.TeamId));
+                bib?.Team, runner?.Name, status, current, error, notes, line.DidNotFinish, currentDnf);
+            rows.Add(new CheckedRow(dto, stage?.Id, bib?.Id, bib?.TeamId, stage?.Cutoff));
         }
 
         // ---- Pass 2: one runner per team per stage ----
@@ -205,7 +216,8 @@ public static class ResultChecker
         {
             var result = existing[(row.StageId!.Value, row.TeamId!.Value)];
             result.BibId = row.BibId;
-            result.RecordedTime = row.Dto.RecordedTime!.Value;
+            result.DidNotFinish = row.Dto.DidNotFinish;
+            result.RecordedTime = RecordedTime(row);
         }
 
         var added = rows.Where(r => r.Dto.Status == ImportStatus.New).ToList();
@@ -214,11 +226,15 @@ public static class ResultChecker
             StageId = r.StageId!.Value,
             TeamId = r.TeamId!.Value,
             BibId = r.BibId!.Value,
-            RecordedTime = r.Dto.RecordedTime!.Value,
+            DidNotFinish = r.Dto.DidNotFinish,
+            RecordedTime = RecordedTime(r),
         }));
 
         // One SaveChanges is one database transaction: either every row is saved or none is.
         await db.SaveChangesAsync(ct);
         return new SaveResultsDto(added.Count, updates.Count, rows.Count(r => r.Dto.Status == ImportStatus.Unchanged));
     }
+
+    /// <summary>A runner who didn't finish has no time of their own: the cutoff is stored in its place.</summary>
+    static TimeSpan RecordedTime(CheckedRow row) => row.Dto.DidNotFinish ? row.Cutoff!.Value : row.Dto.RecordedTime!.Value;
 }

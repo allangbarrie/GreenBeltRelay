@@ -62,7 +62,7 @@ public class ResultImportTests(ApiFactory factory)
                 (5, ImportStatus.Error, "Bib 5 on stage 21 is already on line 4."),
                 (6, ImportStatus.Error, "Bib 9999 isn't issued to any team."),
                 (7, ImportStatus.Error, "Stage 30 isn't in this event."),
-                (8, ImportStatus.Error, "\"soon\" isn't a time. Use h:mm:ss, e.g. 1:02:44."),
+                (8, ImportStatus.Error, "\"soon\" isn't a time. Use h:mm:ss, e.g. 1:02:44, or DNF."),
                 (9, ImportStatus.New, null),
             ],
             preview.Rows.Select(r => (r.Line, r.Status, r.Error)));
@@ -202,6 +202,45 @@ public class ResultImportTests(ApiFactory factory)
         Assert.Equal((false, (int?)3, TimeSpan.Parse("00:55:00")), (row.NoRunner, row.BibNumber, row.RecordedTime));
 
         await admin.DeleteAsync($"/api/stages/{stage20}/teams/{team.Id}/result");
+    }
+
+    [Fact]
+    public async Task A_runner_who_did_not_finish_counts_as_the_cutoff()
+    {
+        var admin = await AdminAsync();
+        var stages = (await factory.CreateClient().GetFromJsonAsync<List<StageDto>>($"/api/events/{EventId}/stages", ApiFactory.Json))!;
+        var stage21 = stages.Single(s => s.Number == 21);
+
+        // DNF in the time column of a sheet.
+        var preview = await PreviewCsvAsync(admin, "21,4,DNF\n");
+        var row = Assert.Single(preview.Rows);
+        Assert.Equal((ImportStatus.New, true, (TimeSpan?)null), (row.Status, row.DidNotFinish, row.RecordedTime));
+        Assert.Contains(row.Notes, n => n.StartsWith("Did not finish") || n.StartsWith("Early starter"));
+
+        var saved = await admin.PostAsJsonAsync($"/api/events/{EventId}/results", new
+        {
+            results = new[] { new { stageNumber = 21, bibNumber = 4, time = (string?)null, didNotFinish = true } },
+        });
+        Assert.Equal(new SaveResultsDto(1, 0, 0), await saved.Content.ReadFromJsonAsync<SaveResultsDto>());
+
+        var result = Assert.Single(await ResultsAsync(21));
+        Assert.True(result.DidNotFinish);
+        Assert.False(result.CutoffApplied);
+        Assert.True(result.CountedTime >= stage21.Cutoff); // the cutoff, or cutoff + 1s if bib 4 starts early on Sunday
+
+        // Importing the same DNF again changes nothing; a real time for the runner replaces it.
+        Assert.Equal(ImportStatus.Unchanged, Assert.Single((await PreviewCsvAsync(admin, "21,4,dnf\n")).Rows).Status);
+        var corrected = Assert.Single((await PreviewCsvAsync(admin, "21,4,1:05:00\n")).Rows);
+        Assert.Equal((ImportStatus.Update, true), (corrected.Status, corrected.CurrentDidNotFinish));
+
+        // By hand: a time, then flagged as not finishing. A request with neither is refused.
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsJsonAsync($"/api/stages/{stage21.Id}/results/4", new { time = "01:05:00" })).StatusCode);
+        Assert.False(Assert.Single(await ResultsAsync(21)).DidNotFinish);
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsJsonAsync($"/api/stages/{stage21.Id}/results/4", new { time = (string?)null, didNotFinish = true })).StatusCode);
+        Assert.True(Assert.Single(await ResultsAsync(21)).DidNotFinish);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync($"/api/stages/{stage21.Id}/results/4", new { time = (string?)null })).StatusCode);
+
+        await admin.DeleteAsync($"/api/stages/{stage21.Id}/results/4");
     }
 
     [Fact]

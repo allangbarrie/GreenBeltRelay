@@ -244,6 +244,9 @@ namespace GreenBelt.Data.Migrations
                     b.Property<int?>("BibId")
                         .HasColumnType("int");
 
+                    b.Property<bool>("DidNotFinish")
+                        .HasColumnType("bit");
+
                     b.Property<TimeSpan>("RecordedTime")
                         .HasColumnType("time");
 

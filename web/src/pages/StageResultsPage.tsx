@@ -92,6 +92,11 @@ export function StageResultsPage() {
                           Cutoff
                         </span>
                       )}
+                      {row.didNotFinish && (
+                        <span className="badge badge--warn" title="Did not finish: counts as the stage cutoff">
+                          DNF
+                        </span>
+                      )}
                       {row.noRunner && (
                         <span className="badge badge--warn" title="The team had no runner on this stage, so it counts as the cutoff">
                           Cutoff (no runner)
@@ -117,7 +122,8 @@ export function StageResultsPage() {
             </table>
           </div>
           <p className="muted small">
-            Times slower than the stage cutoff count as the cutoff, and so does a team with no runner on the stage. Runners
+            Times slower than the stage cutoff count as the cutoff, and so do runners who didn't finish (DNF) and teams with
+            no runner on the stage. Runners
             who started early count as the cutoff plus one second. Hover over a label to see the recorded time.
             Positions and gaps are shown for the whole field and within each runner's category.
           </p>

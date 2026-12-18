@@ -73,7 +73,7 @@ public static class RecordEndpoints
     /// <summary>
     /// This year's results that beat a course record, for an administrator to check and accept.
     /// Only the fastest per stage and category is listed: that's the one that would become the record.
-    /// Early starters are left out, because they time themselves.
+    /// Early starters are left out, because they time themselves, and so are runners who didn't finish.
     /// </summary>
     static async Task<Results<Ok<List<RecordBreakerDto>>, NotFound>> RecordBreakers(int eventId, GreenBeltDbContext db, CancellationToken ct)
     {
@@ -95,7 +95,7 @@ public static class RecordEndpoints
 
         var results = await RaceQueries.CountedResultsAsync(db, eventId, ct);
         var breakers = results
-            .Where(r => r.CategoryId is not null && r.BibNumber is not null && !r.EarlyStart)
+            .Where(r => r.CategoryId is not null && r.BibNumber is not null && !r.EarlyStart && !r.DidNotFinish)
             .Where(r => records.TryGetValue((r.StageNumber, r.CategoryId!.Value), out var record) && r.Recorded < record.Time)
             .GroupBy(r => (r.StageNumber, r.CategoryId!.Value))
             .Select(g => g.MinBy(r => r.Recorded)!)

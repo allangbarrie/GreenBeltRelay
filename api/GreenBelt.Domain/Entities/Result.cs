@@ -31,5 +31,11 @@ public class Result
     /// </summary>
     public TimeSpan RecordedTime { get; set; }
 
+    /// <summary>
+    /// The runner started but didn't finish (DNF). Counts as the stage cutoff; RecordedTime holds the cutoff at the time
+    /// it was flagged, as there's no real time.
+    /// </summary>
+    public bool DidNotFinish { get; set; }
+
     public bool IsNoRunner => BibId is null;
 }

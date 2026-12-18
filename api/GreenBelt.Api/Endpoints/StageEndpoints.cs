@@ -176,6 +176,7 @@ public static class StageEndpoints
             {
                 r.TeamId,
                 r.RecordedTime,
+                r.DidNotFinish,
                 NoRunner = r.BibId == null,
                 BibNumber = (int?)r.Bib!.Number,
                 Team = r.Team!.Name,
@@ -193,7 +194,7 @@ public static class StageEndpoints
             r =>
             {
                 var early = r.Runner is { } x && (stage.Day == RaceDay.Saturday ? x.EarlyStartSaturday : x.EarlyStartSunday);
-                return (Time: RaceTime.CountedTime(r.RecordedTime, stage.Cutoff, early, r.NoRunner), Early: early);
+                return (Time: RaceTime.CountedTime(r.RecordedTime, stage.Cutoff, early, r.NoRunner, r.DidNotFinish), Early: early);
             });
 
         var ranked = Ranking.Rank(rows, r => counted[r.TeamId].Time, r => r.Runner?.CategoryId);
@@ -215,9 +216,10 @@ public static class StageEndpoints
                     x.CategoryPosition,
                     x.Item.RecordedTime,
                     time,
-                    !early && !x.Item.NoRunner && time != x.Item.RecordedTime,
+                    !early && !x.Item.NoRunner && !x.Item.DidNotFinish && time != x.Item.RecordedTime,
                     early,
                     x.Item.NoRunner,
+                    x.Item.DidNotFinish,
                     x.BehindLeader,
                     x.BehindCategoryLeader);
             }).ToList());

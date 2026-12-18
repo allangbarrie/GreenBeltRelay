@@ -73,6 +73,9 @@ React app affected by the change. Commit both generated files with the API chang
 - **Cutoff:** a time slower than the stage cutoff counts as the cutoff.
 - **One entry per team per stage:** each team has one runner on each stage, and the database enforces one result per
   team per stage.
+- **Did not finish (DNF):** a runner who starts but doesn't finish counts as the stage cutoff. Mark it with `DNF` in
+  the time column of a results sheet, or with the "Did not finish" tick box when entering a result. An early starter
+  who doesn't finish still counts as the cutoff plus one second.
 - **No runner:** a team with nobody on a stage is given a "no runner" entry, which counts as the stage cutoff. An
   administrator adds these from the Missing results list. A real time entered or imported later replaces the entry.
 - **Early start:** slower runners may start their stage early and time themselves. They are flagged per day, and

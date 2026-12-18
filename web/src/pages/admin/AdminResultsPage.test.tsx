@@ -40,6 +40,8 @@ const row = (overrides: Partial<Schema<'ImportRowDto'>>): Schema<'ImportRowDto'>
   currentTime: null,
   error: null,
   notes: [],
+  didNotFinish: false,
+  currentDidNotFinish: false,
   ...overrides,
 })
 
@@ -113,8 +115,8 @@ describe('AdminResultsPage', () => {
 
     expect(saveMutate).toHaveBeenCalledWith(
       [
-        { stageNumber: 1, bibNumber: 5, time: '01:00:00' },
-        { stageNumber: 1, bibNumber: 6, time: '01:10:00' },
+        { stageNumber: 1, bibNumber: 5, time: '01:00:00', didNotFinish: false },
+        { stageNumber: 1, bibNumber: 6, time: '01:10:00', didNotFinish: false },
       ],
       expect.anything(),
     )

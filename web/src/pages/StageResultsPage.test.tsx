@@ -23,6 +23,7 @@ const row = (overrides: Partial<Row>): Row => ({
   cutoffApplied: false,
   earlyStart: false,
   noRunner: false,
+  didNotFinish: false,
   behindLeader: '00:00:00',
   behindCategoryLeader: '00:00:00',
   ...overrides,
@@ -111,6 +112,18 @@ describe('StageResultsPage', () => {
     const cells = cellsFor('Canal Path AC')
     expect(cells).toMatchObject({ 'Pos.': '4', Category: '—', 'Cat. pos.': '—', Bib: '—' })
     expect(cells.Time).toBe('1:45:00Cutoff (no runner)')
+  })
+
+  it('marks a runner who didn’t finish, counted at the cutoff', () => {
+    vi.mocked(useStageResults).mockReturnValue({
+      data: { ...results, rows: [row({ runner: 'Sam Wood', didNotFinish: true, countedTime: '01:45:00' })] },
+      isPending: false,
+      isError: false,
+    } as unknown as ReturnType<typeof useStageResults>)
+    render(
+      <RouterProvider router={createMemoryRouter([{ path: '/stages/:stageId', element: <StageResultsPage /> }], { initialEntries: ['/stages/1'] })} />,
+    )
+    expect(cellsFor('Sam Wood').Time).toBe('1:45:00DNF')
   })
 
   it('filtering by category keeps each runner’s overall position', async () => {

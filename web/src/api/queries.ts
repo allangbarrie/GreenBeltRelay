@@ -432,8 +432,9 @@ export function useSaveResults(eventId: number) {
 export function useSetResult(stageId: number) {
   const invalidate = useInvalidateResults()
   return useMutation({
-    mutationFn: ({ bibNumber, time }: { bibNumber: number; time: string }) =>
-      unwrap(api.PUT('/api/stages/{stageId}/results/{bibNumber}', { params: { path: { stageId, bibNumber } }, body: { time } })),
+    // Either a time, or didNotFinish (the API then counts the stage cutoff).
+    mutationFn: ({ bibNumber, ...body }: { bibNumber: number } & Schema<'SetResultRequest'>) =>
+      unwrap(api.PUT('/api/stages/{stageId}/results/{bibNumber}', { params: { path: { stageId, bibNumber } }, body })),
     onSuccess: invalidate,
   })
 }

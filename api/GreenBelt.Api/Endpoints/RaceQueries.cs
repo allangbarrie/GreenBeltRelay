@@ -15,7 +15,8 @@ public record CountedResult(
     int? CategoryId,
     TimeSpan Recorded,
     TimeSpan Counted,
-    bool EarlyStart);
+    bool EarlyStart,
+    bool DidNotFinish);
 
 public static class RaceQueries
 {
@@ -37,6 +38,7 @@ public static class RaceQueries
                 r.TeamId,
                 r.BibId,
                 r.RecordedTime,
+                r.DidNotFinish,
                 Runner = db.Runners
                     .Where(x => r.BibId != null && x.BibId == r.BibId)
                     .Select(x => new { Name = x.FirstName + " " + x.LastName, x.CategoryId, x.EarlyStartSaturday, x.EarlyStartSunday })
@@ -55,8 +57,9 @@ public static class RaceQueries
                 r.Runner?.Name,
                 r.Runner?.CategoryId,
                 r.RecordedTime,
-                RaceTime.CountedTime(r.RecordedTime, r.Cutoff, early, noRunner: r.BibId is null),
-                early);
+                RaceTime.CountedTime(r.RecordedTime, r.Cutoff, early, noRunner: r.BibId is null, r.DidNotFinish),
+                early,
+                r.DidNotFinish);
         }).ToList();
     }
 }

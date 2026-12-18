@@ -2311,7 +2311,9 @@
           "status",
           "currentTime",
           "error",
-          "notes"
+          "notes",
+          "didNotFinish",
+          "currentDidNotFinish"
         ],
         "type": "object",
         "properties": {
@@ -2382,6 +2384,12 @@
             "items": {
               "type": "string"
             }
+          },
+          "didNotFinish": {
+            "type": "boolean"
+          },
+          "currentDidNotFinish": {
+            "type": "boolean"
           }
         }
       },
@@ -2940,7 +2948,14 @@
           },
           "time": {
             "pattern": "^-?(\\d+\\.)?\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,7})?$",
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "didNotFinish": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -3145,7 +3160,14 @@
         "properties": {
           "time": {
             "pattern": "^-?(\\d+\\.)?\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,7})?$",
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "didNotFinish": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -3263,6 +3285,7 @@
           "cutoffApplied",
           "earlyStart",
           "noRunner",
+          "didNotFinish",
           "behindLeader",
           "behindCategoryLeader"
         ],
@@ -3317,6 +3340,9 @@
             "type": "boolean"
           },
           "noRunner": {
+            "type": "boolean"
+          },
+          "didNotFinish": {
             "type": "boolean"
           },
           "behindLeader": {

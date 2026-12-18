@@ -22,10 +22,16 @@ public static partial class RaceTime
         startedEarly ? cutoff + EarlyStartPenalty : ApplyCutoff(recorded, cutoff);
 
     /// <summary>
-    /// A team with no runner on a stage gets an entry counted as the stage cutoff, like a runner who took longer.
+    /// The full rule, for a team's entry on a stage:
+    /// a team with no runner, or a runner who didn't finish, counts as the cutoff, like a runner who took longer;
+    /// an early starter still counts as the cutoff + 1 second (finished or not), so they always place behind everyone
+    /// who started with the field; anyone else counts as their time, capped at the cutoff.
     /// </summary>
-    public static TimeSpan CountedTime(TimeSpan recorded, TimeSpan cutoff, bool startedEarly, bool noRunner) =>
-        noRunner ? cutoff : CountedTime(recorded, cutoff, startedEarly);
+    public static TimeSpan CountedTime(TimeSpan recorded, TimeSpan cutoff, bool startedEarly, bool noRunner, bool didNotFinish = false) =>
+        noRunner ? cutoff
+        : startedEarly ? cutoff + EarlyStartPenalty
+        : didNotFinish ? cutoff
+        : ApplyCutoff(recorded, cutoff);
 
     /// <summary>Stages 1-11 are run on Saturday and 12-22 on Sunday.</summary>
     public static Entities.RaceDay DayForStage(int stageNumber, int lastSaturdayStage = 11) =>

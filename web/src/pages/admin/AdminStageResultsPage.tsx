@@ -10,7 +10,7 @@ import {
   useStageResults,
   useTeams,
 } from '../../api/queries'
-import { FormAlert, TextField } from '../../components/Fields'
+import { Checkbox, FormAlert, TextField } from '../../components/Fields'
 import { ErrorMessage, Loading } from '../../components/Status'
 import { fieldErrors, formError } from '../../lib/forms'
 import { formatDuration, toTimeSpan } from '../../lib/time'
@@ -52,20 +52,22 @@ function AddResultForm({ stageId }: { stageId: number }) {
   const setResult = useSetResult(stageId)
   const [bib, setBib] = useState('')
   const [time, setTime] = useState('')
+  const [didNotFinish, setDidNotFinish] = useState(false)
   const [timeError, setTimeError] = useState<string>()
   const errors = fieldErrors(setResult.error)
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    const value = toTimeSpan(time)
-    setTimeError(value ? undefined : `Enter the time as ${TIME_HINT}.`)
-    if (!value) return
+    const value = didNotFinish ? null : toTimeSpan(time)
+    setTimeError(didNotFinish || value ? undefined : `Enter the time as ${TIME_HINT}, or tick "Did not finish".`)
+    if (!didNotFinish && !value) return
     setResult.mutate(
-      { bibNumber: Number(bib), time: value },
+      { bibNumber: Number(bib), time: value, didNotFinish },
       {
         onSuccess: () => {
           setBib('')
           setTime('')
+          setDidNotFinish(false)
         },
       },
     )
@@ -88,12 +90,19 @@ function AddResultForm({ stageId }: { stageId: number }) {
         label="Time"
         hint={TIME_HINT}
         inputMode="numeric"
-        value={time}
+        value={didNotFinish ? '' : time}
         onChange={(e) => setTime(e.target.value)}
         error={timeError ?? errors.time}
+        disabled={didNotFinish}
+      />
+      <Checkbox
+        label="Did not finish"
+        hint="Counts as the stage cutoff"
+        checked={didNotFinish}
+        onChange={(e) => setDidNotFinish(e.target.checked)}
       />
       <div className="form__actions">
-        <button type="submit" className="button" disabled={setResult.isPending || !bib || !time}>
+        <button type="submit" className="button" disabled={setResult.isPending || !bib || (!time && !didNotFinish)}>
           {setResult.isPending ? 'Saving…' : 'Save result'}
         </button>
         {setResult.isSuccess && <span role="status">Saved.</span>}
@@ -150,7 +159,7 @@ function ResultTable({ stageId, rows }: { stageId: number; rows: Schema<'StageRe
                 ) : (
                   <>
                     <td className="num">
-                      {formatDuration(row.recordedTime)}
+                      {row.didNotFinish ? <span className="badge badge--warn">DNF</span> : !row.noRunner && formatDuration(row.recordedTime)}
                       {row.earlyStart && <span className="badge badge--warn">Early start</span>}
                       {row.cutoffApplied && <span className="badge badge--warn">Cutoff</span>}
                       {row.noRunner && <span className="badge badge--warn">Cutoff (no runner)</span>}
@@ -193,12 +202,14 @@ function EditTimeCells({
   onDone: () => void
 }) {
   const setResult = useSetResult(stageId)
-  const [time, setTime] = useState(formatDuration(row.recordedTime))
+  const [time, setTime] = useState(row.didNotFinish ? '' : formatDuration(row.recordedTime))
+  const [didNotFinish, setDidNotFinish] = useState(row.didNotFinish)
   const value = toTimeSpan(time)
+  const valid = didNotFinish || value !== null
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    if (value) setResult.mutate({ bibNumber: bibNumber, time: value }, { onSuccess: onDone })
+    if (valid) setResult.mutate({ bibNumber, time: didNotFinish ? null : value, didNotFinish }, { onSuccess: onDone })
   }
 
   // Two cells, as the row being replaced has; the form attribute links the button and input outside a <form>
@@ -212,17 +223,21 @@ function EditTimeCells({
           form={formId}
           className="input--time"
           aria-label={`Time for bib ${bibNumber}`}
-          aria-invalid={!value || undefined}
+          aria-invalid={!valid || undefined}
           inputMode="numeric"
-          value={time}
+          value={didNotFinish ? '' : time}
+          disabled={didNotFinish}
           onChange={(e) => setTime(e.target.value)}
           onKeyDown={(e) => e.key === 'Escape' && onDone()}
           autoFocus
-        />
+        />{' '}
+        <label className="small">
+          <input form={formId} type="checkbox" checked={didNotFinish} onChange={(e) => setDidNotFinish(e.target.checked)} /> DNF
+        </label>
         {setResult.isError && <span className="field__error">{formError(setResult.error)}</span>}
       </td>
       <td className="actions">
-        <button type="submit" form={formId} className="link-button" disabled={!value || setResult.isPending}>
+        <button type="submit" form={formId} className="link-button" disabled={!valid || setResult.isPending}>
           Save
         </button>
         <button type="button" className="link-button" onClick={onDone}>
