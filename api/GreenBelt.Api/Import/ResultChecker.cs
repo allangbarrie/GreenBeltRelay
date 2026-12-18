@@ -66,6 +66,7 @@ public static class ResultChecker
                     : null);
 
             TimeSpan? current = null;
+            TimeSpan? time = line.Time; // null when the runner didn't finish, or no time was taken
             var currentDnf = false;
             var notes = new List<string>();
             var status = ImportStatus.Error;
@@ -74,7 +75,14 @@ public static class ResultChecker
             {
                 seen[(stage!.Number, bib!.Number)] = line.Line;
                 var dnf = line.DidNotFinish;
-                var time = line.Time; // null when the runner didn't finish, or no time was taken
+                // Timekeepers type the cutoff itself when no time was taken (a slow finisher, an early starter).
+                // It counts the same either way, but as "no time" a real time added later (a captain's text) isn't
+                // overwritten by importing the sheet again.
+                var cutoffTyped = time == stage.Cutoff;
+                if (cutoffTyped)
+                {
+                    time = null;
+                }
                 var noTime = time is null && !dnf;
                 var entry = savedEntry.GetValueOrDefault((stage.Id, bib.TeamId));
                 if (entry is { BibId: null })
@@ -120,7 +128,9 @@ public static class ResultChecker
                 }
                 else if (noTime && current is null)
                 {
-                    notes.Add($"No time: counts as the cutoff, {RaceTime.Format(stage.Cutoff)}. The time can be added later.");
+                    notes.Add(cutoffTyped
+                        ? $"The cutoff, so taken as no time: counts as the cutoff, {RaceTime.Format(stage.Cutoff)}. A real time can be added later."
+                        : $"No time: counts as the cutoff, {RaceTime.Format(stage.Cutoff)}. The time can be added later.");
                 }
 
                 var others = bibStages.TryGetValue(bib.Id, out var set) ? set : bibStages[bib.Id] = [];
@@ -133,7 +143,7 @@ public static class ResultChecker
             }
 
             var dto = new ImportRowDto(
-                line.Line, line.StageText, line.BibText, line.TimeText, line.StageNumber, line.BibNumber, line.Time,
+                line.Line, line.StageText, line.BibText, line.TimeText, line.StageNumber, line.BibNumber, time,
                 bib?.Team, runner?.Name, status, current, error, notes, line.DidNotFinish, currentDnf);
             rows.Add(new CheckedRow(dto, stage?.Id, bib?.Id, bib?.TeamId));
         }
