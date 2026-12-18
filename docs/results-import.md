@@ -25,6 +25,15 @@ file or the event's Google Sheet:
    import again. Importing the same sheet again doesn't create duplicates, because there is only ever one result
    per stage and bib.
 
+The Results page also shows **Missing results**: for each stage that has any results so far, the teams that have
+none yet. Each stage links to where you can enter the missing time.
+
+If a team had **no runner** on a stage, choose **Mark no runner** (on the Missing results list, or on the stage's page).
+The team gets a "no runner" entry, shown on the results as "No runner" and counted as the stage cutoff + 3 seconds (the event's no-runner penalty; see Penalties on the event's admin page).
+If the runner's time turns up after all, import or enter it: it replaces the entry, and the preview says so.
+
+To add a missing time or correct one by hand, choose the stage under **Enter or correct results by stage**.
+
 ## Importing during the race
 
 Import the whole sheet again after each stage. Results already saved show as **Unchanged**, the new stage's results
@@ -42,15 +51,6 @@ The sheet is the master copy. Worth knowing:
 - **A real time in the sheet replaces one entered by hand.** If the sheet shows a different time for the runner,
   importing again replaces the hand-entered one. A blank, or the cutoff, in the sheet keeps it. So make corrections
   in the sheet where you can.
-
-The Results page also shows **Missing results**: for each stage that has any results so far, the teams that have
-none yet. Each stage links to where you can enter the missing time.
-
-If a team had **no runner** on a stage, choose **Mark no runner** (on the Missing results list, or on the stage's page).
-The team gets a "no runner" entry, shown on the results as "No runner" and counted as the stage cutoff + 3 seconds (the event's no-runner penalty; see Penalties on the event's admin page).
-If the runner's time turns up after all, import or enter it: it replaces the entry, and the preview says so.
-
-To add a missing time or correct one by hand, choose the stage under **Enter or correct results by stage**.
 
 ## Sheet layout
 
