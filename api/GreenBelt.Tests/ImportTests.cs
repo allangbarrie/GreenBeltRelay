@@ -70,14 +70,20 @@ public class ResultSheetTests
         Assert.Null(line.Error);
     }
 
+    [Fact]
+    public void A_blank_time_means_no_time_was_taken()
+    {
+        var line = Assert.Single(Read(["1", "5", ""]));
+        Assert.Equal(((TimeSpan?)null, false, (string?)null), (line.Time, line.DidNotFinish, line.Error));
+    }
+
     [Theory]
     [InlineData("", "5", "1:00:00", "No stage.")]
     [InlineData("Start", "5", "1:00:00", "\"Start\" isn't a stage number.")]
     [InlineData("1", "", "1:00:00", "No bib number.")]
     [InlineData("1", "5a", "1:00:00", "\"5a\" isn't a bib number.")]
-    [InlineData("1", "5", "", "No time.")]
-    [InlineData("1", "5", "62:10", "\"62:10\" isn't a time. Use h:mm:ss, e.g. 1:02:44, or DNF.")]
-    [InlineData("1", "5", "0:00:00", "\"0:00:00\" isn't a time. Use h:mm:ss, e.g. 1:02:44, or DNF.")]
+    [InlineData("1", "5", "62:10", "\"62:10\" isn't a time. Use h:mm:ss, e.g. 1:02:44, DNF, or leave it blank.")]
+    [InlineData("1", "5", "0:00:00", "\"0:00:00\" isn't a time. Use h:mm:ss, e.g. 1:02:44, DNF, or leave it blank.")]
     public void Explains_rows_it_cannot_read(string stage, string bib, string time, string error) =>
         Assert.Equal(error, Assert.Single(Read([stage, bib, time])).Error);
 }

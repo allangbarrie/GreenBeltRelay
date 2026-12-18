@@ -95,7 +95,7 @@ public static class RecordEndpoints
 
         var results = await RaceQueries.CountedResultsAsync(db, eventId, ct);
         var breakers = results
-            .Where(r => r.CategoryId is not null && r.BibNumber is not null && !r.EarlyStart && !r.DidNotFinish)
+            .Where(r => r.CategoryId is not null && r.BibNumber is not null && r.Recorded is not null && !r.EarlyStart && !r.DidNotFinish)
             .Where(r => records.TryGetValue((r.StageNumber, r.CategoryId!.Value), out var record) && r.Recorded < record.Time)
             .GroupBy(r => (r.StageNumber, r.CategoryId!.Value))
             .Select(g => g.MinBy(r => r.Recorded)!)
@@ -112,7 +112,7 @@ public static class RecordEndpoints
                     teamNames.GetValueOrDefault(r.TeamId, ""),
                     category.Id,
                     category.Name,
-                    r.Recorded,
+                    r.Recorded!.Value,
                     record.Time,
                     record.Holder,
                     record.Year,

@@ -216,7 +216,7 @@ public static class StageEndpoints
                     x.CategoryPosition,
                     x.Item.RecordedTime,
                     time,
-                    !early && !x.Item.NoRunner && !x.Item.DidNotFinish && time != x.Item.RecordedTime,
+                    !early && !x.Item.NoRunner && !x.Item.DidNotFinish && time != x.Item.RecordedTime, // over the cutoff, or no time
                     early,
                     x.Item.NoRunner,
                     x.Item.DidNotFinish,

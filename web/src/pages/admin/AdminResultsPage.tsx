@@ -88,7 +88,7 @@ function Import({ eventId }: { eventId: number }) {
       toSave.map((r) => ({
         stageNumber: r.stageNumber!,
         bibNumber: r.bibNumber!,
-        time: r.didNotFinish ? null : r.recordedTime!,
+        time: r.didNotFinish ? null : (r.recordedTime ?? null), // null: no time was taken
         didNotFinish: r.didNotFinish,
       })),
       {
@@ -103,7 +103,7 @@ function Import({ eventId }: { eventId: number }) {
     <section className="panel" aria-labelledby="import-heading">
       <h2 id="import-heading">Import results</h2>
       <p className="small muted">
-        Columns: stage, bib, time (h:mm:ss, or DNF for a runner who didn't finish). A header row is optional; with one,
+        Columns: stage, bib, time (h:mm:ss; DNF for a runner who didn't finish; blank if no time was taken). A header row is optional; with one,
         the columns can be in any order.
       </p>
       <div className="toolbar">
@@ -217,11 +217,21 @@ function PreviewTable({ preview }: { preview: Preview }) {
                     {r.runner}
                     {r.team && <span className="muted small"> {r.team}</span>}
                   </td>
-                  <td className="num">{r.didNotFinish ? <abbr title="Did not finish">DNF</abbr> : r.recordedTime ? formatDuration(r.recordedTime) : r.time}</td>
+                  <td className="num">
+                    {r.didNotFinish ? (
+                      <abbr title="Did not finish">DNF</abbr>
+                    ) : r.recordedTime ? (
+                      formatDuration(r.recordedTime)
+                    ) : r.status === 'Error' ? (
+                      r.time
+                    ) : (
+                      <span className="muted">No time</span>
+                    )}
+                  </td>
                   <td>
                     <span className={`badge badge--${r.status.toLowerCase()}`}>{statusLabel[r.status]}</span>
                     {r.status === 'Update' && (
-                      <span className="muted small"> was {r.currentDidNotFinish ? 'DNF' : formatDuration(r.currentTime)}</span>
+                      <span className="muted small"> was {r.currentDidNotFinish ? 'DNF' : r.currentTime ? formatDuration(r.currentTime) : 'no time'}</span>
                     )}
                   </td>
                   <td className="small">{[r.error, ...r.notes].filter(Boolean).join(' ')}</td>

@@ -31,6 +31,14 @@ public class RaceTimeTests
             RaceTime.CountedTime(TimeSpan.Parse(recorded), TimeSpan.Parse("02:00:00"), early, noRunner, dnf));
 
     [Fact]
+    public void No_time_counts_as_the_cutoff()
+    {
+        var cutoff = TimeSpan.Parse("02:00:00");
+        Assert.Equal(cutoff, RaceTime.CountedTime(null, cutoff, startedEarly: false));
+        Assert.Equal(cutoff + TimeSpan.FromSeconds(1), RaceTime.CountedTime(null, cutoff, startedEarly: true));
+    }
+
+    [Fact]
     public void Entries_beyond_the_cutoff_rank_in_a_fixed_order()
     {
         var cutoff = TimeSpan.Parse("02:00:00");

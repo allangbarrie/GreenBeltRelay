@@ -76,8 +76,8 @@ React app affected by the change. Commit both generated files with the API chang
   | Entry | Counts as |
   | --- | --- |
   | Finished within the cutoff | the time they ran |
-  | Finished over the cutoff | the cutoff (the time they ran is still shown on hover) |
-  | Early starter | the cutoff + 1 second, whatever time they ran |
+  | Finished over the cutoff, or no time taken | the cutoff (the time they ran, if known, is shown on hover) |
+  | Early starter | the cutoff + 1 second, whatever time they ran (shown on hover, if known) |
   | Started but didn't finish (DNF) | the cutoff + 2 seconds |
   | No runner | the cutoff + 3 seconds |
 
@@ -88,6 +88,8 @@ React app affected by the change. Commit both generated files with the API chang
 - **No runner:** a team with nobody on a stage is given a "no runner" entry. An administrator adds these from the
   Missing results list. A real time entered or imported later replaces the entry.
 - **Early start:** slower runners may start their stage early and time themselves. They are flagged per day.
+- **No time:** timekeepers can't wait for the slowest runners, so a time may be left blank. It doesn't change what
+  counts, and can be added later (for example when a captain texts it in).
 - **Ties:** equal times share a position (1, 2, 2, 4).
 - **Leaderboard:** a team's total is the sum of its counted stage times. A team is only placed once it has an entry
   (a time, or "no runner") for every stage so far. Until then it's listed below the placed teams, with the missing

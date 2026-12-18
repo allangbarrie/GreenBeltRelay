@@ -13,7 +13,7 @@ public record CountedResult(
     int TeamId,
     string? Runner,
     int? CategoryId,
-    TimeSpan Recorded,
+    TimeSpan? Recorded,
     TimeSpan Counted,
     bool EarlyStart,
     bool DidNotFinish);

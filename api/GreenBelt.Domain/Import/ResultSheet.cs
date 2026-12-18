@@ -6,7 +6,10 @@ namespace GreenBelt.Domain.Import;
 /// <param name="Line">Row number in the sheet (1 = first row), so problems can be found and fixed there.</param>
 /// <param name="StageText">The cells as typed, shown back to the user when a row has a problem.</param>
 /// <param name="StageNumber">The parsed values, or null when the cell couldn't be read.</param>
-/// <param name="Time">Null for a runner who didn't finish, as well as for an unreadable time.</param>
+/// <param name="Time">
+/// Null when the cell is blank (the runner finished but no time was taken), for a runner who didn't finish, and for
+/// an unreadable time.
+/// </param>
 /// <param name="DidNotFinish">The time cell said "DNF": the runner started but didn't finish.</param>
 /// <param name="Error">Why the row can't be used, or null.</param>
 public record ResultLine(
@@ -23,7 +26,8 @@ public record ResultLine(
 /// <summary>
 /// Turns the rows of a results sheet (from a CSV file or a Google Sheet) into <see cref="ResultLine"/>s.
 ///
-/// The columns are stage, bib and time. The time may be "DNF" for a runner who didn't finish. A header row is optional: if the first row names the columns
+/// The columns are stage, bib and time. The time may be "DNF" for a runner who didn't finish, or blank when the runner
+/// finished but no time was taken (it counts as the cutoff). A header row is optional: if the first row names the columns
 /// (e.g. "Stage, Bib, Time" or "Bib No, Stage, Finish time"), they are found by name and may be in any order,
 /// and other columns such as a runner's name are ignored. Without a header the first three columns are
 /// stage, bib, time, as in the old app's CSV files. Blank rows are skipped.
@@ -70,7 +74,7 @@ public static class ResultSheet
         var error =
             stage is null ? (stageText.Length == 0 ? "No stage." : $"\"{stageText}\" isn't a stage number.")
             : bib is null ? (bibText.Length == 0 ? "No bib number." : $"\"{bibText}\" isn't a bib number.")
-            : time is null && !dnf ? (timeText.Length == 0 ? "No time." : $"\"{timeText}\" isn't a time. Use h:mm:ss, e.g. 1:02:44, or DNF.")
+            : time is null && !dnf && timeText.Length > 0 ? $"\"{timeText}\" isn't a time. Use h:mm:ss, e.g. 1:02:44, DNF, or leave it blank."
             : null;
 
         return new ResultLine(line, stageText, bibText, timeText, stage, bib, time, error, dnf);

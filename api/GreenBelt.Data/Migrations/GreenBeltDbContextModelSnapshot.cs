@@ -247,7 +247,7 @@ namespace GreenBelt.Data.Migrations
                     b.Property<bool>("DidNotFinish")
                         .HasColumnType("bit");
 
-                    b.Property<TimeSpan>("RecordedTime")
+                    b.Property<TimeSpan?>("RecordedTime")
                         .HasColumnType("time");
 
                     b.Property<int>("StageId")

@@ -88,7 +88,10 @@ export function StageResultsPage() {
                     <td className="num">
                       {formatDuration(row.countedTime)}
                       {row.cutoffApplied && (
-                        <span className="badge badge--warn" title={`Recorded ${formatDuration(row.recordedTime)}`}>
+                        <span
+                          className="badge badge--warn"
+                          title={row.recordedTime ? `Ran ${formatDuration(row.recordedTime)}: counts as the cutoff` : 'No time taken: counts as the cutoff'}
+                        >
                           Cutoff
                         </span>
                       )}
@@ -105,7 +108,7 @@ export function StageResultsPage() {
                       {row.earlyStart && (
                         <span
                           className="badge"
-                          title="Started early: counts as the cutoff + 1 second, whatever time they ran"
+                          title={`Started early: counts as the cutoff + 1 second${row.recordedTime ? `. Ran ${formatDuration(row.recordedTime)}` : ''}`}
                         >
                           Early start
                         </span>
@@ -122,7 +125,8 @@ export function StageResultsPage() {
             </table>
           </div>
           <p className="muted small">
-            Times slower than the stage cutoff count as the cutoff (hover over "Cutoff" to see the time they ran). Early
+            Times slower than the stage cutoff, or not taken, count as the cutoff (hover over a label to see the time they
+            ran, if known). Early
             starters count as the cutoff + 1 second, runners who didn't finish (DNF) + 2 seconds, and teams with no runner
             + 3 seconds.
             Positions and gaps are shown for the whole field and within each runner's category.

@@ -2531,7 +2531,7 @@ export interface components {
             category: null | string;
             /** Format: int32 */
             categoryPosition: null | number;
-            recordedTime: string;
+            recordedTime: null | string;
             countedTime: string;
             cutoffApplied: boolean;
             earlyStart: boolean;

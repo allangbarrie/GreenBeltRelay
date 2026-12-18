@@ -58,9 +58,12 @@ function AddResultForm({ stageId }: { stageId: number }) {
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    const value = didNotFinish ? null : toTimeSpan(time)
-    setTimeError(didNotFinish || value ? undefined : `Enter the time as ${TIME_HINT}, or tick "Did not finish".`)
-    if (!didNotFinish && !value) return
+    // A blank time is allowed: the runner finished after the timekeepers left, and counts as the cutoff.
+    const blank = time.trim() === ''
+    const value = didNotFinish || blank ? null : toTimeSpan(time)
+    const ok = didNotFinish || blank || value !== null
+    setTimeError(ok ? undefined : `Enter the time as ${TIME_HINT}, or leave it blank if no time was taken.`)
+    if (!ok) return
     setResult.mutate(
       { bibNumber: Number(bib), time: value, didNotFinish },
       {
@@ -88,7 +91,7 @@ function AddResultForm({ stageId }: { stageId: number }) {
       />
       <TextField
         label="Time"
-        hint={TIME_HINT}
+        hint={`${TIME_HINT}. Leave blank if no time was taken: it counts as the cutoff, and can be added later.`}
         inputMode="numeric"
         value={didNotFinish ? '' : time}
         onChange={(e) => setTime(e.target.value)}
@@ -102,7 +105,7 @@ function AddResultForm({ stageId }: { stageId: number }) {
         onChange={(e) => setDidNotFinish(e.target.checked)}
       />
       <div className="form__actions">
-        <button type="submit" className="button" disabled={setResult.isPending || !bib || (!time && !didNotFinish)}>
+        <button type="submit" className="button" disabled={setResult.isPending || !bib}>
           {setResult.isPending ? 'Saving…' : 'Save result'}
         </button>
         {setResult.isSuccess && <span role="status">Saved.</span>}
@@ -118,7 +121,7 @@ function ResultTable({ stageId, rows }: { stageId: number; rows: Schema<'StageRe
   const confirmRemove = (row: Schema<'StageResultRowDto'>) => {
     const what = row.noRunner
       ? `${row.team}'s "no runner" entry`
-      : `bib ${row.bibNumber}'s result (${row.runner}, ${formatDuration(row.recordedTime)})`
+      : `bib ${row.bibNumber}'s result (${row.runner}, ${row.didNotFinish ? 'DNF' : row.recordedTime ? formatDuration(row.recordedTime) : 'no time'})`
     if (window.confirm(`Remove ${what}?`)) {
       remove.mutate(row.teamId)
     }
@@ -159,10 +162,16 @@ function ResultTable({ stageId, rows }: { stageId: number; rows: Schema<'StageRe
                 ) : (
                   <>
                     <td className="num">
-                      {row.didNotFinish ? <span className="badge badge--warn">DNF</span> : !row.noRunner && formatDuration(row.recordedTime)}
+                      {row.didNotFinish ? (
+                        <span className="badge badge--warn">DNF</span>
+                      ) : row.recordedTime ? (
+                        formatDuration(row.recordedTime)
+                      ) : (
+                        !row.noRunner && <span className="muted">No time</span>
+                      )}
                       {row.earlyStart && <span className="badge badge--warn">Early start</span>}
                       {row.cutoffApplied && <span className="badge badge--warn">Cutoff</span>}
-                      {row.noRunner && <span className="badge badge--warn">Cutoff (no runner)</span>}
+                      {row.noRunner && <span className="badge badge--warn">No runner</span>}
                     </td>
                     <td className="actions">
                       {!row.noRunner && (
@@ -204,8 +213,9 @@ function EditTimeCells({
   const setResult = useSetResult(stageId)
   const [time, setTime] = useState(row.didNotFinish ? '' : formatDuration(row.recordedTime))
   const [didNotFinish, setDidNotFinish] = useState(row.didNotFinish)
-  const value = toTimeSpan(time)
-  const valid = didNotFinish || value !== null
+  const blank = time.trim() === '' // no time taken: counts as the cutoff
+  const value = blank ? null : toTimeSpan(time)
+  const valid = didNotFinish || blank || value !== null
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -222,7 +232,7 @@ function EditTimeCells({
         <input
           form={formId}
           className="input--time"
-          aria-label={`Time for bib ${bibNumber}`}
+          aria-label={`Time for bib ${bibNumber} (blank if no time was taken)`}
           aria-invalid={!valid || undefined}
           inputMode="numeric"
           value={didNotFinish ? '' : time}

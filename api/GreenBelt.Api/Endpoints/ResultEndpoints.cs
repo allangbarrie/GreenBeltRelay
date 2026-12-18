@@ -189,13 +189,14 @@ public static class ResultEndpoints
         {
             return TypedResults.NotFound();
         }
-        if (!request.DidNotFinish && (request.Time is not { } time || time <= TimeSpan.Zero || time >= TimeSpan.FromDays(1)))
+        if (request.Time is { } time && (time <= TimeSpan.Zero || time >= TimeSpan.FromDays(1)))
         {
-            return ApiProblems.Invalid("Time", "Enter a time between 0:00:01 and 23:59:59, or mark the runner as not finishing.");
+            return ApiProblems.Invalid("Time", "Enter a time between 0:00:01 and 23:59:59, or leave it blank if no time was taken.");
         }
 
-        // A runner who didn't finish has no time: the cutoff is stored in its place (and counted, whatever it is).
-        var recorded = request.DidNotFinish ? stage.Cutoff : request.Time!.Value;
+        // No time (null) is allowed: the runner finished after the timekeepers left, and counts as the cutoff until a
+        // time turns up. A runner who didn't finish has no time at all.
+        var recorded = request.DidNotFinish ? null : request.Time;
 
         var bib = await db.Bibs.FirstOrDefaultAsync(b => b.EventId == stage.EventId && b.Number == bibNumber, ct);
         if (bib is null)
@@ -266,7 +267,7 @@ public static class ResultEndpoints
 
         var withEntry = await db.Results.Where(r => r.StageId == stageId).Select(r => r.TeamId).ToListAsync(ct);
         var toAdd = requested.Except(withEntry).ToList();
-        db.Results.AddRange(toAdd.Select(teamId => new Result { StageId = stageId, TeamId = teamId, BibId = null, RecordedTime = stage.Cutoff }));
+        db.Results.AddRange(toAdd.Select(teamId => new Result { StageId = stageId, TeamId = teamId, BibId = null, RecordedTime = null }));
 
         try
         {

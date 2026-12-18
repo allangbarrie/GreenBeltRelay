@@ -14,8 +14,7 @@ namespace GreenBelt.Api.Import;
 public static class ResultChecker
 {
     /// <summary>A checked row, with the database ids needed to save it.</summary>
-    /// <param name="Cutoff">The stage cutoff, saved as the recorded time of a runner who didn't finish.</param>
-    public record CheckedRow(ImportRowDto Dto, int? StageId, int? BibId, int? TeamId, TimeSpan? Cutoff);
+    public record CheckedRow(ImportRowDto Dto, int? StageId, int? BibId, int? TeamId);
 
     /// <param name="Missing">Teams that would still have no result on the stages in the sheet, once it's saved.</param>
     public record CheckResult(List<CheckedRow> Rows, List<MissingResultsDto> Missing);
@@ -74,11 +73,12 @@ public static class ResultChecker
             {
                 seen[(stage!.Number, bib!.Number)] = line.Line;
                 var dnf = line.DidNotFinish;
-                var time = line.Time; // null when the runner didn't finish
+                var time = line.Time; // null when the runner didn't finish, or no time was taken
+                var noTime = time is null && !dnf;
                 var entry = savedEntry.GetValueOrDefault((stage.Id, bib.TeamId));
                 if (entry is { BibId: null })
                 {
-                    // A real time has come in for a team that was given the cutoff: it replaces that entry.
+                    // A real result has come in for a team that was given a "no runner" entry: it replaces that entry.
                     current = entry.RecordedTime;
                     status = ImportStatus.Update;
                     notes.Add("Replaces the team's \"no runner\" entry.");
@@ -91,7 +91,13 @@ public static class ResultChecker
                     currentDnf = same?.DidNotFinish ?? false;
                     status = same is null ? ImportStatus.New
                         : same.DidNotFinish == dnf && (dnf || same.RecordedTime == time) ? ImportStatus.Unchanged
+                        // A blank time never wipes out a time saved since (e.g. one a captain texted in).
+                        : noTime && !same.DidNotFinish ? ImportStatus.Unchanged
                         : ImportStatus.Update;
+                    if (noTime && same?.RecordedTime is { } kept)
+                    {
+                        notes.Add($"No time in the sheet: keeps the saved time, {RaceTime.Format(kept)}.");
+                    }
                 }
 
                 var early = runner is not null && (stage.Day == RaceDay.Saturday ? runner.EarlyStartSaturday : runner.EarlyStartSunday);
@@ -111,6 +117,10 @@ public static class ResultChecker
                 {
                     notes.Add($"Over the cutoff: counts as {RaceTime.Format(stage.Cutoff)}.");
                 }
+                else if (noTime && current is null)
+                {
+                    notes.Add($"No time: counts as the cutoff, {RaceTime.Format(stage.Cutoff)}. The time can be added later.");
+                }
 
                 var others = bibStages.TryGetValue(bib.Id, out var set) ? set : bibStages[bib.Id] = [];
                 var sameDay = others.Where(s => s.Day == stage.Day && s.Id != stage.Id).Select(s => s.Number).Order().ToList();
@@ -124,7 +134,7 @@ public static class ResultChecker
             var dto = new ImportRowDto(
                 line.Line, line.StageText, line.BibText, line.TimeText, line.StageNumber, line.BibNumber, line.Time,
                 bib?.Team, runner?.Name, status, current, error, notes, line.DidNotFinish, currentDnf);
-            rows.Add(new CheckedRow(dto, stage?.Id, bib?.Id, bib?.TeamId, stage?.Cutoff));
+            rows.Add(new CheckedRow(dto, stage?.Id, bib?.Id, bib?.TeamId));
         }
 
         // ---- Pass 2: one runner per team per stage ----
@@ -217,7 +227,7 @@ public static class ResultChecker
             var result = existing[(row.StageId!.Value, row.TeamId!.Value)];
             result.BibId = row.BibId;
             result.DidNotFinish = row.Dto.DidNotFinish;
-            result.RecordedTime = RecordedTime(row);
+            result.RecordedTime = row.Dto.RecordedTime;
         }
 
         var added = rows.Where(r => r.Dto.Status == ImportStatus.New).ToList();
@@ -227,14 +237,11 @@ public static class ResultChecker
             TeamId = r.TeamId!.Value,
             BibId = r.BibId!.Value,
             DidNotFinish = r.Dto.DidNotFinish,
-            RecordedTime = RecordedTime(r),
+            RecordedTime = r.Dto.RecordedTime,
         }));
 
         // One SaveChanges is one database transaction: either every row is saved or none is.
         await db.SaveChangesAsync(ct);
         return new SaveResultsDto(added.Count, updates.Count, rows.Count(r => r.Dto.Status == ImportStatus.Unchanged));
     }
-
-    /// <summary>A runner who didn't finish has no time of their own: the cutoff is stored in its place.</summary>
-    static TimeSpan RecordedTime(CheckedRow row) => row.Dto.DidNotFinish ? row.Cutoff!.Value : row.Dto.RecordedTime!.Value;
 }

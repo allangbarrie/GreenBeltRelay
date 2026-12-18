@@ -39,6 +39,12 @@ To add a missing time or correct one by hand, choose the stage under **Enter or 
 Three columns: stage, bib and time (`h:mm:ss`, e.g. `1:02:44`). The stage can be `4` or `Stage 4`. For a runner who
 started but didn't finish, put `DNF` in the time column: they count as the stage cutoff + 2 seconds.
 
+**Leave the time blank** when a runner finished but no time was taken: timekeepers can't wait at the finish for the
+slowest runners and early starters. The runner counts as the cutoff (or the cutoff + 1 second for an early starter),
+which is what they'd count as anyway. If the time turns up later, for example when a captain texts it in, enter it on
+the stage's page: it's shown on hover but doesn't change what counts. Importing the sheet again with the time still
+blank keeps a time entered this way.
+
 - **Without a header row**, the columns must be in the order stage, bib, time. This is the old app's CSV format.
 - **With a header row** (for example `Stage, Bib, Time`), the columns are found by name. They can be in any order,
   and other columns, such as runner names, are ignored.

@@ -126,6 +126,29 @@ describe('StageResultsPage', () => {
     expect(cellsFor('Sam Wood').Time).toBe('1:45:02DNF')
   })
 
+  it('shows the time a runner ran over the cutoff on hover, or that no time was taken', () => {
+    vi.mocked(useStageResults).mockReturnValue({
+      data: {
+        ...results,
+        rows: [
+          row({ teamId: 1, runner: 'Sam Wood', recordedTime: '01:52:10', countedTime: '01:45:00', cutoffApplied: true }),
+          row({ teamId: 2, runner: 'Ali Brook', recordedTime: null, countedTime: '01:45:00', cutoffApplied: true }),
+          row({ teamId: 3, runner: 'Jo Fell', recordedTime: null, countedTime: '01:45:01', earlyStart: true }),
+        ],
+      },
+      isPending: false,
+      isError: false,
+    } as unknown as ReturnType<typeof useStageResults>)
+    render(
+      <RouterProvider router={createMemoryRouter([{ path: '/stages/:stageId', element: <StageResultsPage /> }], { initialEntries: ['/stages/1'] })} />,
+    )
+    const badge = (runner: string, label: string) =>
+      within(screen.getByRole('row', { name: new RegExp(runner) })).getByText(label)
+    expect(badge('Sam Wood', 'Cutoff')).toHaveAttribute('title', 'Ran 1:52:10: counts as the cutoff')
+    expect(badge('Ali Brook', 'Cutoff')).toHaveAttribute('title', 'No time taken: counts as the cutoff')
+    expect(badge('Jo Fell', 'Early start')).toHaveAttribute('title', 'Started early: counts as the cutoff + 1 second')
+  })
+
   it('filtering by category keeps each runner’s overall position', async () => {
     renderPage()
     await userEvent.selectOptions(screen.getByLabelText('Category'), 'V35 Men')

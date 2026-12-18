@@ -23,17 +23,20 @@ public class Result
     public Bib? Bib { get; set; }
 
     /// <summary>
-    /// The time actually recorded. The old app overwrote this with the cutoff when it was slower;
+    /// The time the runner actually ran. The old app overwrote this with the cutoff when it was slower;
     /// keeping the real time means the cutoff can be corrected later without losing data.
     /// Use <see cref="RaceTime.CountedTime"/> for anything that ranks or totals.
-    /// For a "no runner" entry this is the cutoff when the entry was made; the counted time is always the stage's
-    /// current cutoff.
+    /// <para>
+    /// Null when there's no time: timekeepers can't wait at the finish for the slowest runners, so a runner
+    /// over the cutoff or an early starter may have no time yet (it doesn't change what counts, and can be added
+    /// later, e.g. when a captain texts it in). Always null for a "no runner" entry or a runner who didn't finish.
+    /// </para>
     /// </summary>
-    public TimeSpan RecordedTime { get; set; }
+    public TimeSpan? RecordedTime { get; set; }
 
     /// <summary>
-    /// The runner started but didn't finish (DNF). Counts as the stage cutoff + 2 seconds; RecordedTime holds the cutoff at the time
-    /// it was flagged, as there's no real time.
+    /// The runner started but didn't finish (DNF). Counts as the stage cutoff + 2 seconds, and has no
+    /// recorded time.
     /// </summary>
     public bool DidNotFinish { get; set; }
 

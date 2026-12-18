@@ -62,7 +62,7 @@ public class ResultImportTests(ApiFactory factory)
                 (5, ImportStatus.Error, "Bib 5 on stage 21 is already on line 4."),
                 (6, ImportStatus.Error, "Bib 9999 isn't issued to any team."),
                 (7, ImportStatus.Error, "Stage 30 isn't in this event."),
-                (8, ImportStatus.Error, "\"soon\" isn't a time. Use h:mm:ss, e.g. 1:02:44, or DNF."),
+                (8, ImportStatus.Error, "\"soon\" isn't a time. Use h:mm:ss, e.g. 1:02:44, DNF, or leave it blank."),
                 (9, ImportStatus.New, null),
             ],
             preview.Rows.Select(r => (r.Line, r.Status, r.Error)));
@@ -233,14 +233,55 @@ public class ResultImportTests(ApiFactory factory)
         var corrected = Assert.Single((await PreviewCsvAsync(admin, "21,4,1:05:00\n")).Rows);
         Assert.Equal((ImportStatus.Update, true), (corrected.Status, corrected.CurrentDidNotFinish));
 
-        // By hand: a time, then flagged as not finishing. A request with neither is refused.
+        // By hand: a time, then flagged as not finishing.
         Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsJsonAsync($"/api/stages/{stage21.Id}/results/4", new { time = "01:05:00" })).StatusCode);
         Assert.False(Assert.Single(await ResultsAsync(21)).DidNotFinish);
         Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsJsonAsync($"/api/stages/{stage21.Id}/results/4", new { time = (string?)null, didNotFinish = true })).StatusCode);
-        Assert.True(Assert.Single(await ResultsAsync(21)).DidNotFinish);
-        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync($"/api/stages/{stage21.Id}/results/4", new { time = (string?)null })).StatusCode);
+        var dnf = Assert.Single(await ResultsAsync(21));
+        Assert.Equal((true, (TimeSpan?)null), (dnf.DidNotFinish, dnf.RecordedTime)); // a DNF has no time of its own
 
         await admin.DeleteAsync($"/api/stages/{stage21.Id}/results/4");
+    }
+
+    [Fact]
+    public async Task A_runner_with_no_time_counts_as_the_cutoff_until_the_time_is_added()
+    {
+        var admin = await AdminAsync();
+        var stages = (await factory.CreateClient().GetFromJsonAsync<List<StageDto>>($"/api/events/{EventId}/stages", ApiFactory.Json))!;
+        var stage22 = stages.Single(s => s.Number == 22);
+
+        // The timekeepers had gone home: a blank time in the sheet.
+        var row = Assert.Single((await PreviewCsvAsync(admin, "Stage,Bib,Time\n22,6,\n")).Rows);
+        Assert.Equal((ImportStatus.New, (TimeSpan?)null, false), (row.Status, row.RecordedTime, row.DidNotFinish));
+        Assert.Contains(row.Notes, n => n.StartsWith("No time: counts as the cutoff") || n.StartsWith("Early starter"));
+
+        var saved = await admin.PostAsJsonAsync($"/api/events/{EventId}/results", new
+        {
+            results = new[] { new { stageNumber = 22, bibNumber = 6, time = (string?)null } },
+        });
+        Assert.Equal(new SaveResultsDto(1, 0, 0), await saved.Content.ReadFromJsonAsync<SaveResultsDto>());
+
+        var result = Assert.Single(await ResultsAsync(22));
+        Assert.Null(result.RecordedTime);
+        var counts = result.EarlyStart ? stage22.Cutoff + TimeSpan.FromSeconds(1) : stage22.Cutoff;
+        Assert.Equal((counts, !result.EarlyStart), (result.CountedTime, result.CutoffApplied));
+
+        // A captain texts the time in: it's kept and shown, but still counts as the cutoff, as it's over it.
+        var late = stage22.Cutoff + TimeSpan.FromMinutes(7);
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsJsonAsync($"/api/stages/{stage22.Id}/results/6", new { time = late })).StatusCode);
+        result = Assert.Single(await ResultsAsync(22));
+        Assert.Equal((late, counts), (result.RecordedTime!.Value, result.CountedTime));
+
+        // Importing the sheet again, still blank, keeps that time.
+        var again = Assert.Single((await PreviewCsvAsync(admin, "Stage,Bib,Time\n22,6,\n")).Rows);
+        Assert.Equal(ImportStatus.Unchanged, again.Status);
+        Assert.Contains(again.Notes, n => n.StartsWith("No time in the sheet: keeps the saved time"));
+
+        // By hand, a blank time is allowed too.
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsJsonAsync($"/api/stages/{stage22.Id}/results/6", new { time = (string?)null })).StatusCode);
+        Assert.Null(Assert.Single(await ResultsAsync(22)).RecordedTime);
+
+        await admin.DeleteAsync($"/api/stages/{stage22.Id}/results/6");
     }
 
     [Fact]

@@ -63,7 +63,9 @@ public record RunnerRequest(
     bool EarlyStartSunday);
 
 // ---- Results ----
-/// <param name="BibNumber">Null for a "no runner" entry: the team had nobody on the stage and gets the cutoff.</param>
+/// <param name="BibNumber">Null for a "no runner" entry: the team had nobody on the stage.</param>
+/// <param name="RecordedTime">The time the runner ran; null when no time was taken, for a DNF and for "no runner".</param>
+/// <param name="CutoffApplied">The runner counts as the cutoff: they ran over it, or no time was taken.</param>
 public record StageResultRowDto(
     int Position,
     int TeamId,
@@ -72,7 +74,7 @@ public record StageResultRowDto(
     string Team,
     string? Category,
     int? CategoryPosition,
-    TimeSpan RecordedTime,
+    TimeSpan? RecordedTime,
     TimeSpan CountedTime,
     bool CutoffApplied,
     bool EarlyStart,
@@ -84,7 +86,7 @@ public record StageResultRowDto(
 public record StageResultsDto(int StageId, int StageNumber, string StageName, IReadOnlyList<StageResultRowDto> Rows);
 
 /// <summary>An administrator entering or correcting one result by hand.</summary>
-/// <param name="Time">The finishing time; leave out (null) when DidNotFinish is true.</param>
+/// <param name="Time">The finishing time. Null when no time was taken (counts as the cutoff) or the runner didn't finish.</param>
 /// <param name="DidNotFinish">The runner started but didn't finish: counts as the stage cutoff + 2 seconds.</param>
 public record SetResultRequest(TimeSpan? Time, bool DidNotFinish = false);
 
@@ -132,7 +134,7 @@ public record ImportPreviewDto(IReadOnlyList<ImportRowDto> Rows, int New, int Up
 /// <summary>The contents of a CSV file. The browser reads the file and sends its text, so this is plain JSON.</summary>
 public record CsvImportRequest([property: Required, StringLength(1_000_000)] string Text);
 
-/// <param name="Time">Null when DidNotFinish is true.</param>
+/// <param name="Time">Null when no time was taken, or when DidNotFinish is true.</param>
 public record ResultEntry(
     [property: Range(1, 50)] int StageNumber,
     [property: Range(1, 99999)] int BibNumber,
