@@ -25,6 +25,24 @@ file or the event's Google Sheet:
    import again. Importing the same sheet again doesn't create duplicates, because there is only ever one result
    per stage and bib.
 
+## Importing during the race
+
+Import the whole sheet again after each stage. Results already saved show as **Unchanged**, the new stage's results
+are **New**, and any time corrected in the sheet since the last import is an **Update**. Stages that haven't been run
+yet (no bibs typed) are skipped, and *Still missing after this import* shows who is still out on the course.
+
+The sheet is the master copy. Worth knowing:
+
+- **A bib with no time yet counts as the cutoff.** A blank time means "finished, but no time was taken", so a runner
+  whose bib is typed before their time is saved at the cutoff. The next import, with the time typed, replaces it.
+  To keep the leaderboard right throughout, import once a stage's times are complete.
+- **Importing never deletes a result.** If a mistyped bib is corrected in the sheet, the result saved for the wrong
+  bib stays: delete it on the stage page. (If that team's real runner on the stage turns up, the preview flags it,
+  so it doesn't go unnoticed.)
+- **A real time in the sheet replaces one entered by hand.** If the sheet shows a different time for the runner,
+  importing again replaces the hand-entered one. A blank, or the cutoff, in the sheet keeps it. So make corrections
+  in the sheet where you can.
+
 The Results page also shows **Missing results**: for each stage that has any results so far, the teams that have
 none yet. Each stage links to where you can enter the missing time.
 
