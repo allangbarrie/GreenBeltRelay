@@ -89,7 +89,7 @@ function StageForm({ eventId, stage, nextNumber }: { eventId: number; stage?: Sc
         </SelectField>
         <TextField
           label="Cutoff"
-          hint="h:mm:ss. Slower times count as the cutoff; early starters as the cutoff + 1 second."
+          hint="h:mm:ss. Slower times count as the cutoff; early starters + 1 second, DNFs + 2, no runner + 3."
           placeholder="1:45:00"
           inputMode="numeric"
           value={cutoff}

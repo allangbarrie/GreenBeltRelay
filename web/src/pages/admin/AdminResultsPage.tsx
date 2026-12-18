@@ -244,7 +244,7 @@ function MissingOverview({ eventId }: { eventId: number }) {
 
   const giveCutoff = (m: Schema<'MissingResultsDto'>) => {
     const who = m.teams.length === 1 ? m.teams[0] : `these ${m.teams.length} teams`
-    if (window.confirm(`Stage ${m.stageNumber}: give ${who} a "no runner" entry, counted as the stage cutoff?`)) {
+    if (window.confirm(`Stage ${m.stageNumber}: give ${who} a "no runner" entry, counted as the stage cutoff + 3 seconds?`)) {
       addNoRunner.mutate({ stageId: m.stageId })
     }
   }
@@ -258,7 +258,7 @@ function MissingOverview({ eventId }: { eventId: number }) {
         <>
           <FormAlert message={formError(addNoRunner.error)} />
           <MissingList
-            intro="Every team runs every stage. These teams have no result yet on a stage that has other results. If a team had no runner, give it the cutoff; a real time added later replaces it."
+            intro="Every team runs every stage. These teams have no result yet on a stage that has other results. If a team had no runner, mark it (it counts as the cutoff + 3 seconds); a real time added later replaces it."
             missing={missing.data}
             onGiveCutoff={addNoRunner.isPending ? undefined : giveCutoff}
           />
@@ -294,7 +294,7 @@ function MissingList({
               <>
                 {' '}
                 <button type="button" className="link-button" onClick={() => onGiveCutoff(m)}>
-                  Give cutoff<span className="visually-hidden"> on stage {m.stageNumber}</span>
+                  Mark no runner<span className="visually-hidden"> on stage {m.stageNumber}</span>
                 </button>
               </>
             )}

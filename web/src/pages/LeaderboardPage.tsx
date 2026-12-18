@@ -124,8 +124,8 @@ export function LeaderboardPage() {
             </table>
           </div>
           <p className="muted small">
-            Totals add up each team's counted stage times: slow times count as the stage cutoff, and early starters as
-            the cutoff plus one second. A team is only placed once it has a time for every stage so far. Arrows show the
+            Totals add up each team's counted stage times: slow times count as the stage cutoff, early starters as
+            the cutoff + 1 second, runners who didn't finish + 2 seconds and teams with no runner + 3 seconds. A team is only placed once it has a time for every stage so far. Arrows show the
             change since the stage before.
           </p>
         </>

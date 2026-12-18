@@ -97,7 +97,7 @@ function AddResultForm({ stageId }: { stageId: number }) {
       />
       <Checkbox
         label="Did not finish"
-        hint="Counts as the stage cutoff"
+        hint="Counts as the stage cutoff + 2 seconds"
         checked={didNotFinish}
         onChange={(e) => setDidNotFinish(e.target.checked)}
       />
@@ -250,7 +250,7 @@ function EditTimeCells({
 
 /**
  * Every team runs every stage. Teams with no entry on this stage can be given a "no runner" entry, which counts as
- * the cutoff. If their runner's time turns up later, entering or importing it replaces the entry.
+ * the cutoff + 3 seconds. If their runner's time turns up later, entering or importing it replaces the entry.
  */
 function TeamsWithoutResult({ stageId, cutoff, rows }: { stageId: number; cutoff: string; rows: Schema<'StageResultRowDto'>[] }) {
   const event = useCurrentEvent()
@@ -263,7 +263,7 @@ function TeamsWithoutResult({ stageId, cutoff, rows }: { stageId: number; cutoff
   if (without.length === 0) return null
 
   const give = (teamIds: number[], names: string) => {
-    if (window.confirm(`Give ${names} a "no runner" entry, counted as the cutoff (${formatDuration(cutoff)})?`)) {
+    if (window.confirm(`Give ${names} a "no runner" entry, counted as the cutoff + 3 seconds (${formatDuration(cutoff)} + 3s)?`)) {
       addNoRunner.mutate({ stageId, teamIds })
     }
   }
@@ -272,7 +272,7 @@ function TeamsWithoutResult({ stageId, cutoff, rows }: { stageId: number; cutoff
     <section className="alert alert--warn" aria-labelledby="no-result-heading">
       <h3 id="no-result-heading">No result yet ({without.length})</h3>
       <p className="small">
-        If a team had no runner on this stage, give it the cutoff time. A real time entered or imported later replaces it.
+        If a team had no runner on this stage, mark it: it counts as the cutoff + 3 seconds. A real time entered or imported later replaces it.
       </p>
       <FormAlert message={formError(addNoRunner.error)} />
       <ul className="missing-list">
@@ -280,7 +280,7 @@ function TeamsWithoutResult({ stageId, cutoff, rows }: { stageId: number; cutoff
           <li key={t.id}>
             {t.name}{' '}
             <button type="button" className="link-button" onClick={() => give([t.id], t.name)} disabled={addNoRunner.isPending}>
-              Give cutoff<span className="visually-hidden"> to {t.name}</span>
+              Mark no runner<span className="visually-hidden"> to {t.name}</span>
             </button>
           </li>
         ))}
@@ -292,7 +292,7 @@ function TeamsWithoutResult({ stageId, cutoff, rows }: { stageId: number; cutoff
           onClick={() => give(without.map((t) => t.id), `all ${without.length} teams`)}
           disabled={addNoRunner.isPending}
         >
-          Give all {without.length} the cutoff
+          Mark all {without.length} as no runner
         </button>
       )}
     </section>

@@ -81,7 +81,7 @@ public static class ResultChecker
                     // A real time has come in for a team that was given the cutoff: it replaces that entry.
                     current = entry.RecordedTime;
                     status = ImportStatus.Update;
-                    notes.Add("Replaces the team's \"no runner\" entry (the cutoff).");
+                    notes.Add("Replaces the team's \"no runner\" entry.");
                 }
                 else
                 {
@@ -99,13 +99,13 @@ public static class ResultChecker
                 {
                     notes.Add("No runner has this bib yet.");
                 }
-                if (early)
+                if (dnf)
                 {
-                    notes.Add($"Early starter: counts as {RaceTime.Format(RaceTime.CountedTime(stage.Cutoff, stage.Cutoff, true))}.");
+                    notes.Add($"Did not finish: counts as the cutoff + 2 seconds, {RaceTime.Format(stage.Cutoff + RaceTime.DidNotFinishPenalty)}.");
                 }
-                else if (dnf)
+                else if (early)
                 {
-                    notes.Add($"Did not finish: counts as the cutoff, {RaceTime.Format(stage.Cutoff)}.");
+                    notes.Add($"Early starter: counts as the cutoff + 1 second, {RaceTime.Format(stage.Cutoff + RaceTime.EarlyStartPenalty)}.");
                 }
                 else if (time > stage.Cutoff)
                 {

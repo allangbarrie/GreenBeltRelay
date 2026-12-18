@@ -245,7 +245,7 @@ public static class ResultEndpoints
     }
 
     /// <summary>
-    /// Gives teams that had no runner on a stage an entry counted as the stage cutoff, so they're placed in the
+    /// Gives teams that had no runner on a stage an entry counted as the stage cutoff + 3 seconds, so they're placed in the
     /// standings rather than left out. Teams that already have an entry are left alone, so it's safe to repeat.
     /// </summary>
     static async Task<Results<Ok<NoRunnerResultDto>, NotFound, ValidationProblem>> AddNoRunner(

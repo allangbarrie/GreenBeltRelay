@@ -2,7 +2,7 @@ namespace GreenBelt.Domain.Entities;
 
 /// <summary>
 /// A team's entry on one stage: normally the time of the team's runner (the bib), or a "no runner" entry when the
-/// team had nobody on the stage, which counts as the stage cutoff. Exactly one per (stage, team).
+/// team had nobody on the stage, which counts as the stage cutoff + 3 seconds. Exactly one per (stage, team).
 /// </summary>
 public class Result
 {
@@ -32,7 +32,7 @@ public class Result
     public TimeSpan RecordedTime { get; set; }
 
     /// <summary>
-    /// The runner started but didn't finish (DNF). Counts as the stage cutoff; RecordedTime holds the cutoff at the time
+    /// The runner started but didn't finish (DNF). Counts as the stage cutoff + 2 seconds; RecordedTime holds the cutoff at the time
     /// it was flagged, as there's no real time.
     /// </summary>
     public bool DidNotFinish { get; set; }

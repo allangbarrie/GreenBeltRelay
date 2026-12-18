@@ -10,27 +10,36 @@ public static partial class RaceTime
     public static TimeSpan ApplyCutoff(TimeSpan recorded, TimeSpan cutoff) =>
         recorded > cutoff ? cutoff : recorded;
 
-    /// <summary>How long an early starter's time counts as beyond the cutoff.</summary>
+    // Beyond the cutoff, each kind of entry gets one more second than the last, so they always rank in this order:
+    // finished within the cutoff (their time), finished over it (the cutoff), early starter, didn't finish, no runner.
+
+    /// <summary>An early starter counts as the cutoff + 1 second, whatever they recorded.</summary>
     public static readonly TimeSpan EarlyStartPenalty = TimeSpan.FromSeconds(1);
 
-    /// <summary>
-    /// The time that counts for positions and team totals:
-    /// an early starter gets the cutoff + 1 second, whatever they recorded, so they always place behind
-    /// everyone who finished within the cutoff; anyone else gets their recorded time, capped at the cutoff.
-    /// </summary>
+    /// <summary>A runner who started but didn't finish counts as the cutoff + 2 seconds.</summary>
+    public static readonly TimeSpan DidNotFinishPenalty = TimeSpan.FromSeconds(2);
+
+    /// <summary>A team with no runner on the stage counts as the cutoff + 3 seconds.</summary>
+    public static readonly TimeSpan NoRunnerPenalty = TimeSpan.FromSeconds(3);
+
+    /// <summary>The time that counts for a runner who started (see the full overload below).</summary>
     public static TimeSpan CountedTime(TimeSpan recorded, TimeSpan cutoff, bool startedEarly) =>
-        startedEarly ? cutoff + EarlyStartPenalty : ApplyCutoff(recorded, cutoff);
+        CountedTime(recorded, cutoff, startedEarly, noRunner: false);
 
     /// <summary>
-    /// The full rule, for a team's entry on a stage:
-    /// a team with no runner, or a runner who didn't finish, counts as the cutoff, like a runner who took longer;
-    /// an early starter still counts as the cutoff + 1 second (finished or not), so they always place behind everyone
-    /// who started with the field; anyone else counts as their time, capped at the cutoff.
+    /// The time that counts for positions and team totals, for a team's entry on a stage:
+    /// <list type="bullet">
+    /// <item>finished within the cutoff: the time they ran;</item>
+    /// <item>finished over the cutoff: the cutoff (the real time is still kept and shown, but doesn't count);</item>
+    /// <item>early starter: the cutoff + 1 second, whatever they recorded;</item>
+    /// <item>started but didn't finish: the cutoff + 2 seconds (early starter or not);</item>
+    /// <item>no runner on the stage: the cutoff + 3 seconds.</item>
+    /// </list>
     /// </summary>
     public static TimeSpan CountedTime(TimeSpan recorded, TimeSpan cutoff, bool startedEarly, bool noRunner, bool didNotFinish = false) =>
-        noRunner ? cutoff
+        noRunner ? cutoff + NoRunnerPenalty
+        : didNotFinish ? cutoff + DidNotFinishPenalty
         : startedEarly ? cutoff + EarlyStartPenalty
-        : didNotFinish ? cutoff
         : ApplyCutoff(recorded, cutoff);
 
     /// <summary>Stages 1-11 are run on Saturday and 12-22 on Sunday.</summary>

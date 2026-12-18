@@ -65,9 +65,9 @@ const results: Schema<'StageResultsDto'> = {
       category: null,
       categoryPosition: null,
       recordedTime: '01:45:00',
-      countedTime: '01:45:00',
+      countedTime: '01:45:03',
       noRunner: true,
-      behindLeader: '00:45:00',
+      behindLeader: '00:45:03',
       behindCategoryLeader: null,
     }),
   ],
@@ -107,23 +107,23 @@ describe('StageResultsPage', () => {
     expect(cellsFor('Morgan Wright')).toMatchObject({ 'Pos.': '2', Behind: '+2:37', 'Cat. pos.': '1', 'Cat. behind': '' })
   })
 
-  it('shows a team with no runner at the cutoff, without a bib or category', () => {
+  it('shows a team with no runner at the cutoff + 3s, without a bib or category', () => {
     renderPage()
     const cells = cellsFor('Canal Path AC')
     expect(cells).toMatchObject({ 'Pos.': '4', Category: '—', 'Cat. pos.': '—', Bib: '—' })
-    expect(cells.Time).toBe('1:45:00Cutoff (no runner)')
+    expect(cells.Time).toBe('1:45:03No runner')
   })
 
-  it('marks a runner who didn’t finish, counted at the cutoff', () => {
+  it('marks a runner who didn’t finish, counted at the cutoff + 2s', () => {
     vi.mocked(useStageResults).mockReturnValue({
-      data: { ...results, rows: [row({ runner: 'Sam Wood', didNotFinish: true, countedTime: '01:45:00' })] },
+      data: { ...results, rows: [row({ runner: 'Sam Wood', didNotFinish: true, countedTime: '01:45:02' })] },
       isPending: false,
       isError: false,
     } as unknown as ReturnType<typeof useStageResults>)
     render(
       <RouterProvider router={createMemoryRouter([{ path: '/stages/:stageId', element: <StageResultsPage /> }], { initialEntries: ['/stages/1'] })} />,
     )
-    expect(cellsFor('Sam Wood').Time).toBe('1:45:00DNF')
+    expect(cellsFor('Sam Wood').Time).toBe('1:45:02DNF')
   })
 
   it('filtering by category keeps each runner’s overall position', async () => {

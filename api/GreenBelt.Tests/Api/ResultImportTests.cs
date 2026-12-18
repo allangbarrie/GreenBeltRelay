@@ -165,7 +165,7 @@ public class ResultImportTests(ApiFactory factory)
         Assert.True(row.NoRunner);
         Assert.Null(row.BibNumber);
         Assert.Equal("No runner", row.Runner);
-        Assert.Equal(stage5.Cutoff, row.CountedTime);
+        Assert.Equal(stage5.Cutoff + TimeSpan.FromSeconds(3), row.CountedTime);
 
         // The team is now placed, with the cutoff counted for stage 5.
         var board = (await anonymous.GetFromJsonAsync<LeaderboardDto>($"/api/events/{EventId}/leaderboard", ApiFactory.Json))!;
@@ -176,7 +176,7 @@ public class ResultImportTests(ApiFactory factory)
         var preview = await PreviewCsvAsync(admin, $"5,{bib},1:30:00\n");
         var update = Assert.Single(preview.Rows);
         Assert.Equal(ImportStatus.Update, update.Status);
-        Assert.Contains("Replaces the team's \"no runner\" entry (the cutoff).", update.Notes);
+        Assert.Contains("Replaces the team's \"no runner\" entry.", update.Notes);
 
         var saved = await SaveAsync(admin, (5, bib, "01:30:00"));
         Assert.Equal(new SaveResultsDto(0, 1, 0), await saved.Content.ReadFromJsonAsync<SaveResultsDto>());
@@ -215,7 +215,7 @@ public class ResultImportTests(ApiFactory factory)
         var preview = await PreviewCsvAsync(admin, "21,4,DNF\n");
         var row = Assert.Single(preview.Rows);
         Assert.Equal((ImportStatus.New, true, (TimeSpan?)null), (row.Status, row.DidNotFinish, row.RecordedTime));
-        Assert.Contains(row.Notes, n => n.StartsWith("Did not finish") || n.StartsWith("Early starter"));
+        Assert.Contains(row.Notes, n => n.StartsWith("Did not finish: counts as the cutoff + 2 seconds"));
 
         var saved = await admin.PostAsJsonAsync($"/api/events/{EventId}/results", new
         {
@@ -226,7 +226,7 @@ public class ResultImportTests(ApiFactory factory)
         var result = Assert.Single(await ResultsAsync(21));
         Assert.True(result.DidNotFinish);
         Assert.False(result.CutoffApplied);
-        Assert.True(result.CountedTime >= stage21.Cutoff); // the cutoff, or cutoff + 1s if bib 4 starts early on Sunday
+        Assert.Equal(stage21.Cutoff + TimeSpan.FromSeconds(2), result.CountedTime); // early starter or not
 
         // Importing the same DNF again changes nothing; a real time for the runner replaces it.
         Assert.Equal(ImportStatus.Unchanged, Assert.Single((await PreviewCsvAsync(admin, "21,4,dnf\n")).Rows).Status);

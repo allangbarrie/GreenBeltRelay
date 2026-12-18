@@ -93,19 +93,19 @@ export function StageResultsPage() {
                         </span>
                       )}
                       {row.didNotFinish && (
-                        <span className="badge badge--warn" title="Did not finish: counts as the stage cutoff">
+                        <span className="badge badge--warn" title="Did not finish: counts as the cutoff + 2 seconds">
                           DNF
                         </span>
                       )}
                       {row.noRunner && (
-                        <span className="badge badge--warn" title="The team had no runner on this stage, so it counts as the cutoff">
-                          Cutoff (no runner)
+                        <span className="badge badge--warn" title="The team had no runner on this stage: counts as the cutoff + 3 seconds">
+                          No runner
                         </span>
                       )}
                       {row.earlyStart && (
                         <span
                           className="badge"
-                          title={`Started early: counted as the cutoff plus one second. Recorded ${formatDuration(row.recordedTime)}`}
+                          title="Started early: counts as the cutoff + 1 second, whatever time they ran"
                         >
                           Early start
                         </span>
@@ -122,9 +122,9 @@ export function StageResultsPage() {
             </table>
           </div>
           <p className="muted small">
-            Times slower than the stage cutoff count as the cutoff, and so do runners who didn't finish (DNF) and teams with
-            no runner on the stage. Runners
-            who started early count as the cutoff plus one second. Hover over a label to see the recorded time.
+            Times slower than the stage cutoff count as the cutoff (hover over "Cutoff" to see the time they ran). Early
+            starters count as the cutoff + 1 second, runners who didn't finish (DNF) + 2 seconds, and teams with no runner
+            + 3 seconds.
             Positions and gaps are shown for the whole field and within each runner's category.
           </p>
         </>

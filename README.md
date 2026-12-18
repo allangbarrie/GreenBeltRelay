@@ -70,16 +70,24 @@ React app affected by the change. Commit both generated files with the API chang
 
 - 22 stages over a weekend: stages 1-11 on Saturday, 12-22 on Sunday. Each team has 11 runners, and each runner
   runs one stage per day.
-- **Cutoff:** a time slower than the stage cutoff counts as the cutoff.
+- **Counted times:** each team's entry on a stage counts as follows. Beyond the cutoff each kind gets one second more
+  than the last, so they always place in this order:
+
+  | Entry | Counts as |
+  | --- | --- |
+  | Finished within the cutoff | the time they ran |
+  | Finished over the cutoff | the cutoff (the time they ran is still shown on hover) |
+  | Early starter | the cutoff + 1 second, whatever time they ran |
+  | Started but didn't finish (DNF) | the cutoff + 2 seconds |
+  | No runner | the cutoff + 3 seconds |
+
 - **One entry per team per stage:** each team has one runner on each stage, and the database enforces one result per
   team per stage.
-- **Did not finish (DNF):** a runner who starts but doesn't finish counts as the stage cutoff. Mark it with `DNF` in
-  the time column of a results sheet, or with the "Did not finish" tick box when entering a result. An early starter
-  who doesn't finish still counts as the cutoff plus one second.
-- **No runner:** a team with nobody on a stage is given a "no runner" entry, which counts as the stage cutoff. An
-  administrator adds these from the Missing results list. A real time entered or imported later replaces the entry.
-- **Early start:** slower runners may start their stage early and time themselves. They are flagged per day, and
-  their time counts as the stage cutoff plus one second, so they place behind everyone who made the cutoff.
+- **Did not finish (DNF):** mark it with `DNF` in the time column of a results sheet, or with the "Did not finish"
+  tick box when entering a result. An early starter who doesn't finish counts as a DNF (cutoff + 2 seconds).
+- **No runner:** a team with nobody on a stage is given a "no runner" entry. An administrator adds these from the
+  Missing results list. A real time entered or imported later replaces the entry.
+- **Early start:** slower runners may start their stage early and time themselves. They are flagged per day.
 - **Ties:** equal times share a position (1, 2, 2, 4).
 - **Leaderboard:** a team's total is the sum of its counted stage times. A team is only placed once it has an entry
   (a time, or "no runner") for every stage so far. Until then it's listed below the placed teams, with the missing

@@ -188,7 +188,7 @@ public static class StageEndpoints
             .ToListAsync(ct);
 
         // Early-start flags are per day; this stage's day says which flag applies.
-        // One entry per team, so the team identifies a row. A "no runner" entry counts as the cutoff.
+        // One entry per team, so the team identifies a row. A "no runner" entry counts as the cutoff + 3s.
         var counted = rows.ToDictionary(
             r => r.TeamId,
             r =>

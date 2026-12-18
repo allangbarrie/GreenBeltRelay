@@ -85,7 +85,7 @@ public record StageResultsDto(int StageId, int StageNumber, string StageName, IR
 
 /// <summary>An administrator entering or correcting one result by hand.</summary>
 /// <param name="Time">The finishing time; leave out (null) when DidNotFinish is true.</param>
-/// <param name="DidNotFinish">The runner started but didn't finish: counts as the stage cutoff.</param>
+/// <param name="DidNotFinish">The runner started but didn't finish: counts as the stage cutoff + 2 seconds.</param>
 public record SetResultRequest(TimeSpan? Time, bool DidNotFinish = false);
 
 // ---- Results import ----

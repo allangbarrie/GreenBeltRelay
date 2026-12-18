@@ -28,8 +28,8 @@ file or the event's Google Sheet:
 The Results page also shows **Missing results**: for each stage that has any results so far, the teams that have
 none yet. Each stage links to where you can enter the missing time.
 
-If a team had **no runner** on a stage, choose **Give cutoff** (on the Missing results list, or on the stage's page).
-The team gets a "no runner" entry, shown on the results as "Cutoff (no runner)" and counted as the stage cutoff.
+If a team had **no runner** on a stage, choose **Mark no runner** (on the Missing results list, or on the stage's page).
+The team gets a "no runner" entry, shown on the results as "No runner" and counted as the stage cutoff + 3 seconds.
 If the runner's time turns up after all, import or enter it: it replaces the entry, and the preview says so.
 
 To add a missing time or correct one by hand, choose the stage under **Enter or correct results by stage**.
@@ -37,7 +37,7 @@ To add a missing time or correct one by hand, choose the stage under **Enter or 
 ## Sheet layout
 
 Three columns: stage, bib and time (`h:mm:ss`, e.g. `1:02:44`). The stage can be `4` or `Stage 4`. For a runner who
-started but didn't finish, put `DNF` in the time column: they count as the stage cutoff.
+started but didn't finish, put `DNF` in the time column: they count as the stage cutoff + 2 seconds.
 
 - **Without a header row**, the columns must be in the order stage, bib, time. This is the old app's CSV format.
 - **With a header row** (for example `Stage, Bib, Time`), the columns are found by name. They can be in any order,
