@@ -3,6 +3,7 @@ using GreenBelt.Api.Auth;
 using GreenBelt.Api.Development;
 using GreenBelt.Api.Endpoints;
 using GreenBelt.Api.Import;
+using GreenBelt.Api.Live;
 using GreenBelt.Data;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
@@ -34,6 +35,11 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 // an app setting or Key Vault in Azure), never from the repository. Without one, CSV upload still works.
 builder.Services.Configure<GoogleSheetsOptions>(builder.Configuration.GetSection("GoogleSheets"));
 builder.Services.AddSingleton<IResultsSheetReader, GoogleSheetsReader>();
+
+// Live updates: browsers keep a SignalR connection open and are told when results change. See Live/ResultsHub.cs.
+// The hub serialises messages with the same camelCase JSON as the API.
+builder.Services.AddSignalR();
+builder.Services.AddSingleton<ResultsNotifier>();
 
 // Errors are returned as RFC 9457 "problem details" JSON rather than HTML error pages, which suits an API.
 builder.Services.AddProblemDetails();
@@ -71,10 +77,15 @@ app.UseAuthorization();
 app.MapEventEndpoints();
 app.MapStageEndpoints();
 app.MapResultEndpoints();
+app.MapStandingsEndpoints();
+app.MapRecordEndpoints();
 app.MapTeamEndpoints();
 app.MapReferenceDataEndpoints();
 app.MapAuthEndpoints();
 app.MapUserEndpoints();
+
+// Anyone may listen for "results changed": the messages carry no data, only which stages to refetch.
+app.MapHub<ResultsHub>("/hubs/results").AllowAnonymous();
 
 app.Run();
 

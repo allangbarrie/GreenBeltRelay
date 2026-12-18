@@ -62,7 +62,7 @@ public class ResultImportTests(ApiFactory factory)
                 (5, ImportStatus.Error, "Bib 5 on stage 21 is already on line 4."),
                 (6, ImportStatus.Error, "Bib 9999 isn't issued to any team."),
                 (7, ImportStatus.Error, "Stage 30 isn't in this event."),
-                (8, ImportStatus.Error, "\"soon\" isn't a time. Use h:mm:ss, e.g. 1:02:44."),
+                (8, ImportStatus.Error, "\"soon\" isn't a time. Use h:mm:ss, e.g. 1:02:44, DNF, or leave it blank."),
                 (9, ImportStatus.New, null),
             ],
             preview.Rows.Select(r => (r.Line, r.Status, r.Error)));
@@ -83,6 +83,241 @@ public class ResultImportTests(ApiFactory factory)
         var preview = await PreviewCsvAsync(await AdminAsync(), "20,8,1:00:00\n22,8,1:00:00\n");
         Assert.DoesNotContain(preview.Rows[0].Notes, n => n.Contains("also has"));
         Assert.Contains("Bib 8 also has a Sunday result on stage 20.", preview.Rows[1].Notes);
+    }
+
+    [Fact]
+    public async Task Two_runners_from_one_team_on_the_same_stage_are_both_rejected()
+    {
+        // Bibs 1 and 2 belong to the same team. Which one is the mistake can't be known, so neither is saved.
+        var preview = await PreviewCsvAsync(await AdminAsync(), "21,1,1:00:00\n21,2,1:01:00\n21,16,1:02:00\n");
+
+        Assert.Equal([ImportStatus.Error, ImportStatus.Error, ImportStatus.New], preview.Rows.Select(r => r.Status));
+        Assert.All(preview.Rows.Take(2), r => Assert.Contains("has more than one runner on stage 21: bib 1 (row 1), bib 2 (row 2).", r.Error));
+    }
+
+    [Fact]
+    public async Task A_runner_on_a_stage_where_a_teammate_already_has_a_result_is_rejected()
+    {
+        // The sample data has bib 1 (team 1) on stage 1. Bib 2 is the same team.
+        var admin = await AdminAsync();
+        var preview = await PreviewCsvAsync(admin, "1,2,0:59:00\n");
+        var row = Assert.Single(preview.Rows);
+        Assert.Equal(ImportStatus.Error, row.Status);
+        Assert.EndsWith("already has a result on stage 1 from bib 1. If this one is right, remove that result first.", row.Error);
+
+        // Entering it by hand is refused for the same reason.
+        var byHand = await admin.PutAsJsonAsync($"/api/stages/{await StageIdAsync(1)}/results/2", new { time = "00:59:00" });
+        Assert.Equal(HttpStatusCode.BadRequest, byHand.StatusCode);
+        Assert.Contains("already has a result on this stage from bib 1", await byHand.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Preview_lists_teams_that_would_still_have_no_result_on_the_stages_in_the_sheet()
+    {
+        var teams = (await factory.CreateClient().GetFromJsonAsync<List<TeamSummaryDto>>($"/api/events/{EventId}/teams"))!;
+        var team1 = teams.Single(t => t.FirstBib == 1).Name;
+
+        var preview = await PreviewCsvAsync(await AdminAsync(), "21,1,1:00:00\n21,9999,1:00:00\n");
+
+        var missing = Assert.Single(preview.Missing);
+        Assert.Equal(21, missing.StageNumber);
+        Assert.Equal(teams.Count - 1, missing.Teams.Count); // everyone except team 1; the bad row covers nobody
+        Assert.DoesNotContain(team1, missing.Teams);
+    }
+
+    [Fact]
+    public async Task Missing_results_lists_teams_without_a_result_on_stages_that_have_results()
+    {
+        // The sample data has results on stages 1-5 for every team except the last, which has no stage 5 result.
+        var admin = await AdminAsync();
+        var missing = (await admin.GetFromJsonAsync<List<MissingResultsDto>>($"/api/events/{EventId}/results/missing"))!;
+
+        var stage5 = Assert.Single(missing);
+        Assert.Equal(5, stage5.StageNumber);
+        Assert.Single(stage5.Teams);
+
+        var captain = await factory.SignedInClientAsync(DevelopmentSeeder.CaptainEmail);
+        Assert.Equal(HttpStatusCode.Forbidden, (await captain.GetAsync($"/api/events/{EventId}/results/missing")).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_team_with_no_runner_on_a_stage_gets_the_cutoff_until_a_real_time_replaces_it()
+    {
+        var admin = await AdminAsync();
+        var anonymous = factory.CreateClient();
+        var stages = (await anonymous.GetFromJsonAsync<List<StageDto>>($"/api/events/{EventId}/stages", ApiFactory.Json))!;
+        var stage5 = stages.Single(s => s.Number == 5);
+
+        // The sample data leaves the last team without a stage 5 result, so it's missing and unplaced.
+        var missing = (await admin.GetFromJsonAsync<List<MissingResultsDto>>($"/api/events/{EventId}/results/missing"))!;
+        var teamName = Assert.Single(Assert.Single(missing).Teams);
+        var teams = (await anonymous.GetFromJsonAsync<List<TeamSummaryDto>>($"/api/events/{EventId}/teams"))!;
+        var team = teams.Single(t => t.Name == teamName);
+
+        // Give every team without an entry the cutoff; repeating it adds nothing.
+        var added = await admin.PostAsJsonAsync($"/api/stages/{stage5.Id}/no-runner", new { teamIds = (int[]?)null });
+        Assert.Equal(new NoRunnerResultDto(1), await added.Content.ReadFromJsonAsync<NoRunnerResultDto>());
+        var again = await admin.PostAsJsonAsync($"/api/stages/{stage5.Id}/no-runner", new { teamIds = new[] { team.Id } });
+        Assert.Equal(new NoRunnerResultDto(0), await again.Content.ReadFromJsonAsync<NoRunnerResultDto>());
+
+        Assert.Empty((await admin.GetFromJsonAsync<List<MissingResultsDto>>($"/api/events/{EventId}/results/missing"))!);
+        var row = (await ResultsAsync(5)).Single(r => r.TeamId == team.Id);
+        Assert.True(row.NoRunner);
+        Assert.Null(row.BibNumber);
+        Assert.Equal("No runner", row.Runner);
+        Assert.Equal(stage5.Cutoff + TimeSpan.FromSeconds(3), row.CountedTime);
+
+        // The team is now placed, with the cutoff counted for stage 5.
+        var board = (await anonymous.GetFromJsonAsync<LeaderboardDto>($"/api/events/{EventId}/leaderboard", ApiFactory.Json))!;
+        Assert.All(board.Rows, r => Assert.NotNull(r.Position));
+
+        // A real time for the team's runner replaces the entry rather than being refused as a second runner.
+        var bib = team.FirstBib!.Value + 4; // bib n of each team runs stage n in the sample data
+        var preview = await PreviewCsvAsync(admin, $"5,{bib},1:30:00\n");
+        var update = Assert.Single(preview.Rows);
+        Assert.Equal(ImportStatus.Update, update.Status);
+        Assert.Contains("Replaces the team's \"no runner\" entry.", update.Notes);
+
+        var saved = await SaveAsync(admin, (5, bib, "01:30:00"));
+        Assert.Equal(new SaveResultsDto(0, 1, 0), await saved.Content.ReadFromJsonAsync<SaveResultsDto>());
+        row = (await ResultsAsync(5)).Single(r => r.TeamId == team.Id);
+        Assert.Equal((false, (int?)bib), (row.NoRunner, row.BibNumber));
+
+        // Back to the sample data: no stage 5 result for this team.
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/stages/{stage5.Id}/teams/{team.Id}/result")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Entering_a_time_by_hand_replaces_a_no_runner_entry()
+    {
+        var admin = await AdminAsync();
+        var stage20 = await StageIdAsync(20);
+        var teams = (await factory.CreateClient().GetFromJsonAsync<List<TeamSummaryDto>>($"/api/events/{EventId}/teams"))!;
+        var team = teams.Single(t => t.FirstBib == 1);
+
+        await admin.PostAsJsonAsync($"/api/stages/{stage20}/no-runner", new { teamIds = new[] { team.Id } });
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsJsonAsync($"/api/stages/{stage20}/results/3", new { time = "00:55:00" })).StatusCode);
+
+        var row = Assert.Single(await ResultsAsync(20));
+        Assert.Equal((false, (int?)3, TimeSpan.Parse("00:55:00")), (row.NoRunner, row.BibNumber, row.RecordedTime));
+
+        await admin.DeleteAsync($"/api/stages/{stage20}/teams/{team.Id}/result");
+    }
+
+    [Fact]
+    public async Task A_runner_who_did_not_finish_counts_as_the_cutoff()
+    {
+        var admin = await AdminAsync();
+        var stages = (await factory.CreateClient().GetFromJsonAsync<List<StageDto>>($"/api/events/{EventId}/stages", ApiFactory.Json))!;
+        var stage21 = stages.Single(s => s.Number == 21);
+
+        // DNF in the time column of a sheet.
+        var preview = await PreviewCsvAsync(admin, "21,4,DNF\n");
+        var row = Assert.Single(preview.Rows);
+        Assert.Equal((ImportStatus.New, true, (TimeSpan?)null), (row.Status, row.DidNotFinish, row.RecordedTime));
+        Assert.Contains(row.Notes, n => n.StartsWith("Did not finish: counts as the cutoff + 2 seconds"));
+
+        var saved = await admin.PostAsJsonAsync($"/api/events/{EventId}/results", new
+        {
+            results = new[] { new { stageNumber = 21, bibNumber = 4, time = (string?)null, didNotFinish = true } },
+        });
+        Assert.Equal(new SaveResultsDto(1, 0, 0), await saved.Content.ReadFromJsonAsync<SaveResultsDto>());
+
+        var result = Assert.Single(await ResultsAsync(21));
+        Assert.True(result.DidNotFinish);
+        Assert.False(result.CutoffApplied);
+        Assert.Equal(stage21.Cutoff + TimeSpan.FromSeconds(2), result.CountedTime); // early starter or not
+
+        // Importing the same DNF again changes nothing; a real time for the runner replaces it.
+        Assert.Equal(ImportStatus.Unchanged, Assert.Single((await PreviewCsvAsync(admin, "21,4,dnf\n")).Rows).Status);
+        var corrected = Assert.Single((await PreviewCsvAsync(admin, "21,4,1:05:00\n")).Rows);
+        Assert.Equal((ImportStatus.Update, true), (corrected.Status, corrected.CurrentDidNotFinish));
+
+        // By hand: a time, then flagged as not finishing.
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsJsonAsync($"/api/stages/{stage21.Id}/results/4", new { time = "01:05:00" })).StatusCode);
+        Assert.False(Assert.Single(await ResultsAsync(21)).DidNotFinish);
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsJsonAsync($"/api/stages/{stage21.Id}/results/4", new { time = (string?)null, didNotFinish = true })).StatusCode);
+        var dnf = Assert.Single(await ResultsAsync(21));
+        Assert.Equal((true, (TimeSpan?)null), (dnf.DidNotFinish, dnf.RecordedTime)); // a DNF has no time of its own
+
+        await admin.DeleteAsync($"/api/stages/{stage21.Id}/results/4");
+    }
+
+    [Fact]
+    public async Task A_runner_with_no_time_counts_as_the_cutoff_until_the_time_is_added()
+    {
+        var admin = await AdminAsync();
+        var stages = (await factory.CreateClient().GetFromJsonAsync<List<StageDto>>($"/api/events/{EventId}/stages", ApiFactory.Json))!;
+        var stage22 = stages.Single(s => s.Number == 22);
+
+        // The timekeepers had gone home: a blank time in the sheet.
+        var row = Assert.Single((await PreviewCsvAsync(admin, "Stage,Bib,Time\n22,6,\n")).Rows);
+        Assert.Equal((ImportStatus.New, (TimeSpan?)null, false), (row.Status, row.RecordedTime, row.DidNotFinish));
+        Assert.Contains(row.Notes, n => n.StartsWith("No time: counts as the cutoff") || n.StartsWith("Early starter"));
+
+        var saved = await admin.PostAsJsonAsync($"/api/events/{EventId}/results", new
+        {
+            results = new[] { new { stageNumber = 22, bibNumber = 6, time = (string?)null } },
+        });
+        Assert.Equal(new SaveResultsDto(1, 0, 0), await saved.Content.ReadFromJsonAsync<SaveResultsDto>());
+
+        var result = Assert.Single(await ResultsAsync(22));
+        Assert.Null(result.RecordedTime);
+        var counts = result.EarlyStart ? stage22.Cutoff + TimeSpan.FromSeconds(1) : stage22.Cutoff;
+        Assert.Equal((counts, !result.EarlyStart), (result.CountedTime, result.CutoffApplied));
+
+        // A captain texts the time in: it's kept and shown, but still counts as the cutoff, as it's over it.
+        var late = stage22.Cutoff + TimeSpan.FromMinutes(7);
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsJsonAsync($"/api/stages/{stage22.Id}/results/6", new { time = late })).StatusCode);
+        result = Assert.Single(await ResultsAsync(22));
+        Assert.Equal((late, counts), (result.RecordedTime!.Value, result.CountedTime));
+
+        // Importing the sheet again, still blank, keeps that time.
+        var again = Assert.Single((await PreviewCsvAsync(admin, "Stage,Bib,Time\n22,6,\n")).Rows);
+        Assert.Equal(ImportStatus.Unchanged, again.Status);
+        Assert.Contains(again.Notes, n => n.StartsWith("No time in the sheet: keeps the saved time"));
+
+        // By hand, a blank time is allowed too.
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsJsonAsync($"/api/stages/{stage22.Id}/results/6", new { time = (string?)null })).StatusCode);
+        Assert.Null(Assert.Single(await ResultsAsync(22)).RecordedTime);
+
+        await admin.DeleteAsync($"/api/stages/{stage22.Id}/results/6");
+    }
+
+    [Fact]
+    public async Task An_admin_can_change_the_events_penalties()
+    {
+        var admin = await AdminAsync();
+        var stages = (await factory.CreateClient().GetFromJsonAsync<List<StageDto>>($"/api/events/{EventId}/stages", ApiFactory.Json))!;
+        var stage21 = stages.Single(s => s.Number == 21);
+        var url = $"/api/events/{EventId}/penalties";
+
+        // Anyone can see them, as they explain the results; only administrators can change them.
+        var ev = (await factory.CreateClient().GetFromJsonAsync<EventDto>($"/api/events/{EventId}", ApiFactory.Json))!;
+        Assert.Equal(new PenaltiesDto(1, 2, 3), ev.Penalties);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await factory.CreateClient().PutAsJsonAsync(url, new PenaltiesDto(10, 20, 30))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync(url, new PenaltiesDto(-1, 20, 30))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync(url, new PenaltiesDto(1, 2, 3601))).StatusCode);
+
+        await admin.PostAsJsonAsync($"/api/stages/{stage21.Id}/no-runner", new { teamIds = (int[]?)null });
+        try
+        {
+            Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsJsonAsync(url, new PenaltiesDto(10, 20, 30))).StatusCode);
+            Assert.Equal(new PenaltiesDto(10, 20, 30), (await factory.CreateClient().GetFromJsonAsync<EventDto>($"/api/events/{EventId}", ApiFactory.Json))!.Penalties);
+
+            // Counted times follow straight away: they're worked out when read, never stored.
+            Assert.All(await ResultsAsync(21), r => Assert.Equal(stage21.Cutoff + TimeSpan.FromSeconds(30), r.CountedTime));
+            var note = Assert.Single((await PreviewCsvAsync(admin, "21,4,DNF\n")).Rows).Notes;
+            Assert.Contains(note, n => n.StartsWith("Did not finish: counts as the cutoff + 20 seconds"));
+        }
+        finally
+        {
+            await admin.PutAsJsonAsync(url, new PenaltiesDto(1, 2, 3));
+            foreach (var row in await ResultsAsync(21))
+            {
+                await admin.DeleteAsync($"/api/stages/{stage21.Id}/teams/{row.TeamId}/result");
+            }
+        }
     }
 
     [Fact]

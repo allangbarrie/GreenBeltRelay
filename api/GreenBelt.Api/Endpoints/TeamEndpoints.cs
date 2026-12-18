@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using GreenBelt.Api.Auth;
 using GreenBelt.Api.Contracts;
+using GreenBelt.Api.Live;
 using GreenBelt.Data;
 using GreenBelt.Domain.Entities;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -144,7 +145,7 @@ public static class TeamEndpoints
     }
 
     static async Task<Results<NoContent, NotFound, ForbidHttpResult, ValidationProblem, ProblemHttpResult>> UpdateTeam(
-        int teamId, UpdateTeamRequest request, ClaimsPrincipal user, GreenBeltDbContext db, CancellationToken ct)
+        int teamId, UpdateTeamRequest request, ClaimsPrincipal user, GreenBeltDbContext db, ResultsNotifier live, CancellationToken ct)
     {
         var team = await db.Teams.FindAsync([teamId], ct);
         if (team is null)
@@ -170,6 +171,7 @@ public static class TeamEndpoints
         team.Name = request.Name;
         team.TeamCategoryId = request.TeamCategoryId;
         await db.SaveChangesAsync(ct);
+        await live.ResultsChangedAsync(team.EventId); // team names and categories appear in results and standings
         return TypedResults.NoContent();
     }
 
@@ -181,7 +183,7 @@ public static class TeamEndpoints
         }
 
         // Results are kept safe on purpose (the Result -> Bib relationship is Restrict).
-        if (await db.Results.AnyAsync(r => r.Bib!.TeamId == teamId, ct))
+        if (await db.Results.AnyAsync(r => r.TeamId == teamId, ct))
         {
             return ApiProblems.Conflict("This team has results recorded. Delete its results first.");
         }
@@ -193,7 +195,7 @@ public static class TeamEndpoints
     // ---- Runners ----
 
     static async Task<Results<Created<RunnerDto>, NotFound, ForbidHttpResult, ValidationProblem>> CreateRunner(
-        int teamId, RunnerRequest request, ClaimsPrincipal user, GreenBeltDbContext db, CancellationToken ct)
+        int teamId, RunnerRequest request, ClaimsPrincipal user, GreenBeltDbContext db, ResultsNotifier live, CancellationToken ct)
     {
         if (!await db.Teams.AnyAsync(t => t.Id == teamId, ct))
         {
@@ -222,6 +224,7 @@ public static class TeamEndpoints
         };
         db.Runners.Add(runner);
         await db.SaveChangesAsync(ct);
+        await NotifyAsync(live, db, teamId, ct); // the bib may already have results, which now show this runner
 
         var dto = await db.Runners
             .Where(r => r.Id == runner.Id)
@@ -231,7 +234,7 @@ public static class TeamEndpoints
     }
 
     static async Task<Results<NoContent, NotFound, ForbidHttpResult, ValidationProblem>> UpdateRunner(
-        int runnerId, RunnerRequest request, ClaimsPrincipal user, GreenBeltDbContext db, CancellationToken ct)
+        int runnerId, RunnerRequest request, ClaimsPrincipal user, GreenBeltDbContext db, ResultsNotifier live, CancellationToken ct)
     {
         var runner = await db.Runners.FindAsync([runnerId], ct);
         if (runner is null)
@@ -258,10 +261,12 @@ public static class TeamEndpoints
         runner.EarlyStartSaturday = request.EarlyStartSaturday;
         runner.EarlyStartSunday = request.EarlyStartSunday;
         await db.SaveChangesAsync(ct);
+        await NotifyAsync(live, db, runner.TeamId, ct); // name, category and early starts all affect results
         return TypedResults.NoContent();
     }
 
-    static async Task<Results<NoContent, NotFound, ForbidHttpResult>> DeleteRunner(int runnerId, ClaimsPrincipal user, GreenBeltDbContext db, CancellationToken ct)
+    static async Task<Results<NoContent, NotFound, ForbidHttpResult>> DeleteRunner(
+        int runnerId, ClaimsPrincipal user, GreenBeltDbContext db, ResultsNotifier live, CancellationToken ct)
     {
         var teamId = await db.Runners.Where(r => r.Id == runnerId).Select(r => (int?)r.TeamId).FirstOrDefaultAsync(ct);
         if (teamId is null)
@@ -275,7 +280,15 @@ public static class TeamEndpoints
         }
 
         await db.Runners.Where(r => r.Id == runnerId).ExecuteDeleteAsync(ct);
+        await NotifyAsync(live, db, teamId.Value, ct);
         return TypedResults.NoContent();
+    }
+
+    /// <summary>Tells open results pages that a team's runners changed. Which stages isn't worth working out: all of them.</summary>
+    static async Task NotifyAsync(ResultsNotifier live, GreenBeltDbContext db, int teamId, CancellationToken ct)
+    {
+        var eventId = await db.Teams.Where(t => t.Id == teamId).Select(t => t.EventId).FirstAsync(ct);
+        await live.ResultsChangedAsync(eventId);
     }
 
     /// <summary>Business rules that need the database, so they can't be expressed as attributes on the DTO.</summary>

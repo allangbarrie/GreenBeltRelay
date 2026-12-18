@@ -146,6 +146,42 @@
         }
       }
     },
+    "/api/events/{eventId}/penalties": {
+      "put": {
+        "tags": [
+          "Events"
+        ],
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PenaltiesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
     "/api/events/{eventId}/stages": {
       "get": {
         "tags": [
@@ -533,6 +569,42 @@
         }
       }
     },
+    "/api/events/{eventId}/results/missing": {
+      "get": {
+        "tags": [
+          "Results import"
+        ],
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MissingResultsDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
     "/api/events/{eventId}/results-sheet": {
       "get": {
         "tags": [
@@ -694,6 +766,357 @@
           },
           "404": {
             "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/stages/{stageId}/no-runner": {
+      "post": {
+        "tags": [
+          "Results"
+        ],
+        "parameters": [
+          {
+            "name": "stageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoRunnerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoRunnerResultDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stages/{stageId}/teams/{teamId}/result": {
+      "delete": {
+        "tags": [
+          "Results"
+        ],
+        "parameters": [
+          {
+            "name": "stageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "teamId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/events/{eventId}/leaderboard": {
+      "get": {
+        "tags": [
+          "Standings"
+        ],
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "afterStage",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaderboardDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/events/{eventId}/mountains": {
+      "get": {
+        "tags": [
+          "Standings"
+        ],
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MountainsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/records": {
+      "get": {
+        "tags": [
+          "Records"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecordDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/records/{stageNumber}/{categoryId}": {
+      "put": {
+        "tags": [
+          "Records"
+        ],
+        "parameters": [
+          {
+            "name": "stageNumber",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "categoryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Records"
+        ],
+        "parameters": [
+          {
+            "name": "stageNumber",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "categoryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/events/{eventId}/record-breakers": {
+      "get": {
+        "tags": [
+          "Records"
+        ],
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecordBreakerDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/teams/{teamId}/captain": {
+      "put": {
+        "tags": [
+          "Teams"
+        ],
+        "parameters": [
+          {
+            "name": "teamId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCaptainRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -1580,52 +2003,6 @@
           }
         }
       }
-    },
-    "/api/teams/{teamId}/captain": {
-      "put": {
-        "tags": [
-          "Teams"
-        ],
-        "parameters": [
-          {
-            "name": "teamId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SetCaptainRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "404": {
-            "description": "Not Found"
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      }
     }
   },
   "components": {
@@ -1813,7 +2190,8 @@
           "id",
           "name",
           "year",
-          "startDate"
+          "startDate",
+          "penalties"
         ],
         "type": "object",
         "properties": {
@@ -1831,6 +2209,9 @@
           "startDate": {
             "type": "string",
             "format": "date"
+          },
+          "penalties": {
+            "$ref": "#/components/schemas/PenaltiesDto"
           }
         }
       },
@@ -1921,7 +2302,8 @@
           "new",
           "updates",
           "unchanged",
-          "errors"
+          "errors",
+          "missing"
         ],
         "type": "object",
         "properties": {
@@ -1946,6 +2328,12 @@
           "errors": {
             "type": "integer",
             "format": "int32"
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MissingResultsDto"
+            }
           }
         }
       },
@@ -1963,7 +2351,9 @@
           "status",
           "currentTime",
           "error",
-          "notes"
+          "notes",
+          "didNotFinish",
+          "currentDidNotFinish"
         ],
         "type": "object",
         "properties": {
@@ -2034,6 +2424,12 @@
             "items": {
               "type": "string"
             }
+          },
+          "didNotFinish": {
+            "type": "boolean"
+          },
+          "currentDidNotFinish": {
+            "type": "boolean"
           }
         }
       },
@@ -2083,6 +2479,108 @@
           }
         }
       },
+      "LeaderboardDto": {
+        "required": [
+          "afterStage",
+          "stagesWithResults",
+          "rows"
+        ],
+        "type": "object",
+        "properties": {
+          "afterStage": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "stagesWithResults": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StageRefDto"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LeaderboardRowDto"
+            }
+          }
+        }
+      },
+      "LeaderboardRowDto": {
+        "required": [
+          "position",
+          "previousPosition",
+          "teamId",
+          "team",
+          "teamCategory",
+          "categoryPosition",
+          "total",
+          "behindLeader",
+          "behindCategoryLeader",
+          "missingStages"
+        ],
+        "type": "object",
+        "properties": {
+          "position": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "previousPosition": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "teamId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "team": {
+            "type": "string"
+          },
+          "teamCategory": {
+            "type": "string"
+          },
+          "categoryPosition": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "total": {
+            "pattern": "^-?(\\d+\\.)?\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,7})?$",
+            "type": "string"
+          },
+          "behindLeader": {
+            "pattern": "^-?(\\d+\\.)?\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,7})?$",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "behindCategoryLeader": {
+            "pattern": "^-?(\\d+\\.)?\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,7})?$",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "missingStages": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        }
+      },
       "LoginRequest": {
         "required": [
           "email",
@@ -2110,6 +2608,123 @@
           }
         }
       },
+      "MissingResultsDto": {
+        "required": [
+          "stageId",
+          "stageNumber",
+          "stageName",
+          "teams"
+        ],
+        "type": "object",
+        "properties": {
+          "stageId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stageNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stageName": {
+            "type": "string"
+          },
+          "teams": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "MountainRowDto": {
+        "required": [
+          "position",
+          "teamId",
+          "team",
+          "teamCategory",
+          "categoryPosition",
+          "stageTimes",
+          "total",
+          "behindLeader",
+          "missingStages"
+        ],
+        "type": "object",
+        "properties": {
+          "position": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "teamId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "team": {
+            "type": "string"
+          },
+          "teamCategory": {
+            "type": "string"
+          },
+          "categoryPosition": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "stageTimes": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(\\d+\\.)?\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,7})?$",
+              "type": [
+                "null",
+                "string"
+              ]
+            }
+          },
+          "total": {
+            "pattern": "^-?(\\d+\\.)?\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,7})?$",
+            "type": "string"
+          },
+          "behindLeader": {
+            "pattern": "^-?(\\d+\\.)?\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,7})?$",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "missingStages": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        }
+      },
+      "MountainsDto": {
+        "required": [
+          "stages",
+          "rows"
+        ],
+        "type": "object",
+        "properties": {
+          "stages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StageRefDto"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MountainRowDto"
+            }
+          }
+        }
+      },
       "MyTeamDto": {
         "required": [
           "id",
@@ -2131,11 +2746,234 @@
           }
         }
       },
+      "NoRunnerRequest": {
+        "required": [
+          "teamIds"
+        ],
+        "type": "object",
+        "properties": {
+          "teamIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        }
+      },
+      "NoRunnerResultDto": {
+        "required": [
+          "added"
+        ],
+        "type": "object",
+        "properties": {
+          "added": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "PenaltiesDto": {
+        "required": [
+          "earlyStartSeconds",
+          "didNotFinishSeconds",
+          "noRunnerSeconds"
+        ],
+        "type": "object",
+        "properties": {
+          "earlyStartSeconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "didNotFinishSeconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "noRunnerSeconds": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "PenaltiesRequest": {
+        "required": [
+          "earlyStartSeconds",
+          "didNotFinishSeconds",
+          "noRunnerSeconds"
+        ],
+        "type": "object",
+        "properties": {
+          "earlyStartSeconds": {
+            "maximum": 3600,
+            "minimum": 0,
+            "type": "integer",
+            "format": "int32"
+          },
+          "didNotFinishSeconds": {
+            "maximum": 3600,
+            "minimum": 0,
+            "type": "integer",
+            "format": "int32"
+          },
+          "noRunnerSeconds": {
+            "maximum": 3600,
+            "minimum": 0,
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "RaceDay": {
         "enum": [
           "Saturday",
           "Sunday"
         ]
+      },
+      "RecordBreakerDto": {
+        "required": [
+          "stageNumber",
+          "stageName",
+          "bibNumber",
+          "runner",
+          "team",
+          "categoryId",
+          "category",
+          "time",
+          "recordTime",
+          "recordHolder",
+          "recordYear",
+          "beatsOverall"
+        ],
+        "type": "object",
+        "properties": {
+          "stageNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stageName": {
+            "type": "string"
+          },
+          "bibNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "runner": {
+            "type": "string"
+          },
+          "team": {
+            "type": "string"
+          },
+          "categoryId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "category": {
+            "type": "string"
+          },
+          "time": {
+            "pattern": "^-?(\\d+\\.)?\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,7})?$",
+            "type": "string"
+          },
+          "recordTime": {
+            "pattern": "^-?(\\d+\\.)?\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,7})?$",
+            "type": "string"
+          },
+          "recordHolder": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "recordYear": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "beatsOverall": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RecordDto": {
+        "required": [
+          "stageNumber",
+          "categoryId",
+          "category",
+          "sex",
+          "time",
+          "holder",
+          "year"
+        ],
+        "type": "object",
+        "properties": {
+          "stageNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "categoryId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "category": {
+            "type": "string"
+          },
+          "sex": {
+            "$ref": "#/components/schemas/Sex"
+          },
+          "time": {
+            "pattern": "^-?(\\d+\\.)?\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,7})?$",
+            "type": "string"
+          },
+          "holder": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "year": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "RecordRequest": {
+        "required": [
+          "time",
+          "holder",
+          "year"
+        ],
+        "type": "object",
+        "properties": {
+          "time": {
+            "pattern": "^-?(\\d+\\.)?\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,7})?$",
+            "type": "string"
+          },
+          "holder": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "year": {
+            "maximum": 2100,
+            "minimum": 1950,
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
       },
       "RefreshRequest": {
         "required": [
@@ -2200,7 +3038,14 @@
           },
           "time": {
             "pattern": "^-?(\\d+\\.)?\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,7})?$",
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "didNotFinish": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -2405,7 +3250,14 @@
         "properties": {
           "time": {
             "pattern": "^-?(\\d+\\.)?\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,7})?$",
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "didNotFinish": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -2419,6 +3271,12 @@
             "type": "string"
           }
         }
+      },
+      "Sex": {
+        "enum": [
+          "Male",
+          "Female"
+        ]
       },
       "StageDto": {
         "required": [
@@ -2451,6 +3309,22 @@
           },
           "isMountainStage": {
             "type": "boolean"
+          }
+        }
+      },
+      "StageRefDto": {
+        "required": [
+          "number",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
           }
         }
       },
@@ -2490,6 +3364,7 @@
       "StageResultRowDto": {
         "required": [
           "position",
+          "teamId",
           "bibNumber",
           "runner",
           "team",
@@ -2499,6 +3374,8 @@
           "countedTime",
           "cutoffApplied",
           "earlyStart",
+          "noRunner",
+          "didNotFinish",
           "behindLeader",
           "behindCategoryLeader"
         ],
@@ -2508,8 +3385,15 @@
             "type": "integer",
             "format": "int32"
           },
-          "bibNumber": {
+          "teamId": {
             "type": "integer",
+            "format": "int32"
+          },
+          "bibNumber": {
+            "type": [
+              "null",
+              "integer"
+            ],
             "format": "int32"
           },
           "runner": {
@@ -2533,7 +3417,10 @@
           },
           "recordedTime": {
             "pattern": "^-?(\\d+\\.)?\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,7})?$",
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "countedTime": {
             "pattern": "^-?(\\d+\\.)?\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,7})?$",
@@ -2543,6 +3430,12 @@
             "type": "boolean"
           },
           "earlyStart": {
+            "type": "boolean"
+          },
+          "noRunner": {
+            "type": "boolean"
+          },
+          "didNotFinish": {
             "type": "boolean"
           },
           "behindLeader": {
@@ -2816,6 +3709,12 @@
     },
     {
       "name": "Results import"
+    },
+    {
+      "name": "Standings"
+    },
+    {
+      "name": "Records"
     },
     {
       "name": "Teams"

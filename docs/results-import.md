@@ -5,21 +5,45 @@ file or the event's Google Sheet:
 
 1. **Preview.** Every row is checked against the event, and nothing is saved yet. The preview says whether each row
    is **New**, an **Update** (a different time is already saved, which the preview shows), **Unchanged**, or has a
-   **Problem**: an unknown stage or bib, an unreadable time, or the same stage and bib twice in the sheet.
+   **Problem**. A row has a problem when:
+   - its stage or bib is unknown, or its time can't be read;
+   - the same stage and bib appear twice in the sheet;
+   - **more than one runner from a team is on the same stage**. That can be two bibs from one team in the sheet (neither
+     is saved, because it can't be known which is wrong), or a bib from a team that already has a result saved on that
+     stage. Remove the wrong result on the stage page, then import again.
+
+   A team has one runner per stage, and its total adds up its stage times, so a second runner would be counted twice.
+   Entering a result by hand follows the same rule.
    Notes point out things worth checking:
    - a bib with no runner;
    - a time over the cutoff;
    - an early starter;
    - a bib with two results on the same day.
+   Under the table, **Still missing after this import** lists any teams that would have no result on the stages in
+   the file once it's saved, because every team runs every stage.
 2. **Save.** New and updated rows are saved together. Rows with problems are skipped: fix them in the sheet and
    import again. Importing the same sheet again doesn't create duplicates, because there is only ever one result
    per stage and bib.
+
+The Results page also shows **Missing results**: for each stage that has any results so far, the teams that have
+none yet. Each stage links to where you can enter the missing time.
+
+If a team had **no runner** on a stage, choose **Mark no runner** (on the Missing results list, or on the stage's page).
+The team gets a "no runner" entry, shown on the results as "No runner" and counted as the stage cutoff + 3 seconds (the event's no-runner penalty; see Penalties on the event's admin page).
+If the runner's time turns up after all, import or enter it: it replaces the entry, and the preview says so.
 
 To add a missing time or correct one by hand, choose the stage under **Enter or correct results by stage**.
 
 ## Sheet layout
 
-Three columns: stage, bib and time (`h:mm:ss`, e.g. `1:02:44`). The stage can be `4` or `Stage 4`.
+Three columns: stage, bib and time (`h:mm:ss`, e.g. `1:02:44`). The stage can be `4` or `Stage 4`. For a runner who
+started but didn't finish, put `DNF` in the time column: they count as the stage cutoff + 2 seconds (the event's DNF penalty).
+
+**Leave the time blank** when a runner finished but no time was taken: timekeepers can't wait at the finish for the
+slowest runners and early starters. The runner counts as the cutoff (or the cutoff + 1 second for an early starter),
+which is what they'd count as anyway. If the time turns up later, for example when a captain texts it in, enter it on
+the stage's page: it's shown on hover but doesn't change what counts. Importing the sheet again with the time still
+blank keeps a time entered this way.
 
 - **Without a header row**, the columns must be in the order stage, bib, time. This is the old app's CSV format.
 - **With a header row** (for example `Stage, Bib, Time`), the columns are found by name. They can be in any order,

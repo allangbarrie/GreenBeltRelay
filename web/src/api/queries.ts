@@ -14,6 +14,14 @@ export const keys = {
   stage: (stageId: number) => ['stages', stageId] as const,
   stageResults: (stageId: number) => ['stages', stageId, 'results'] as const,
   resultsSheet: (eventId: number) => ['events', eventId, 'results-sheet'] as const,
+  // Everything worked out from an event's results sits under ['events', id, 'standings'], so a results change
+  // can refresh all of it with one prefix.
+  standings: (eventId: number) => ['events', eventId, 'standings'] as const,
+  leaderboard: (eventId: number, afterStage?: number) => ['events', eventId, 'standings', 'leaderboard', afterStage ?? 'latest'] as const,
+  mountains: (eventId: number) => ['events', eventId, 'standings', 'mountains'] as const,
+  recordBreakers: (eventId: number) => ['events', eventId, 'standings', 'record-breakers'] as const,
+  missingResults: (eventId: number) => ['events', eventId, 'standings', 'missing-results'] as const,
+  records: ['records'] as const,
   teams: (eventId: number) => ['teams', 'event', eventId] as const,
   team: (teamId: number) => ['teams', teamId] as const,
   categories: ['categories'] as const,
@@ -56,8 +64,38 @@ export function useStageResults(stageId: number) {
   return useQuery({
     queryKey: keys.stageResults(stageId),
     queryFn: () => unwrap(api.GET('/api/stages/{stageId}/results', { params: { path: { stageId } } })),
-    // Results change on race day: refresh every minute while the page is open. Phase 5 replaces this with live push.
-    refetchInterval: 60_000,
+    // No polling: the live connection (api/live.ts) says when this stage's results change.
+  })
+}
+
+/** Team standings after a stage; the latest stage with results when afterStage is undefined. */
+export function useLeaderboard(eventId: number | undefined, afterStage?: number) {
+  return useQuery({
+    queryKey: keys.leaderboard(eventId ?? 0, afterStage),
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/events/{eventId}/leaderboard', {
+          params: { path: { eventId: eventId! }, query: afterStage === undefined ? {} : { afterStage } },
+        }),
+      ),
+    enabled: eventId !== undefined,
+    // While a new stage is loading, keep showing the previous one rather than flashing "Loading…".
+    placeholderData: (previous) => previous,
+  })
+}
+
+export function useMountains(eventId: number | undefined) {
+  return useQuery({
+    queryKey: keys.mountains(eventId ?? 0),
+    queryFn: () => unwrap(api.GET('/api/events/{eventId}/mountains', { params: { path: { eventId: eventId! } } })),
+    enabled: eventId !== undefined,
+  })
+}
+
+export function useRecords() {
+  return useQuery({
+    queryKey: keys.records,
+    queryFn: () => unwrap(api.GET('/api/records')),
   })
 }
 
@@ -288,6 +326,16 @@ export function useUpdateEvent(eventId: number) {
   })
 }
 
+/** Changing penalties changes every counted time, so everything results-related is refreshed. */
+export function useSetPenalties(eventId: number) {
+  const invalidate = useInvalidateResults()
+  return useMutation({
+    mutationFn: (body: Schema<'PenaltiesRequest'>) =>
+      unwrap(api.PUT('/api/events/{eventId}/penalties', { params: { path: { eventId } }, body })),
+    onSuccess: invalidate,
+  })
+}
+
 export function useDeleteEvent() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -360,10 +408,26 @@ export function usePreviewSheet(eventId: number) {
   })
 }
 
-/** Results feed every stage's results page (and, in phase 5, the leaderboards). */
+/**
+ * Results feed every stage's results page and the standings. The live connection would refresh them too, but this
+ * doesn't depend on it, so the admin who made the change always sees it straight away.
+ */
 function useInvalidateResults() {
   const queryClient = useQueryClient()
-  return () => queryClient.invalidateQueries({ queryKey: ['stages'] })
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['stages'] }),
+      queryClient.invalidateQueries({ queryKey: ['events'] }),
+    ])
+}
+
+/** Teams with no result on stages that have results. Under 'standings', so live updates refresh it too. */
+export function useMissingResults(eventId: number | undefined) {
+  return useQuery({
+    queryKey: keys.missingResults(eventId ?? 0),
+    queryFn: () => unwrap(api.GET('/api/events/{eventId}/results/missing', { params: { path: { eventId: eventId! } } })),
+    enabled: eventId !== undefined,
+  })
 }
 
 export function useSaveResults(eventId: number) {
@@ -378,17 +442,56 @@ export function useSaveResults(eventId: number) {
 export function useSetResult(stageId: number) {
   const invalidate = useInvalidateResults()
   return useMutation({
-    mutationFn: ({ bibNumber, time }: { bibNumber: number; time: string }) =>
-      unwrap(api.PUT('/api/stages/{stageId}/results/{bibNumber}', { params: { path: { stageId, bibNumber } }, body: { time } })),
+    // A time; null when no time was taken (counts as the cutoff); or didNotFinish (counts as the cutoff + the event's DNF penalty).
+    mutationFn: ({ bibNumber, ...body }: { bibNumber: number } & Schema<'SetResultRequest'>) =>
+      unwrap(api.PUT('/api/stages/{stageId}/results/{bibNumber}', { params: { path: { stageId, bibNumber } }, body })),
     onSuccess: invalidate,
   })
 }
 
-export function useDeleteResult(stageId: number) {
+/** Removes a team's entry on a stage: a runner's time or a "no runner" entry. */
+export function useDeleteTeamResult(stageId: number) {
   const invalidate = useInvalidateResults()
   return useMutation({
-    mutationFn: (bibNumber: number) =>
-      unwrap(api.DELETE('/api/stages/{stageId}/results/{bibNumber}', { params: { path: { stageId, bibNumber } } })),
+    mutationFn: (teamId: number) =>
+      unwrap(api.DELETE('/api/stages/{stageId}/teams/{teamId}/result', { params: { path: { stageId, teamId } } })),
     onSuccess: invalidate,
+  })
+}
+
+/**
+ * Gives teams with no runner on a stage an entry counted as the cutoff. Without teamIds: every team on the stage
+ * that has no entry yet.
+ */
+export function useAddNoRunner() {
+  const invalidate = useInvalidateResults()
+  return useMutation({
+    mutationFn: ({ stageId, teamIds }: { stageId: number; teamIds?: number[] }) =>
+      unwrap(api.POST('/api/stages/{stageId}/no-runner', { params: { path: { stageId } }, body: { teamIds: teamIds ?? null } })),
+    onSuccess: invalidate,
+  })
+}
+
+// ---- Records (administrators) ----
+
+export function useRecordBreakers(eventId: number | undefined) {
+  return useQuery({
+    queryKey: keys.recordBreakers(eventId ?? 0),
+    queryFn: () => unwrap(api.GET('/api/events/{eventId}/record-breakers', { params: { path: { eventId: eventId! } } })),
+    enabled: eventId !== undefined,
+  })
+}
+
+export function useSetRecord() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ stageNumber, categoryId, ...body }: { stageNumber: number; categoryId: number } & Schema<'RecordRequest'>) =>
+      unwrap(api.PUT('/api/records/{stageNumber}/{categoryId}', { params: { path: { stageNumber, categoryId } }, body })),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: keys.records }),
+        // A new record changes who counts as a record breaker.
+        queryClient.invalidateQueries({ queryKey: ['events'] }),
+      ]),
   })
 }

@@ -70,12 +70,47 @@ React app affected by the change. Commit both generated files with the API chang
 
 - 22 stages over a weekend: stages 1-11 on Saturday, 12-22 on Sunday. Each team has 11 runners, and each runner
   runs one stage per day.
-- **Cutoff:** a time slower than the stage cutoff counts as the cutoff.
-- **Early start:** slower runners may start their stage early and time themselves. They are flagged per day, and
-  their time counts as the stage cutoff plus one second, so they place behind everyone who made the cutoff.
-- **Ties:** equal times share a position (1, 2, 2, 4).
+- **Counted times:** each team's entry on a stage counts as follows. By default, beyond the cutoff each kind gets one
+  second more than the last, so they place in this order. Administrators can change the penalties for each event
+  (Admin → Events → the event → Penalties); every result follows the new values straight away.
 
-The rules live in `api/GreenBelt.Domain/RaceTime.cs` and `Ranking.cs`, with unit tests.
+  | Entry | Counts as (default penalties) |
+  | --- | --- |
+  | Finished within the cutoff | the time they ran |
+  | Finished over the cutoff, or no time taken | the cutoff (the time they ran, if known, is shown on hover) |
+  | Early starter | the cutoff + 1 second, whatever time they ran (shown on hover, if known) |
+  | Started but didn't finish (DNF) | the cutoff + 2 seconds |
+  | No runner | the cutoff + 3 seconds |
+
+- **One entry per team per stage:** each team has one runner on each stage, and the database enforces one result per
+  team per stage.
+- **Did not finish (DNF):** mark it with `DNF` in the time column of a results sheet, or with the "Did not finish"
+  tick box when entering a result. An early starter who doesn't finish counts as a DNF (cutoff + 2 seconds).
+- **No runner:** a team with nobody on a stage is given a "no runner" entry. An administrator adds these from the
+  Missing results list. A real time entered or imported later replaces the entry.
+- **Early start:** slower runners may start their stage early and time themselves. They are flagged per day.
+- **No time:** timekeepers can't wait for the slowest runners, so a time may be left blank. It doesn't change what
+  counts, and can be added later (for example when a captain texts it in).
+- **Ties:** equal times share a position (1, 2, 2, 4).
+- **Leaderboard:** a team's total is the sum of its counted stage times. A team is only placed once it has an entry
+  (a time, or "no runner") for every stage so far. Until then it's listed below the placed teams, with the missing
+  stages named.
+- **Mountains:** each team's total over the mountain stages (flagged per stage), counting those run so far.
+- **Records:** kept per stage number and runner category, across years. The fastest men's and women's records for a
+  stage are the fastest record in any category of that sex. The record check leaves out early starters.
+
+The rules live in `api/GreenBelt.Domain/` (`RaceTime.cs`, `Ranking.cs`, `TeamStandings.cs`), with unit tests.
+Standings are computed from the results on every request, so a corrected result shows everywhere straight away.
+
+## Live updates
+
+Browsers keep a SignalR connection to `/hubs/results`, using WebSockets where possible and falling back to Server-Sent
+Events or long polling. When results change, the API sends `ResultsChanged { eventId, stageIds }`. Each open page then
+refetches its own data through the normal API, so the message carries no results itself.
+
+The header shows the connection state: Live, Reconnecting or Offline. After a reconnect the page refetches everything,
+in case it missed a message. The Vite proxy forwards `/hubs` with WebSockets enabled. In Azure, turn on WebSockets for
+the App Service (phase 6).
 
 ## Results import
 
@@ -89,6 +124,8 @@ for the sheet layout and the one-off Google service account setup.
 |---|---|---|---|
 | Events, stages, team list, results | read | read | read and change |
 | Import results (CSV or Google Sheet), correct results | - | - | yes |
+| Leaderboard, mountains, records | read | read | read |
+| Check record breakers, accept or edit records | - | - | yes |
 | A team's runners and bibs | - | own teams only | all teams |
 | Add, edit and remove runners; rename the team | - | own teams only | all teams |
 | Create and delete teams, assign captains | - | - | yes |

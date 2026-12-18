@@ -16,6 +16,8 @@ export default defineConfig({
     // In production the same effect comes from hosting both under one site (phase 6).
     proxy: {
       '/api': 'http://localhost:5190',
+      // SignalR (live results). ws: true lets the WebSocket upgrade through the proxy as well as plain requests.
+      '/hubs': { target: 'http://localhost:5190', ws: true },
     },
   },
 

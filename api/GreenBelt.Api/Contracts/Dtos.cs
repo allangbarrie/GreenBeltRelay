@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using GreenBelt.Domain;
 using GreenBelt.Domain.Entities;
 
 namespace GreenBelt.Api.Contracts;
@@ -10,7 +11,16 @@ namespace GreenBelt.Api.Contracts;
 // by AddValidation() in Program.cs, which returns a 400 ValidationProblem if they fail.
 
 // ---- Events ----
-public record EventDto(int Id, string Name, int Year, DateOnly StartDate);
+/// <param name="Penalties">Seconds beyond the stage cutoff that each kind of entry counts as. Public, so pages can explain them.</param>
+public record EventDto(int Id, string Name, int Year, DateOnly StartDate, PenaltiesDto Penalties);
+
+/// <summary>Seconds added to the stage cutoff: for an early starter, a runner who didn't finish, and a team with no runner.</summary>
+public record PenaltiesDto(int EarlyStartSeconds, int DidNotFinishSeconds, int NoRunnerSeconds);
+
+public record PenaltiesRequest(
+    [property: Range(0, Penalties.MaxSeconds)] int EarlyStartSeconds,
+    [property: Range(0, Penalties.MaxSeconds)] int DidNotFinishSeconds,
+    [property: Range(0, Penalties.MaxSeconds)] int NoRunnerSeconds);
 
 public record EventRequest(
     [property: Required, StringLength(100)] string Name,
@@ -63,24 +73,32 @@ public record RunnerRequest(
     bool EarlyStartSunday);
 
 // ---- Results ----
+/// <param name="BibNumber">Null for a "no runner" entry: the team had nobody on the stage.</param>
+/// <param name="RecordedTime">The time the runner ran; null when no time was taken, for a DNF and for "no runner".</param>
+/// <param name="CutoffApplied">The runner counts as the cutoff: they ran over it, or no time was taken.</param>
 public record StageResultRowDto(
     int Position,
-    int BibNumber,
+    int TeamId,
+    int? BibNumber,
     string Runner,
     string Team,
     string? Category,
     int? CategoryPosition,
-    TimeSpan RecordedTime,
+    TimeSpan? RecordedTime,
     TimeSpan CountedTime,
     bool CutoffApplied,
     bool EarlyStart,
+    bool NoRunner,
+    bool DidNotFinish,
     TimeSpan BehindLeader,
     TimeSpan? BehindCategoryLeader);
 
 public record StageResultsDto(int StageId, int StageNumber, string StageName, IReadOnlyList<StageResultRowDto> Rows);
 
 /// <summary>An administrator entering or correcting one result by hand.</summary>
-public record SetResultRequest(TimeSpan Time);
+/// <param name="Time">The finishing time. Null when no time was taken (counts as the cutoff) or the runner didn't finish.</param>
+/// <param name="DidNotFinish">The runner started but didn't finish: counts as the stage cutoff + 2 seconds.</param>
+public record SetResultRequest(TimeSpan? Time, bool DidNotFinish = false);
 
 // ---- Results import ----
 // Importing is two steps. Preview reads the rows (from pasted CSV text or the event's Google Sheet) and checks
@@ -113,23 +131,98 @@ public record ImportRowDto(
     ImportStatus Status,
     TimeSpan? CurrentTime,
     string? Error,
-    IReadOnlyList<string> Notes);
+    IReadOnlyList<string> Notes,
+    bool DidNotFinish,
+    bool CurrentDidNotFinish);
 
-public record ImportPreviewDto(IReadOnlyList<ImportRowDto> Rows, int New, int Updates, int Unchanged, int Errors);
+/// <summary>Teams with no result on a stage. Every team runs every stage, so each one is a result still to come (or lost).</summary>
+public record MissingResultsDto(int StageId, int StageNumber, string StageName, IReadOnlyList<string> Teams);
+
+/// <param name="Missing">For the stages in the sheet: teams that would still have no result once it's saved.</param>
+public record ImportPreviewDto(IReadOnlyList<ImportRowDto> Rows, int New, int Updates, int Unchanged, int Errors, IReadOnlyList<MissingResultsDto> Missing);
 
 /// <summary>The contents of a CSV file. The browser reads the file and sends its text, so this is plain JSON.</summary>
 public record CsvImportRequest([property: Required, StringLength(1_000_000)] string Text);
 
-public record ResultEntry([property: Range(1, 50)] int StageNumber, [property: Range(1, 99999)] int BibNumber, TimeSpan Time);
+/// <param name="Time">Null when no time was taken, or when DidNotFinish is true.</param>
+public record ResultEntry(
+    [property: Range(1, 50)] int StageNumber,
+    [property: Range(1, 99999)] int BibNumber,
+    TimeSpan? Time,
+    bool DidNotFinish = false);
 
 public record SaveResultsRequest([property: Required, Length(1, 5000)] List<ResultEntry> Results);
 
 public record SaveResultsDto(int Added, int Updated, int Unchanged);
 
+/// <summary>Give teams a "no runner" entry (the cutoff) on a stage. Null or empty: every team without an entry.</summary>
+public record NoRunnerRequest(List<int>? TeamIds);
+
+public record NoRunnerResultDto(int Added);
+
 /// <summary>An event's results sheet, and the address the sheet must be shared with (null if Google Sheets isn't set up).</summary>
 public record ResultsSheetDto(string? Url, string? ServiceAccountEmail);
 
 public record ResultsSheetRequest([property: StringLength(500)] string? Url);
+
+// ---- Standings ----
+public record StageRefDto(int Number, string Name);
+
+/// <param name="Position">Null for a team still missing a stage: it can't fairly be placed yet.</param>
+/// <param name="PreviousPosition">Position after the stage before, to show who moved up or down.</param>
+public record LeaderboardRowDto(
+    int? Position,
+    int? PreviousPosition,
+    int TeamId,
+    string Team,
+    string TeamCategory,
+    int? CategoryPosition,
+    TimeSpan Total,
+    TimeSpan? BehindLeader,
+    TimeSpan? BehindCategoryLeader,
+    IReadOnlyList<int> MissingStages);
+
+/// <param name="AfterStage">The stage the totals run up to; null when there are no results yet.</param>
+/// <param name="StagesWithResults">Stages that have any results, for choosing "after stage N".</param>
+public record LeaderboardDto(int? AfterStage, IReadOnlyList<StageRefDto> StagesWithResults, IReadOnlyList<LeaderboardRowDto> Rows);
+
+/// <param name="StageTimes">The team's counted time on each mountain stage, in the same order as MountainsDto.Stages.</param>
+public record MountainRowDto(
+    int? Position,
+    int TeamId,
+    string Team,
+    string TeamCategory,
+    int? CategoryPosition,
+    IReadOnlyList<TimeSpan?> StageTimes,
+    TimeSpan Total,
+    TimeSpan? BehindLeader,
+    IReadOnlyList<int> MissingStages);
+
+/// <param name="Stages">Every mountain stage. Totals count those with results so far.</param>
+public record MountainsDto(IReadOnlyList<StageRefDto> Stages, IReadOnlyList<MountainRowDto> Rows);
+
+// ---- Records ----
+public record RecordDto(int StageNumber, int CategoryId, string Category, Sex Sex, TimeSpan Time, string? Holder, int? Year);
+
+public record RecordRequest(TimeSpan Time, [property: StringLength(100)] string? Holder, [property: Range(1950, 2100)] int? Year);
+
+/// <summary>
+/// A result this year faster than the course record for its stage and category: a candidate for the records page.
+/// BeatsOverall: also faster than every record on the stage for runners of the same sex.
+/// </summary>
+public record RecordBreakerDto(
+    int StageNumber,
+    string StageName,
+    int BibNumber,
+    string Runner,
+    string Team,
+    int CategoryId,
+    string Category,
+    TimeSpan Time,
+    TimeSpan RecordTime,
+    string? RecordHolder,
+    int? RecordYear,
+    bool BeatsOverall);
 
 // ---- Auth and users ----
 public record MyTeamDto(int Id, string Name, int EventId);

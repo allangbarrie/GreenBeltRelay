@@ -36,6 +36,7 @@ public class GreenBeltDbContext(DbContextOptions<GreenBeltDbContext> options)
         {
             e.Property(x => x.Name).HasMaxLength(100);
             e.Property(x => x.ResultsSheetUrl).HasMaxLength(500);
+            e.Ignore(x => x.Penalties);
             e.HasIndex(x => x.Year).IsUnique();
         });
 
@@ -105,14 +106,19 @@ public class GreenBeltDbContext(DbContextOptions<GreenBeltDbContext> options)
 
         builder.Entity<Result>(e =>
         {
-            e.HasIndex(x => new { x.StageId, x.BibId }).IsUnique(); // lets imports update instead of duplicating
+            // One entry per team per stage, enforced by the database: imports update rather than duplicate, and a
+            // team can't end up with two runners counted on one stage even if two requests race.
+            e.HasIndex(x => new { x.StageId, x.TeamId }).IsUnique();
+            e.Ignore(x => x.IsNoRunner);
             e.HasOne(x => x.Stage).WithMany().OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Team).WithMany().OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.Bib).WithMany().OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<StageRecord>(e =>
         {
             e.HasIndex(x => new { x.StageNumber, x.CategoryId }).IsUnique();
+            e.Property(x => x.Holder).HasMaxLength(100);
             e.HasOne(x => x.Category).WithMany().OnDelete(DeleteBehavior.Restrict);
         });
     }

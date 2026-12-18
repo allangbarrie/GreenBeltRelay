@@ -210,10 +210,19 @@ namespace GreenBelt.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("DidNotFinishPenaltySeconds")
+                        .HasColumnType("int");
+
+                    b.Property<int>("EarlyStartPenaltySeconds")
+                        .HasColumnType("int");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("NoRunnerPenaltySeconds")
+                        .HasColumnType("int");
 
                     b.Property<string>("ResultsSheetUrl")
                         .HasMaxLength(500)
@@ -241,20 +250,28 @@ namespace GreenBelt.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("BibId")
+                    b.Property<int?>("BibId")
                         .HasColumnType("int");
 
-                    b.Property<TimeSpan>("RecordedTime")
+                    b.Property<bool>("DidNotFinish")
+                        .HasColumnType("bit");
+
+                    b.Property<TimeSpan?>("RecordedTime")
                         .HasColumnType("time");
 
                     b.Property<int>("StageId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TeamId")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
                     b.HasIndex("BibId");
 
-                    b.HasIndex("StageId", "BibId")
+                    b.HasIndex("TeamId");
+
+                    b.HasIndex("StageId", "TeamId")
                         .IsUnique();
 
                     b.ToTable("Results");
@@ -355,11 +372,18 @@ namespace GreenBelt.Data.Migrations
                     b.Property<int>("CategoryId")
                         .HasColumnType("int");
 
+                    b.Property<string>("Holder")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<int>("StageNumber")
                         .HasColumnType("int");
 
                     b.Property<TimeSpan>("Time")
                         .HasColumnType("time");
+
+                    b.Property<int?>("Year")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
@@ -624,8 +648,7 @@ namespace GreenBelt.Data.Migrations
                     b.HasOne("GreenBelt.Domain.Entities.Bib", "Bib")
                         .WithMany()
                         .HasForeignKey("BibId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("GreenBelt.Domain.Entities.Stage", "Stage")
                         .WithMany()
@@ -633,9 +656,17 @@ namespace GreenBelt.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("GreenBelt.Domain.Entities.Team", "Team")
+                        .WithMany()
+                        .HasForeignKey("TeamId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.Navigation("Bib");
 
                     b.Navigation("Stage");
+
+                    b.Navigation("Team");
                 });
 
             modelBuilder.Entity("GreenBelt.Domain.Entities.Runner", b =>

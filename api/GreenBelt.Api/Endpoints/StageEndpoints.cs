@@ -1,5 +1,6 @@
 using GreenBelt.Api.Auth;
 using GreenBelt.Api.Contracts;
+using GreenBelt.Api.Live;
 using GreenBelt.Data;
 using GreenBelt.Domain;
 using GreenBelt.Domain.Entities;
@@ -120,7 +121,8 @@ public static class StageEndpoints
         return TypedResults.Ok(copies.Select(s => new StageDto(s.Id, s.Number, s.Name, s.Day, s.Cutoff, s.IsMountainStage)).ToList());
     }
 
-    static async Task<Results<NoContent, NotFound, ProblemHttpResult>> UpdateStage(int stageId, StageRequest request, GreenBeltDbContext db, CancellationToken ct)
+    static async Task<Results<NoContent, NotFound, ProblemHttpResult>> UpdateStage(
+        int stageId, StageRequest request, GreenBeltDbContext db, ResultsNotifier live, CancellationToken ct)
     {
         var entity = await db.Stages.FindAsync([stageId], ct);
         if (entity is null)
@@ -139,13 +141,21 @@ public static class StageEndpoints
         entity.Cutoff = request.Cutoff;
         entity.IsMountainStage = request.IsMountainStage;
         await db.SaveChangesAsync(ct);
+        await live.ResultsChangedAsync(entity.EventId, [stageId]); // a new cutoff changes counted times
         return TypedResults.NoContent();
     }
 
-    static async Task<Results<NoContent, NotFound>> DeleteStage(int stageId, GreenBeltDbContext db, CancellationToken ct)
+    static async Task<Results<NoContent, NotFound>> DeleteStage(int stageId, GreenBeltDbContext db, ResultsNotifier live, CancellationToken ct)
     {
-        var deleted = await db.Stages.Where(s => s.Id == stageId).ExecuteDeleteAsync(ct);
-        return deleted == 0 ? TypedResults.NotFound() : TypedResults.NoContent();
+        var eventId = await db.Stages.Where(s => s.Id == stageId).Select(s => (int?)s.EventId).FirstOrDefaultAsync(ct);
+        if (eventId is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        await db.Stages.Where(s => s.Id == stageId).ExecuteDeleteAsync(ct);
+        await live.ResultsChangedAsync(eventId.Value, [stageId]);
+        return TypedResults.NoContent();
     }
 
     /// <summary>
@@ -164,26 +174,32 @@ public static class StageEndpoints
             .Where(r => r.StageId == stageId)
             .Select(r => new
             {
+                r.TeamId,
                 r.RecordedTime,
-                BibNumber = r.Bib!.Number,
-                Team = r.Bib.Team!.Name,
+                r.DidNotFinish,
+                NoRunner = r.BibId == null,
+                BibNumber = (int?)r.Bib!.Number,
+                Team = r.Team!.Name,
                 Runner = db.Runners
-                    .Where(x => x.BibId == r.BibId)
+                    .Where(x => r.BibId != null && x.BibId == r.BibId)
                     .Select(x => new { x.FirstName, x.LastName, x.CategoryId, Category = x.Category!.Name, x.EarlyStartSaturday, x.EarlyStartSunday })
                     .FirstOrDefault(),
             })
             .ToListAsync(ct);
 
+        var penalties = await RaceQueries.PenaltiesAsync(db, stage.EventId, ct);
+
         // Early-start flags are per day; this stage's day says which flag applies.
+        // One entry per team, so the team identifies a row. A "no runner" entry counts as the cutoff + the event's penalty.
         var counted = rows.ToDictionary(
-            r => r.BibNumber,
+            r => r.TeamId,
             r =>
             {
                 var early = r.Runner is { } x && (stage.Day == RaceDay.Saturday ? x.EarlyStartSaturday : x.EarlyStartSunday);
-                return (Time: RaceTime.CountedTime(r.RecordedTime, stage.Cutoff, early), Early: early);
+                return (Time: RaceTime.CountedTime(r.RecordedTime, stage.Cutoff, early, r.NoRunner, r.DidNotFinish, penalties), Early: early);
             });
 
-        var ranked = Ranking.Rank(rows, r => counted[r.BibNumber].Time, r => r.Runner?.CategoryId);
+        var ranked = Ranking.Rank(rows, r => counted[r.TeamId].Time, r => r.Runner?.CategoryId);
 
         var dto = new StageResultsDto(
             stage.Id,
@@ -191,18 +207,21 @@ public static class StageEndpoints
             stage.Name,
             ranked.Select(x =>
             {
-                var (time, early) = counted[x.Item.BibNumber];
+                var (time, early) = counted[x.Item.TeamId];
                 return new StageResultRowDto(
                     x.Position,
+                    x.Item.TeamId,
                     x.Item.BibNumber,
-                    x.Item.Runner is { } r ? $"{r.FirstName} {r.LastName}" : "Unknown runner",
+                    x.Item.NoRunner ? "No runner" : x.Item.Runner is { } r ? $"{r.FirstName} {r.LastName}" : "Unknown runner",
                     x.Item.Team,
                     x.Item.Runner?.Category,
                     x.CategoryPosition,
                     x.Item.RecordedTime,
                     time,
-                    !early && time != x.Item.RecordedTime,
+                    !early && !x.Item.NoRunner && !x.Item.DidNotFinish && time != x.Item.RecordedTime, // over the cutoff, or no time
                     early,
+                    x.Item.NoRunner,
+                    x.Item.DidNotFinish,
                     x.BehindLeader,
                     x.BehindCategoryLeader);
             }).ToList());

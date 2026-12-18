@@ -21,6 +21,52 @@ public class RaceTimeTests
             TimeSpan.Parse(expected),
             RaceTime.CountedTime(TimeSpan.Parse(recorded), TimeSpan.Parse("02:00:00"), early));
 
+    [Theory]
+    [InlineData("00:50:00", false, false, true, "02:00:02")]  // didn't finish: cutoff + 2s, whatever was recorded
+    [InlineData("00:50:00", false, true, true, "02:00:02")]   // early starter who didn't finish: still cutoff + 2s
+    [InlineData("02:00:00", true, false, false, "02:00:03")]  // no runner: cutoff + 3s
+    public void Did_not_finish_and_no_runner_count_beyond_the_cutoff(string recorded, bool noRunner, bool early, bool dnf, string expected) =>
+        Assert.Equal(
+            TimeSpan.Parse(expected),
+            RaceTime.CountedTime(TimeSpan.Parse(recorded), TimeSpan.Parse("02:00:00"), early, noRunner, dnf));
+
+    [Fact]
+    public void Penalties_can_be_set_per_event()
+    {
+        var cutoff = TimeSpan.Parse("02:00:00");
+        var penalties = Penalties.FromSeconds(30, 60, 90);
+        Assert.Equal(TimeSpan.Parse("02:00:30"), RaceTime.CountedTime(null, cutoff, startedEarly: true, penalties));
+        Assert.Equal(TimeSpan.Parse("02:01:00"), RaceTime.CountedTime(null, cutoff, false, noRunner: false, didNotFinish: true, penalties));
+        Assert.Equal(TimeSpan.Parse("02:01:30"), RaceTime.CountedTime(null, cutoff, false, noRunner: true, didNotFinish: false, penalties));
+        Assert.Equal(TimeSpan.Parse("01:10:00"), RaceTime.CountedTime(TimeSpan.Parse("01:10:00"), cutoff, false, penalties)); // no effect within the cutoff
+    }
+
+    [Fact]
+    public void No_time_counts_as_the_cutoff()
+    {
+        var cutoff = TimeSpan.Parse("02:00:00");
+        Assert.Equal(cutoff, RaceTime.CountedTime(null, cutoff, startedEarly: false));
+        Assert.Equal(cutoff + TimeSpan.FromSeconds(1), RaceTime.CountedTime(null, cutoff, startedEarly: true));
+    }
+
+    [Fact]
+    public void Entries_beyond_the_cutoff_rank_in_a_fixed_order()
+    {
+        var cutoff = TimeSpan.Parse("02:00:00");
+        TimeSpan Counted(string recorded, bool early = false, bool dnf = false, bool none = false) =>
+            RaceTime.CountedTime(TimeSpan.Parse(recorded), cutoff, early, none, dnf);
+
+        Assert.Equal(
+            [
+                TimeSpan.Parse("01:59:59"), // finished just inside the cutoff
+                TimeSpan.Parse("02:00:00"), // finished over the cutoff: capped
+                TimeSpan.Parse("02:00:01"), // early starter (however fast)
+                TimeSpan.Parse("02:00:02"), // didn't finish
+                TimeSpan.Parse("02:00:03"), // no runner
+            ],
+            [Counted("01:59:59"), Counted("02:30:00"), Counted("00:40:00", early: true), Counted("01:00:00", dnf: true), Counted("02:00:00", none: true)]);
+    }
+
     [Fact]
     public void Early_starters_rank_behind_anyone_who_made_the_cutoff()
     {

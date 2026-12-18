@@ -115,7 +115,8 @@ a:hover {
 
 .site-header nav {
   display: flex;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
 }
 
 .site-header nav a {
@@ -599,4 +600,104 @@ label.button:has(input:focus-visible) {
 .row--error td {
   background: var(--error-bg);
   color: var(--error-text);
+}
+
+/* ---- Standings and live updates ---- */
+
+/* Teams not yet placed (missing a stage) sit below the placed teams, a little faded. */
+.row--incomplete td {
+  color: var(--muted);
+}
+
+.move {
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.move--up {
+  color: var(--green);
+}
+
+.move--down {
+  color: var(--error-text);
+}
+
+.form__note {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+/* "● Live" in the header. The dot's colour and the word both carry the status, so it doesn't rely on colour alone. */
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+  white-space: nowrap;
+  margin-left: auto; /* with the account controls, on the right of the header */
+}
+
+.live + .account {
+  margin-left: 0;
+}
+
+.live__dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--border);
+}
+
+.live--live .live__dot {
+  background: var(--green);
+  box-shadow: 0 0 0 0 var(--green);
+  animation: live-pulse 2.5s ease-out infinite;
+}
+
+.live--reconnecting .live__dot,
+.live--connecting .live__dot {
+  background: var(--warn-text);
+}
+
+.live--offline .live__dot {
+  background: var(--error-text);
+}
+
+@keyframes live-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--green) 60%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 0.45rem transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live--live .live__dot {
+    animation: none;
+  }
+}
+
+/* A list of stages with teams still missing a result. */
+.alert--warn {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+
+.alert--warn a {
+  color: inherit;
+  font-weight: 600;
+}
+
+.alert--warn h3 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+
+.missing-list {
+  margin: 0;
+  padding-left: 1.25rem;
 }

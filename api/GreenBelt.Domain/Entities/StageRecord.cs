@@ -13,4 +13,10 @@ public class StageRecord
     public Category? Category { get; set; }
 
     public TimeSpan Time { get; set; }
+
+    /// <summary>Who set it, as it should appear on the records page. Optional: older records may not say.</summary>
+    public string? Holder { get; set; }
+
+    /// <summary>The year it was set.</summary>
+    public int? Year { get; set; }
 }

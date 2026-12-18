@@ -1,8 +1,18 @@
 import { useState, type ChangeEvent } from 'react'
 import { Link } from 'react-router'
 import type { Schema } from '../../api/client'
-import { useCurrentEvent, usePreviewCsv, usePreviewSheet, useResultsSheet, useSaveResults, useStages } from '../../api/queries'
+import {
+  useAddNoRunner,
+  useCurrentEvent,
+  useMissingResults,
+  usePreviewCsv,
+  usePreviewSheet,
+  useResultsSheet,
+  useSaveResults,
+  useStages,
+} from '../../api/queries'
 import { Checkbox, FormAlert } from '../../components/Fields'
+import { penaltiesOf, plusSeconds } from '../../lib/penalties'
 import { ErrorMessage, Loading } from '../../components/Status'
 import { formError } from '../../lib/forms'
 import { formatDuration } from '../../lib/time'
@@ -28,6 +38,7 @@ export function AdminResultsPage() {
       <p className="lede">{event.data.name}</p>
 
       <Import eventId={event.data.id} />
+      <MissingOverview eventId={event.data.id} />
 
       <h2>Enter or correct results by stage</h2>
       {stages.isPending ? (
@@ -75,7 +86,12 @@ function Import({ eventId }: { eventId: number }) {
   const toSave = preview?.rows.filter((r) => r.status === 'New' || r.status === 'Update') ?? []
   const saveAll = () =>
     save.mutate(
-      toSave.map((r) => ({ stageNumber: r.stageNumber!, bibNumber: r.bibNumber!, time: r.recordedTime! })),
+      toSave.map((r) => ({
+        stageNumber: r.stageNumber!,
+        bibNumber: r.bibNumber!,
+        time: r.didNotFinish ? null : (r.recordedTime ?? null), // null: no time was taken
+        didNotFinish: r.didNotFinish,
+      })),
       {
         onSuccess: (result) => {
           setSaved(result)
@@ -88,7 +104,8 @@ function Import({ eventId }: { eventId: number }) {
     <section className="panel" aria-labelledby="import-heading">
       <h2 id="import-heading">Import results</h2>
       <p className="small muted">
-        Columns: stage, bib, time (h:mm:ss). A header row is optional; with one, the columns can be in any order.
+        Columns: stage, bib, time (h:mm:ss; DNF for a runner who didn't finish; blank if no time was taken). A header row is optional; with one,
+        the columns can be in any order.
       </p>
       <div className="toolbar">
         <label className={`button${busy ? ' button--disabled' : ''}`}>
@@ -116,6 +133,13 @@ function Import({ eventId }: { eventId: number }) {
       )}
 
       {preview && <PreviewTable preview={preview} />}
+      {preview && preview.missing.length > 0 && (
+        <MissingList
+          heading="Still missing after this import"
+          intro="Every team runs every stage. These teams would still have no result on the stages in this file:"
+          missing={preview.missing}
+        />
+      )}
 
       {preview && (
         <div className="form__actions">
@@ -194,10 +218,22 @@ function PreviewTable({ preview }: { preview: Preview }) {
                     {r.runner}
                     {r.team && <span className="muted small"> {r.team}</span>}
                   </td>
-                  <td className="num">{r.recordedTime ? formatDuration(r.recordedTime) : r.time}</td>
+                  <td className="num">
+                    {r.didNotFinish ? (
+                      <abbr title="Did not finish">DNF</abbr>
+                    ) : r.recordedTime ? (
+                      formatDuration(r.recordedTime)
+                    ) : r.status === 'Error' ? (
+                      r.time
+                    ) : (
+                      <span className="muted">No time</span>
+                    )}
+                  </td>
                   <td>
                     <span className={`badge badge--${r.status.toLowerCase()}`}>{statusLabel[r.status]}</span>
-                    {r.status === 'Update' && <span className="muted small"> was {formatDuration(r.currentTime)}</span>}
+                    {r.status === 'Update' && (
+                      <span className="muted small"> was {r.currentDidNotFinish ? 'DNF' : r.currentTime ? formatDuration(r.currentTime) : 'no time'}</span>
+                    )}
                   </td>
                   <td className="small">{[r.error, ...r.notes].filter(Boolean).join(' ')}</td>
                 </tr>
@@ -207,5 +243,76 @@ function PreviewTable({ preview }: { preview: Preview }) {
         </div>
       )}
     </>
+  )
+}
+
+/** Every team should have a result on every stage: which don't, on stages that have results so far. */
+function MissingOverview({ eventId }: { eventId: number }) {
+  const missing = useMissingResults(eventId)
+  const plus = plusSeconds(penaltiesOf(useCurrentEvent().data).noRunnerSeconds)
+  const addNoRunner = useAddNoRunner()
+  if (missing.isPending) return null
+  if (missing.isError) return <ErrorMessage error={missing.error} />
+
+  const giveCutoff = (m: Schema<'MissingResultsDto'>) => {
+    const who = m.teams.length === 1 ? m.teams[0] : `these ${m.teams.length} teams`
+    if (window.confirm(`Stage ${m.stageNumber}: give ${who} a "no runner" entry, counted as the stage cutoff ${plus}?`)) {
+      addNoRunner.mutate({ stageId: m.stageId })
+    }
+  }
+
+  return (
+    <section>
+      <h2>Missing results</h2>
+      {missing.data.length === 0 ? (
+        <p>Every team has a result on every stage with results so far.</p>
+      ) : (
+        <>
+          <FormAlert message={formError(addNoRunner.error)} />
+          <MissingList
+            intro={`Every team runs every stage. These teams have no result yet on a stage that has other results. If a team had no runner, mark it (it counts as the cutoff ${plus}); a real time added later replaces it.`}
+            missing={missing.data}
+            onGiveCutoff={addNoRunner.isPending ? undefined : giveCutoff}
+          />
+        </>
+      )}
+    </section>
+  )
+}
+
+function MissingList({
+  heading,
+  intro,
+  missing,
+  onGiveCutoff,
+}: {
+  heading?: string
+  intro: string
+  missing: Schema<'MissingResultsDto'>[]
+  onGiveCutoff?: (m: Schema<'MissingResultsDto'>) => void
+}) {
+  return (
+    <div className="alert alert--warn">
+      {heading && <h3>{heading}</h3>}
+      <p className="small">{intro}</p>
+      <ul className="missing-list">
+        {missing.map((m) => (
+          <li key={m.stageId}>
+            <Link to={`/admin/results/${m.stageId}`}>
+              Stage {m.stageNumber}, {m.stageName}
+            </Link>
+            : {m.teams.join(', ')}
+            {onGiveCutoff && (
+              <>
+                {' '}
+                <button type="button" className="link-button" onClick={() => onGiveCutoff(m)}>
+                  Mark no runner<span className="visually-hidden"> on stage {m.stageNumber}</span>
+                </button>
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }

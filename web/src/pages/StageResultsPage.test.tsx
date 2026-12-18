@@ -6,12 +6,14 @@ import type { Schema } from '../api/client'
 import { useStageResults } from '../api/queries'
 import { StageResultsPage } from './StageResultsPage'
 
-vi.mock('../api/queries', () => ({ useStageResults: vi.fn() }))
+// No event loaded: the page explains the default penalties (1, 2 and 3 seconds).
+vi.mock('../api/queries', () => ({ useStageResults: vi.fn(), useCurrentEvent: () => ({ data: undefined }) }))
 
 type Row = Schema<'StageResultRowDto'>
 
 const row = (overrides: Partial<Row>): Row => ({
   position: 1,
+  teamId: 1,
   bibNumber: 1,
   runner: 'Runner',
   team: 'Team',
@@ -21,6 +23,8 @@ const row = (overrides: Partial<Row>): Row => ({
   countedTime: '01:00:00',
   cutoffApplied: false,
   earlyStart: false,
+  noRunner: false,
+  didNotFinish: false,
   behindLeader: '00:00:00',
   behindCategoryLeader: '00:00:00',
   ...overrides,
@@ -31,9 +35,10 @@ const results: Schema<'StageResultsDto'> = {
   stageNumber: 2,
   stageName: 'Staines',
   rows: [
-    row({ position: 1, bibNumber: 16, runner: 'Ash Hughes', category: 'V35 Men', categoryPosition: 1 }),
+    row({ position: 1, teamId: 1, bibNumber: 16, runner: 'Ash Hughes', category: 'V35 Men', categoryPosition: 1 }),
     row({
       position: 2,
+      teamId: 2,
       bibNumber: 61,
       runner: 'Morgan Wright',
       category: 'V35 Women',
@@ -43,6 +48,7 @@ const results: Schema<'StageResultsDto'> = {
     }),
     row({
       position: 3,
+      teamId: 3,
       bibNumber: 91,
       runner: 'Jordan Hall',
       category: 'V35 Men',
@@ -50,6 +56,20 @@ const results: Schema<'StageResultsDto'> = {
       countedTime: '01:04:10',
       behindLeader: '00:04:10',
       behindCategoryLeader: '00:04:10',
+    }),
+    row({
+      position: 4,
+      teamId: 4,
+      bibNumber: null,
+      runner: 'No runner',
+      team: 'Canal Path AC',
+      category: null,
+      categoryPosition: null,
+      recordedTime: '01:45:00',
+      countedTime: '01:45:03',
+      noRunner: true,
+      behindLeader: '00:45:03',
+      behindCategoryLeader: null,
     }),
   ],
 }
@@ -86,6 +106,48 @@ describe('StageResultsPage', () => {
     })
     // A category winner placed second overall: no category gap, but an overall one.
     expect(cellsFor('Morgan Wright')).toMatchObject({ 'Pos.': '2', Behind: '+2:37', 'Cat. pos.': '1', 'Cat. behind': '' })
+  })
+
+  it('shows a team with no runner at the cutoff + 3s, without a bib or category', () => {
+    renderPage()
+    const cells = cellsFor('Canal Path AC')
+    expect(cells).toMatchObject({ 'Pos.': '4', Category: '—', 'Cat. pos.': '—', Bib: '—' })
+    expect(cells.Time).toBe('1:45:03No runner')
+  })
+
+  it('marks a runner who didn’t finish, counted at the cutoff + 2s', () => {
+    vi.mocked(useStageResults).mockReturnValue({
+      data: { ...results, rows: [row({ runner: 'Sam Wood', didNotFinish: true, countedTime: '01:45:02' })] },
+      isPending: false,
+      isError: false,
+    } as unknown as ReturnType<typeof useStageResults>)
+    render(
+      <RouterProvider router={createMemoryRouter([{ path: '/stages/:stageId', element: <StageResultsPage /> }], { initialEntries: ['/stages/1'] })} />,
+    )
+    expect(cellsFor('Sam Wood').Time).toBe('1:45:02DNF')
+  })
+
+  it('shows the time a runner ran over the cutoff on hover, or that no time was taken', () => {
+    vi.mocked(useStageResults).mockReturnValue({
+      data: {
+        ...results,
+        rows: [
+          row({ teamId: 1, runner: 'Sam Wood', recordedTime: '01:52:10', countedTime: '01:45:00', cutoffApplied: true }),
+          row({ teamId: 2, runner: 'Ali Brook', recordedTime: null, countedTime: '01:45:00', cutoffApplied: true }),
+          row({ teamId: 3, runner: 'Jo Fell', recordedTime: null, countedTime: '01:45:01', earlyStart: true }),
+        ],
+      },
+      isPending: false,
+      isError: false,
+    } as unknown as ReturnType<typeof useStageResults>)
+    render(
+      <RouterProvider router={createMemoryRouter([{ path: '/stages/:stageId', element: <StageResultsPage /> }], { initialEntries: ['/stages/1'] })} />,
+    )
+    const badge = (runner: string, label: string) =>
+      within(screen.getByRole('row', { name: new RegExp(runner) })).getByText(label)
+    expect(badge('Sam Wood', 'Cutoff')).toHaveAttribute('title', 'Ran 1:52:10: counts as the cutoff')
+    expect(badge('Ali Brook', 'Cutoff')).toHaveAttribute('title', 'No time taken: counts as the cutoff')
+    expect(badge('Jo Fell', 'Early start')).toHaveAttribute('title', 'Started early: counts as the cutoff + 1 second')
   })
 
   it('filtering by category keeps each runner’s overall position', async () => {
