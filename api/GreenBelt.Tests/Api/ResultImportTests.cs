@@ -1,0 +1,197 @@
+using System.Net;
+using System.Net.Http.Json;
+using GreenBelt.Api.Contracts;
+using GreenBelt.Api.Development;
+
+namespace GreenBelt.Tests.Api;
+
+/// <summary>
+/// Results import against the sample data: bibs 1-120 (15 per team, each with a runner) and results on stages 1-3 only,
+/// where bib n of each team ran stage n. These tests write to Sunday stages 20-22 and remove what they add.
+/// </summary>
+[Collection(ApiCollection.Name)]
+public class ResultImportTests(ApiFactory factory)
+{
+    const int EventId = 1;
+
+    async Task<HttpClient> AdminAsync() => await factory.SignedInClientAsync(DevelopmentSeeder.AdminEmail);
+
+    async Task<int> StageIdAsync(int number) =>
+        (await factory.CreateClient().GetFromJsonAsync<List<StageDto>>($"/api/events/{EventId}/stages", ApiFactory.Json))!
+            .Single(s => s.Number == number).Id;
+
+    async Task<IReadOnlyList<StageResultRowDto>> ResultsAsync(int stageNumber) =>
+        (await factory.CreateClient().GetFromJsonAsync<StageResultsDto>($"/api/stages/{await StageIdAsync(stageNumber)}/results"))!.Rows;
+
+    static async Task<ImportPreviewDto> PreviewCsvAsync(HttpClient client, string csv)
+    {
+        var response = await client.PostAsJsonAsync($"/api/events/{EventId}/results/import/csv", new { text = csv });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<ImportPreviewDto>(ApiFactory.Json))!;
+    }
+
+    static Task<HttpResponseMessage> SaveAsync(HttpClient client, params (int Stage, int Bib, string Time)[] results) =>
+        client.PostAsJsonAsync($"/api/events/{EventId}/results", new
+        {
+            results = results.Select(r => new { stageNumber = r.Stage, bibNumber = r.Bib, time = r.Time }),
+        });
+
+    [Fact]
+    public async Task Preview_checks_every_row_against_the_event_and_saves_nothing()
+    {
+        var admin = await AdminAsync();
+        var bib1Stage1 = (await ResultsAsync(1)).Single(r => r.BibNumber == 1);
+
+        var preview = await PreviewCsvAsync(admin, $"""
+            Stage,Bib,Time
+            Stage 1,1,{bib1Stage1.RecordedTime:h\:mm\:ss}
+            2,2,0:30:00
+            21,5,1:00:00
+            21,5,1:01:00
+            21,9999,1:00:00
+            30,6,1:00:00
+            21,6,soon
+            22,7,9:00:00
+            """);
+
+        Assert.Equal(
+            [
+                (2, ImportStatus.Unchanged, null),
+                (3, ImportStatus.Update, null),
+                (4, ImportStatus.New, null),
+                (5, ImportStatus.Error, "Bib 5 on stage 21 is already on line 4."),
+                (6, ImportStatus.Error, "Bib 9999 isn't issued to any team."),
+                (7, ImportStatus.Error, "Stage 30 isn't in this event."),
+                (8, ImportStatus.Error, "\"soon\" isn't a time. Use h:mm:ss, e.g. 1:02:44."),
+                (9, ImportStatus.New, null),
+            ],
+            preview.Rows.Select(r => (r.Line, r.Status, r.Error)));
+        Assert.Equal((2, 1, 1, 4), (preview.New, preview.Updates, preview.Unchanged, preview.Errors));
+
+        var update = preview.Rows.Single(r => r.Line == 3);
+        Assert.NotNull(update.CurrentTime);
+        Assert.NotNull(update.Team);
+        Assert.NotNull(update.Runner);
+        Assert.Contains(preview.Rows.Single(r => r.Line == 9).Notes, n => n.StartsWith("Over the cutoff") || n.StartsWith("Early starter"));
+
+        Assert.DoesNotContain(await ResultsAsync(21), r => r.BibNumber == 5); // preview only
+    }
+
+    [Fact]
+    public async Task Preview_notes_a_bib_with_two_results_on_the_same_day()
+    {
+        var preview = await PreviewCsvAsync(await AdminAsync(), "20,8,1:00:00\n22,8,1:00:00\n");
+        Assert.DoesNotContain(preview.Rows[0].Notes, n => n.Contains("also has"));
+        Assert.Contains("Bib 8 also has a Sunday result on stage 20.", preview.Rows[1].Notes);
+    }
+
+    [Fact]
+    public async Task Saving_twice_updates_the_result_instead_of_adding_another()
+    {
+        var admin = await AdminAsync();
+
+        var first = await SaveAsync(admin, (21, 7, "01:00:00"));
+        Assert.Equal(new SaveResultsDto(1, 0, 0), await first.Content.ReadFromJsonAsync<SaveResultsDto>());
+
+        var corrected = await SaveAsync(admin, (21, 7, "01:05:00"));
+        Assert.Equal(new SaveResultsDto(0, 1, 0), await corrected.Content.ReadFromJsonAsync<SaveResultsDto>());
+
+        var again = await SaveAsync(admin, (21, 7, "01:05:00"));
+        Assert.Equal(new SaveResultsDto(0, 0, 1), await again.Content.ReadFromJsonAsync<SaveResultsDto>());
+
+        var row = Assert.Single(await ResultsAsync(21), r => r.BibNumber == 7);
+        Assert.Equal(TimeSpan.Parse("01:05:00"), row.RecordedTime);
+
+        var stage21 = await StageIdAsync(21);
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/stages/{stage21}/results/7")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.DeleteAsync($"/api/stages/{stage21}/results/7")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Save_rejects_the_whole_request_if_any_row_is_invalid()
+    {
+        var admin = await AdminAsync();
+        var response = await SaveAsync(admin, (21, 10, "01:00:00"), (21, 9999, "01:00:00"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("Results[1]", await response.Content.ReadAsStringAsync());
+        Assert.DoesNotContain(await ResultsAsync(21), r => r.BibNumber == 10);
+    }
+
+    [Fact]
+    public async Task An_admin_can_set_a_single_result_by_hand()
+    {
+        var admin = await AdminAsync();
+        var stage20 = await StageIdAsync(20);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsJsonAsync($"/api/stages/{stage20}/results/11", new { time = "00:48:30" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsJsonAsync($"/api/stages/{stage20}/results/11", new { time = "00:49:30" })).StatusCode);
+        Assert.Equal(TimeSpan.Parse("00:49:30"), Assert.Single(await ResultsAsync(20), r => r.BibNumber == 11).RecordedTime);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync($"/api/stages/{stage20}/results/9999", new { time = "00:48:30" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync($"/api/stages/{stage20}/results/11", new { time = "00:00:00" })).StatusCode);
+
+        await admin.DeleteAsync($"/api/stages/{stage20}/results/11");
+    }
+
+    [Fact]
+    public async Task Sheet_import_reads_the_events_sheet_through_the_same_checks()
+    {
+        var admin = await AdminAsync();
+        const string url = "https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-/edit#gid=0";
+
+        // A link that isn't a Google Sheet is refused.
+        var bad = await admin.PutAsJsonAsync($"/api/events/{EventId}/results-sheet", new { url = "https://example.com/results" });
+        Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsJsonAsync($"/api/events/{EventId}/results-sheet", new { url })).StatusCode);
+        var sheet = await admin.GetFromJsonAsync<ResultsSheetDto>($"/api/events/{EventId}/results-sheet");
+        Assert.Equal(url, sheet!.Url);
+        Assert.Equal(factory.Sheets.ServiceAccountEmail, sheet.ServiceAccountEmail);
+
+        factory.Sheets.Rows = [["Bib", "Runner", "Stage", "Time"], ["12", "Anyone", "Stage 22", "1:10:00"], ["", "", "", ""], ["13", "", "22", "late"]];
+        var response = await admin.PostAsync($"/api/events/{EventId}/results/import/sheet", null);
+        var preview = (await response.Content.ReadFromJsonAsync<ImportPreviewDto>(ApiFactory.Json))!;
+
+        Assert.Equal([(2, ImportStatus.New), (4, ImportStatus.Error)], preview.Rows.Select(r => (r.Line, r.Status)));
+
+        // Clearing the link turns sheet import off for the event.
+        await admin.PutAsJsonAsync($"/api/events/{EventId}/results-sheet", new { url = (string?)null });
+        var off = await admin.PostAsync($"/api/events/{EventId}/results/import/sheet", null);
+        Assert.Equal(HttpStatusCode.BadRequest, off.StatusCode);
+        Assert.Contains("no results sheet", await off.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Captains_cannot_import_or_change_results()
+    {
+        var captain = await factory.SignedInClientAsync(DevelopmentSeeder.CaptainEmail);
+        var stage20 = await StageIdAsync(20);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await captain.PostAsJsonAsync($"/api/events/{EventId}/results/import/csv", new { text = "20,1,1:00:00" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await SaveAsync(captain, (20, 1, "01:00:00"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await captain.PutAsJsonAsync($"/api/stages/{stage20}/results/1", new { time = "01:00:00" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await captain.GetAsync($"/api/events/{EventId}/results-sheet")).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_new_event_can_copy_last_years_stages_once()
+    {
+        var admin = await AdminAsync();
+        var created = await admin.PostAsJsonAsync("/api/events", new { name = "Copy test", year = 2099, startDate = "2099-05-16" });
+        var ev = (await created.Content.ReadFromJsonAsync<EventDto>())!;
+
+        var copy = await admin.PostAsJsonAsync($"/api/events/{ev.Id}/stages/copy", new { sourceEventId = EventId });
+        Assert.Equal(HttpStatusCode.OK, copy.StatusCode);
+        var stages = (await copy.Content.ReadFromJsonAsync<List<StageDto>>(ApiFactory.Json))!;
+        var original = (await admin.GetFromJsonAsync<List<StageDto>>($"/api/events/{EventId}/stages", ApiFactory.Json))!;
+        Assert.Equal(
+            original.Select(s => (s.Number, s.Name, s.Day, s.Cutoff, s.IsMountainStage)),
+            stages.Select(s => (s.Number, s.Name, s.Day, s.Cutoff, s.IsMountainStage)));
+
+        var twice = await admin.PostAsJsonAsync($"/api/events/{ev.Id}/stages/copy", new { sourceEventId = EventId });
+        Assert.Equal(HttpStatusCode.Conflict, twice.StatusCode);
+
+        await admin.DeleteAsync($"/api/events/{ev.Id}");
+    }
+}

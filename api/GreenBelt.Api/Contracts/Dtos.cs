@@ -27,6 +27,9 @@ public record StageRequest(
     TimeSpan Cutoff,
     bool IsMountainStage);
 
+/// <summary>Copies another event's stages (numbers, names, days, cutoffs) into an event that has none yet.</summary>
+public record CopyStagesRequest(int SourceEventId);
+
 // ---- Reference data ----
 public record CategoryDto(int Id, string Name, string Sex);
 public record TeamCategoryDto(int Id, string Name);
@@ -75,6 +78,58 @@ public record StageResultRowDto(
     TimeSpan? BehindCategoryLeader);
 
 public record StageResultsDto(int StageId, int StageNumber, string StageName, IReadOnlyList<StageResultRowDto> Rows);
+
+/// <summary>An administrator entering or correcting one result by hand.</summary>
+public record SetResultRequest(TimeSpan Time);
+
+// ---- Results import ----
+// Importing is two steps. Preview reads the rows (from pasted CSV text or the event's Google Sheet) and checks
+// each one against the database without changing anything. Save then sends back the rows the admin accepted;
+// the API checks them again, because a client can send anything, and adds or updates them.
+
+/// <summary>What saving a row would do.</summary>
+public enum ImportStatus
+{
+    /// <summary>No result yet for this stage and bib: it will be added.</summary>
+    New,
+    /// <summary>A different time is already saved: it will be replaced.</summary>
+    Update,
+    /// <summary>The same time is already saved: nothing to do.</summary>
+    Unchanged,
+    /// <summary>The row can't be saved; see Error.</summary>
+    Error,
+}
+
+public record ImportRowDto(
+    int Line,
+    string Stage,
+    string Bib,
+    string Time,
+    int? StageNumber,
+    int? BibNumber,
+    TimeSpan? RecordedTime,
+    string? Team,
+    string? Runner,
+    ImportStatus Status,
+    TimeSpan? CurrentTime,
+    string? Error,
+    IReadOnlyList<string> Notes);
+
+public record ImportPreviewDto(IReadOnlyList<ImportRowDto> Rows, int New, int Updates, int Unchanged, int Errors);
+
+/// <summary>The contents of a CSV file. The browser reads the file and sends its text, so this is plain JSON.</summary>
+public record CsvImportRequest([property: Required, StringLength(1_000_000)] string Text);
+
+public record ResultEntry([property: Range(1, 50)] int StageNumber, [property: Range(1, 99999)] int BibNumber, TimeSpan Time);
+
+public record SaveResultsRequest([property: Required, Length(1, 5000)] List<ResultEntry> Results);
+
+public record SaveResultsDto(int Added, int Updated, int Unchanged);
+
+/// <summary>An event's results sheet, and the address the sheet must be shared with (null if Google Sheets isn't set up).</summary>
+public record ResultsSheetDto(string? Url, string? ServiceAccountEmail);
+
+public record ResultsSheetRequest([property: StringLength(500)] string? Url);
 
 // ---- Auth and users ----
 public record MyTeamDto(int Id, string Name, int EventId);

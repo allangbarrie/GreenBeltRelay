@@ -18,6 +18,7 @@ public static class StageEndpoints
         var byEvent = app.MapGroup("/api/events/{eventId:int}/stages").WithTags("Stages");
         byEvent.MapGet("/", ListStages).AllowAnonymous();
         byEvent.MapPost("/", CreateStage).RequireAuthorization(Policies.Administrator);
+        byEvent.MapPost("/copy", CopyStages).RequireAuthorization(Policies.Administrator);
 
         var single = app.MapGroup("/api/stages/{stageId:int}").WithTags("Stages");
         single.MapGet("/", GetStage).WithName(nameof(GetStage)).AllowAnonymous();
@@ -76,6 +77,47 @@ public static class StageEndpoints
             new StageDto(entity.Id, entity.Number, entity.Name, entity.Day, entity.Cutoff, entity.IsMountainStage),
             nameof(GetStage),
             new { stageId = entity.Id });
+    }
+
+    /// <summary>
+    /// Sets up a new year's stages from an earlier event: the route rarely changes, so this saves typing 22 stages.
+    /// Only into an event with no stages yet, so it can't overwrite anything; edit any changes afterwards.
+    /// </summary>
+    static async Task<Results<Ok<List<StageDto>>, NotFound, ValidationProblem, ProblemHttpResult>> CopyStages(
+        int eventId, CopyStagesRequest request, GreenBeltDbContext db, CancellationToken ct)
+    {
+        if (!await db.Events.AnyAsync(e => e.Id == eventId, ct))
+        {
+            return TypedResults.NotFound();
+        }
+        if (request.SourceEventId == eventId)
+        {
+            return ApiProblems.Invalid("SourceEventId", "Choose a different event to copy from.");
+        }
+        if (await db.Stages.AnyAsync(s => s.EventId == eventId, ct))
+        {
+            return ApiProblems.Conflict("This event already has stages. Edit them instead.");
+        }
+
+        var source = await db.Stages.AsNoTracking().Where(s => s.EventId == request.SourceEventId).OrderBy(s => s.Number).ToListAsync(ct);
+        if (source.Count == 0)
+        {
+            return ApiProblems.Invalid("SourceEventId", "That event has no stages to copy.");
+        }
+
+        var copies = source.Select(s => new Stage
+        {
+            EventId = eventId,
+            Number = s.Number,
+            Name = s.Name,
+            Day = s.Day,
+            Cutoff = s.Cutoff,
+            IsMountainStage = s.IsMountainStage,
+        }).ToList();
+        db.Stages.AddRange(copies);
+        await db.SaveChangesAsync(ct);
+
+        return TypedResults.Ok(copies.Select(s => new StageDto(s.Id, s.Number, s.Name, s.Day, s.Cutoff, s.IsMountainStage)).ToList());
     }
 
     static async Task<Results<NoContent, NotFound, ProblemHttpResult>> UpdateStage(int stageId, StageRequest request, GreenBeltDbContext db, CancellationToken ct)

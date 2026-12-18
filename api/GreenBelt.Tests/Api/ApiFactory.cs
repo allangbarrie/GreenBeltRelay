@@ -3,10 +3,13 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using GreenBelt.Api.Development;
+using GreenBelt.Api.Import;
 using GreenBelt.Data;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace GreenBelt.Tests.Api;
 
@@ -36,7 +39,13 @@ public class ApiFactory : WebApplicationFactory<Program>
     {
         builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:GreenBelt", ConnectionString);
+
+        // Swap the real Google Sheets reader for one the tests control: no network, no Google account.
+        builder.ConfigureTestServices(services => services.AddSingleton<IResultsSheetReader>(Sheets));
     }
+
+    /// <summary>Stands in for Google Sheets; set Rows to what "the sheet" contains.</summary>
+    public FakeSheetReader Sheets { get; } = new();
 
     /// <summary>A client signed in with a bearer token, as a script or mobile app would be.</summary>
     public async Task<HttpClient> SignedInClientAsync(string email, string password = DevelopmentSeeder.DevPassword)
@@ -57,4 +66,14 @@ public class ApiFactory : WebApplicationFactory<Program>
 public class ApiCollection : ICollectionFixture<ApiFactory>
 {
     public const string Name = "API";
+}
+
+public class FakeSheetReader : IResultsSheetReader
+{
+    public string? ServiceAccountEmail => "results-import@example-project.iam.gserviceaccount.com";
+
+    public List<string[]> Rows { get; set; } = [];
+
+    public Task<IReadOnlyList<IReadOnlyList<string>>> ReadAsync(string sheetUrl, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<IReadOnlyList<string>>>(Rows);
 }

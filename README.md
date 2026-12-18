@@ -77,11 +77,18 @@ React app affected by the change. Commit both generated files with the API chang
 
 The rules live in `api/GreenBelt.Domain/RaceTime.cs` and `Ranking.cs`, with unit tests.
 
+## Results import
+
+Admin → Results previews a CSV file or the event's Google Sheet, checks every row, then saves new and changed
+results. Importing again updates times rather than duplicating them. See [docs/results-import.md](docs/results-import.md)
+for the sheet layout and the one-off Google service account setup.
+
 ## Who can do what
 
 | | Public | Captain | Administrator |
 |---|---|---|---|
 | Events, stages, team list, results | read | read | read and change |
+| Import results (CSV or Google Sheet), correct results | - | - | yes |
 | A team's runners and bibs | - | own teams only | all teams |
 | Add, edit and remove runners; rename the team | - | own teams only | all teams |
 | Create and delete teams, assign captains | - | - | yes |

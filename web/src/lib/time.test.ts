@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDuration, formatGap, parseDuration } from './time'
+import { formatDuration, formatGap, parseDuration, toTimeSpan } from './time'
 
 describe('parseDuration', () => {
   it.each([
@@ -42,5 +42,20 @@ describe('formatGap', () => {
 
   it('shows hours when needed', () => {
     expect(formatGap('01:02:05')).toBe('+1:02:05')
+  })
+})
+
+describe('toTimeSpan', () => {
+  it.each([
+    ['1:02:44', '01:02:44'],
+    ['01:02:44', '01:02:44'],
+    [' 0:45:00 ', '00:45:00'],
+    ['23:59:59', '23:59:59'],
+  ])('%s -> %s', (input, expected) => {
+    expect(toTimeSpan(input)).toBe(expected)
+  })
+
+  it.each(['', '45:00', '1:2:3', '1:60:00', '24:00:00', '0:00:00', 'soon'])('rejects "%s"', (input) => {
+    expect(toTimeSpan(input)).toBeNull()
   })
 })

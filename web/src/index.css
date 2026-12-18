@@ -523,3 +523,80 @@ td.wrap {
   color: var(--text);
   border: 1px solid var(--border);
 }
+
+/* ---- Admin: events, stages and results ---- */
+
+/* The CSV upload is a <label> styled as a button around a hidden file input: show focus on the label. */
+label.button:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.button--disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.button--danger,
+.button--danger:hover:not(:disabled) {
+  background: var(--error-text);
+  border-color: var(--error-text);
+  color: var(--surface);
+}
+
+.danger-zone {
+  margin-top: 3rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.text-danger {
+  color: var(--error-text);
+}
+
+.form__title {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.stage-links {
+  list-style: none;
+  padding: 0;
+  columns: 2 16rem;
+  column-gap: 2rem;
+}
+
+.stage-links li {
+  padding: 0.2rem 0;
+}
+
+.input--time {
+  font: inherit;
+  width: 7rem;
+  padding: 0.2rem 0.4rem;
+  text-align: right;
+}
+
+/* Import preview: a status badge per row, and rows with problems stand out. */
+.badge--new {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--surface);
+}
+
+.badge--update {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  border-color: transparent;
+}
+
+.badge--error {
+  background: var(--error-bg);
+  color: var(--error-text);
+  border-color: transparent;
+}
+
+.row--error td {
+  background: var(--error-bg);
+  color: var(--error-text);
+}

@@ -5,7 +5,12 @@ import { RequireAuth } from './components/RequireAuth'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { AdminAccountsPage } from './pages/admin/AdminAccountsPage'
+import { AdminEventPage } from './pages/admin/AdminEventPage'
+import { AdminEventsPage } from './pages/admin/AdminEventsPage'
+import { AdminResultsPage } from './pages/admin/AdminResultsPage'
+import { AdminStageResultsPage } from './pages/admin/AdminStageResultsPage'
 import { AdminTeamsPage } from './pages/admin/AdminTeamsPage'
+import { StageFormPage } from './pages/admin/StageFormPage'
 import { NotFoundPage, RouteErrorPage } from './pages/NotFoundPage'
 import { RunnerFormPage } from './pages/RunnerFormPage'
 import { StageResultsPage } from './pages/StageResultsPage'
@@ -45,7 +50,13 @@ export const router = createBrowserRouter([
           {
             element: <AdminLayout />,
             children: [
-              { index: true, element: <Navigate to="teams" replace /> },
+              { index: true, element: <Navigate to="results" replace /> },
+              { path: 'results', element: <AdminResultsPage /> },
+              { path: 'results/:stageId', element: <AdminStageResultsPage /> },
+              { path: 'events', element: <AdminEventsPage /> },
+              { path: 'events/:eventId', element: <AdminEventPage /> },
+              { path: 'events/:eventId/stages/new', element: <StageFormPage /> },
+              { path: 'events/:eventId/stages/:stageId', element: <StageFormPage /> },
               { path: 'teams', element: <AdminTeamsPage /> },
               { path: 'accounts', element: <AdminAccountsPage /> },
             ],

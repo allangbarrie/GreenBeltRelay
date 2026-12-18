@@ -35,6 +35,7 @@ public class GreenBeltDbContext(DbContextOptions<GreenBeltDbContext> options)
         builder.Entity<Event>(e =>
         {
             e.Property(x => x.Name).HasMaxLength(100);
+            e.Property(x => x.ResultsSheetUrl).HasMaxLength(500);
             e.HasIndex(x => x.Year).IsUnique();
         });
 
