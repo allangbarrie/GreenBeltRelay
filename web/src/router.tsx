@@ -4,7 +4,6 @@ import { Layout } from './components/Layout'
 import { RequireAuth } from './components/RequireAuth'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
-import { MyTeamsPage } from './pages/MyTeamsPage'
 import { AdminAccountsPage } from './pages/admin/AdminAccountsPage'
 import { AdminTeamsPage } from './pages/admin/AdminTeamsPage'
 import { NotFoundPage, RouteErrorPage } from './pages/NotFoundPage'
@@ -31,7 +30,6 @@ export const router = createBrowserRouter([
       {
         element: <RequireAuth />,
         children: [
-          { path: 'my-teams', element: <MyTeamsPage /> },
           { path: 'teams/:teamId', element: <TeamPage /> },
           { path: 'teams/:teamId/edit', element: <TeamEditPage /> },
           { path: 'teams/:teamId/runners/new', element: <RunnerFormPage /> },

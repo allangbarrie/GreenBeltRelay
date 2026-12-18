@@ -517,3 +517,9 @@ td.wrap {
   color: var(--text);
   border-bottom-color: var(--green);
 }
+
+.alert--info {
+  background: var(--row-alt);
+  color: var(--text);
+  border: 1px solid var(--border);
+}

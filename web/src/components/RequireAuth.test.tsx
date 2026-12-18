@@ -13,14 +13,14 @@ function signedIn(user: object | null) {
   mockUseMe.mockReturnValue({ data: user, isPending: false, isError: false } as unknown as ReturnType<typeof useMe>)
 }
 
-/** Renders /my-teams behind RequireAuth, with a stand-in sign-in page that shows where it was sent. */
+/** Renders /teams/1 behind RequireAuth, with a stand-in sign-in page that shows where it was sent. */
 function renderProtectedPage() {
   const router = createMemoryRouter(
     [
-      { element: <RequireAuth />, children: [{ path: '/my-teams', element: <p>Secret team page</p> }] },
+      { element: <RequireAuth />, children: [{ path: '/teams/:teamId', element: <p>Secret team page</p> }] },
       { path: '/login', element: <LoginLocation /> },
     ],
-    { initialEntries: ['/my-teams'] },
+    { initialEntries: ['/teams/1'] },
   )
   render(<RouterProvider router={router} />)
 }
@@ -36,7 +36,7 @@ describe('RequireAuth', () => {
   it('sends signed-out visitors to the sign-in page', () => {
     signedIn(null)
     renderProtectedPage()
-    expect(screen.getByText('Sign-in page, returnTo=/my-teams')).toBeInTheDocument()
+    expect(screen.getByText('Sign-in page, returnTo=/teams/1')).toBeInTheDocument()
     expect(screen.queryByText('Secret team page')).not.toBeInTheDocument()
   })
 
@@ -56,9 +56,9 @@ describe('RequireAuth', () => {
 describe('safeReturnTo', () => {
   it.each([
     ['/teams/3', '/teams/3'],
-    [null, '/my-teams'],
-    ['https://evil.example', '/my-teams'], // another site: refuse
-    ['//evil.example', '/my-teams'], // protocol-relative URL to another site: refuse
+    [null, '/teams'],
+    ['https://evil.example', '/teams'], // another site: refuse
+    ['//evil.example', '/teams'], // protocol-relative URL to another site: refuse
   ])('%s -> %s', (input, expected) => {
     expect(safeReturnTo(input)).toBe(expected)
   })

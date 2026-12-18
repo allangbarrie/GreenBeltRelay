@@ -25,7 +25,7 @@ export function TeamPage() {
   return (
     <>
       <p className="breadcrumb">
-        <Link to="/my-teams">My teams</Link>
+        <Link to="/teams">Teams</Link>
       </p>
       <div className="page-heading">
         <div>

@@ -3,5 +3,5 @@
  * could send people to another site after they sign in (an "open redirect").
  */
 export function safeReturnTo(value: string | null): string {
-  return value && value.startsWith('/') && !value.startsWith('//') ? value : '/my-teams'
+  return value && value.startsWith('/') && !value.startsWith('//') ? value : '/teams'
 }
