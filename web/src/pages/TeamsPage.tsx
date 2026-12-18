@@ -1,0 +1,57 @@
+import { Link } from 'react-router'
+import { useCurrentEvent, useMe, useTeams } from '../api/queries'
+import { ErrorMessage, Loading } from '../components/Status'
+
+export function TeamsPage() {
+  const event = useCurrentEvent()
+  const teams = useTeams(event.data?.id)
+  const me = useMe()
+
+  if (event.isPending || teams.isPending) return <Loading />
+  if (event.isError) return <ErrorMessage error={event.error} />
+  if (teams.isError) return <ErrorMessage error={teams.error} />
+
+  // Only show "Manage" links the user can actually use. The API enforces this regardless.
+  const isAdmin = me.data?.roles.includes('Administrator') ?? false
+  const myTeamIds = new Set(me.data?.teams.map((t) => t.id))
+  const canOpen = (teamId: number) => isAdmin || myTeamIds.has(teamId)
+
+  return (
+    <>
+      <h1>Teams</h1>
+      <p className="lede">{teams.data.length} teams entered</p>
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Team</th>
+              <th scope="col">Category</th>
+              <th scope="col" className="num">
+                Bibs
+              </th>
+              <th scope="col" className="num">
+                Runners
+              </th>
+              {me.data && (
+                <th scope="col">
+                  <span className="visually-hidden">Manage</span>
+                </th>
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {teams.data.map((team) => (
+              <tr key={team.id}>
+                <td>{team.name}</td>
+                <td>{team.teamCategory}</td>
+                <td className="num">{team.firstBib !== null ? `${team.firstBib}–${team.lastBib}` : '—'}</td>
+                <td className="num">{team.runnerCount}</td>
+                {me.data && <td>{canOpen(team.id) && <Link to={`/teams/${team.id}`}>Manage</Link>}</td>}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  )
+}

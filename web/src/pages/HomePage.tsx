@@ -1,0 +1,75 @@
+import { Link } from 'react-router'
+import { useCurrentEvent, useStages } from '../api/queries'
+import { ErrorMessage, Loading } from '../components/Status'
+import { formatDuration } from '../lib/time'
+
+// The API sends dates as "2027-05-15". JavaScript reads that as midnight UTC, so format it in UTC too;
+// otherwise a visitor in a timezone behind UTC would see the day before.
+const dateFormat = new Intl.DateTimeFormat('en-GB', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
+
+export function HomePage() {
+  const event = useCurrentEvent()
+  const stages = useStages(event.data?.id)
+
+  if (event.isPending) return <Loading />
+  if (event.isError) return <ErrorMessage error={event.error} />
+  if (!event.data) return <p>No event has been set up yet.</p>
+
+  return (
+    <>
+      <h1>{event.data.name}</h1>
+      <p className="lede">Starts {dateFormat.format(new Date(event.data.startDate))}</p>
+
+      <h2>Stages</h2>
+      {stages.isPending ? (
+        <Loading />
+      ) : stages.isError ? (
+        <ErrorMessage error={stages.error} />
+      ) : (
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col" className="num">
+                  Stage
+                </th>
+                <th scope="col">Finish</th>
+                <th scope="col" className="num">
+                  Cutoff
+                </th>
+                <th scope="col">
+                  <span className="visually-hidden">Results</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {stages.data.map((stage) => (
+                <tr key={stage.id}>
+                  <td className="num">{stage.number}</td>
+                  <td>
+                    {stage.name}
+                    {stage.isMountainStage && (
+                      <span className="badge" title="Counts towards the mountain competition">
+                        Mountain
+                      </span>
+                    )}
+                  </td>
+                  <td className="num">{formatDuration(stage.cutoff)}</td>
+                  <td>
+                    <Link to={`/stages/${stage.id}`}>Results</Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </>
+  )
+}

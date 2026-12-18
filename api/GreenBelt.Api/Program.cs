@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using GreenBelt.Api.Auth;
 using GreenBelt.Api.Development;
 using GreenBelt.Api.Endpoints;
@@ -17,6 +18,11 @@ builder.Services.AddGreenBeltAuth(builder.Environment);
 
 // Validates [Required], [Range] etc. on request DTOs before the endpoint runs; failures become a 400 ValidationProblem.
 builder.Services.AddValidation();
+
+// Numbers must be sent as JSON numbers ("id": 5, not "id": "5"). Besides being stricter, this makes the OpenAPI
+// document describe ids as plain integers, so the generated TypeScript types say number rather than number | string.
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict);
 
 // Errors are returned as RFC 9457 "problem details" JSON rather than HTML error pages, which suits an API.
 builder.Services.AddProblemDetails();

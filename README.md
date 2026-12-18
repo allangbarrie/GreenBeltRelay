@@ -3,7 +3,7 @@
 Results and team management for the Green Belt Relay.
 
 - `api/` - ASP.NET Core Web API (.NET 10, EF Core, SQL Server / Azure SQL, ASP.NET Identity)
-- `web/` - React + TypeScript single-page app (Vite) - *coming in phase 3*
+- `web/` - React + TypeScript single-page app (Vite, React Router, TanStack Query)
 
 Replaces the earlier `WebAdminConsole` and `WebResultsConsole` MVC apps. One database now holds every year's event.
 
@@ -37,6 +37,34 @@ In development, password-reset codes are written to the console instead of being
 
 Run the tests with `dotnet test` from `api/`. The API tests create and drop a `GreenBeltRelay_Test` database on the
 local SQL Server (override with the `GREENBELT_TEST_DB` environment variable).
+
+## Running the web app locally
+
+Prerequisites: Node.js 24 or newer. Start the API first (above), then in a second terminal:
+
+```bash
+cd web
+npm install
+npm run dev            # http://localhost:5173
+```
+
+Vite forwards every `/api/...` request to the API on port 5190, so the browser sees one site: the sign-in cookie
+works without any CORS setup.
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Development server with instant reload |
+| `npm test` | Unit and component tests (Vitest + Testing Library) |
+| `npm run typecheck` | TypeScript check of the whole app |
+| `npm run lint` | Lint with oxlint |
+| `npm run build` | Production build into `web/dist` |
+| `npm run gen:api` | Regenerate `src/api/schema.d.ts` from the API's OpenAPI document |
+
+### Keeping the front end in step with the API
+
+Building the API writes its OpenAPI document to `web/openapi/GreenBelt.Api.json`. After changing an endpoint or
+DTO: build the API, run `npm run gen:api`, then `npm run typecheck`. TypeScript then points at every place in the
+React app affected by the change. Commit both generated files with the API change.
 
 ## Who can do what
 
