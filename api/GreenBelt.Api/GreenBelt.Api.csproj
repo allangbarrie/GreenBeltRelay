@@ -9,6 +9,9 @@
          TypeScript types from it without the API running. -->
     <OpenApiGenerateDocuments>true</OpenApiGenerateDocuments>
     <OpenApiDocumentsDirectory>$(MSBuildProjectDirectory)/../../web/openapi</OpenApiDocumentsDirectory>
+    <!-- Names the folder in your Windows profile that holds local secrets (`dotnet user-secrets`), outside the
+         repository. Not a secret itself; used only in Development. -->
+    <UserSecretsId>fb815585-12cf-419a-b53b-88b593df7997</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

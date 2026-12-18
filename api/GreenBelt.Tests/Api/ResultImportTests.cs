@@ -398,6 +398,46 @@ public class ResultImportTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task The_timekeepers_sheet_imports_and_a_typed_cutoff_means_no_time()
+    {
+        var admin = await AdminAsync();
+        var stages = (await factory.CreateClient().GetFromJsonAsync<List<StageDto>>($"/api/events/{EventId}/stages", ApiFactory.Json))!;
+        var stage20 = stages.Single(s => s.Number == 20);
+        var cutoff = $"{(int)stage20.Cutoff.TotalHours}:{stage20.Cutoff:mm\\:ss}";
+        await admin.PutAsJsonAsync($"/api/events/{EventId}/results-sheet",
+            new { url = "https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-/edit#gid=0" });
+
+        // One block per stage, as the timekeepers lay it out. Bib 8 has the cutoff typed in: no time was taken.
+        factory.Sheets.Rows =
+        [
+            ["", "Green Belt Relay - Stage 20 Results"],
+            ["20", "Cutoff (clock)", "", "14:05"],
+            ["Column 24", "Pos", "Bib ", "Time", "Team", "Adjusted Time"],
+            ["20", "1", "8", cutoff, "Team", cutoff],
+        ];
+        async Task<ImportRowDto> PreviewSheetAsync() =>
+            Assert.Single((await (await admin.PostAsync($"/api/events/{EventId}/results/import/sheet", null))
+                .Content.ReadFromJsonAsync<ImportPreviewDto>(ApiFactory.Json))!.Rows);
+
+        var row = await PreviewSheetAsync();
+        Assert.Equal((4, 20, 8, ImportStatus.New, (TimeSpan?)null), (row.Line, row.StageNumber, row.BibNumber, row.Status, row.RecordedTime));
+        Assert.Contains(row.Notes, n => n.StartsWith("The cutoff, so taken as no time") || n.StartsWith("Early starter"));
+
+        await SaveAsync(admin, (20, 8, cutoff));
+        Assert.Null(Assert.Single(await ResultsAsync(20)).RecordedTime);
+
+        // A captain texts the real time in; importing the sheet again (still showing the cutoff) keeps it.
+        var real = stage20.Cutoff + TimeSpan.FromMinutes(4);
+        await admin.PutAsJsonAsync($"/api/stages/{stage20.Id}/results/8", new { time = real });
+        var again = await PreviewSheetAsync();
+        Assert.Equal(ImportStatus.Unchanged, again.Status);
+        Assert.Equal(real, Assert.Single(await ResultsAsync(20)).RecordedTime);
+
+        await admin.DeleteAsync($"/api/stages/{stage20.Id}/results/8");
+        await admin.PutAsJsonAsync($"/api/events/{EventId}/results-sheet", new { url = (string?)null });
+    }
+
+    [Fact]
     public async Task Captains_cannot_import_or_change_results()
     {
         var captain = await factory.SignedInClientAsync(DevelopmentSeeder.CaptainEmail);

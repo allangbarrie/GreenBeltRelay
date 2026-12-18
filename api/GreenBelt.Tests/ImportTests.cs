@@ -77,6 +77,41 @@ public class ResultSheetTests
         Assert.Equal(((TimeSpan?)null, false, (string?)null), (line.Time, line.DidNotFinish, line.Error));
     }
 
+    /// <summary>The layout of the timekeepers' Google Sheet, with invented teams and times.</summary>
+    [Fact]
+    public void Reads_the_timekeepers_sheet_with_a_block_per_stage()
+    {
+        var lines = Read(
+            ["", "Enter bib numbers in column C.\nCopy/enter times into column D."],
+            [],
+            ["", "Green Belt Relay - Stage 1 Results"],
+            ["1", "Start time", "", "8:30"],
+            ["1", "Cutoff (clock)", "", "10:48"],
+            [],
+            ["Column 24", "Pos", "Bib ", "Recorded Time", "Team", "Adjusted Time"],
+            ["1", "1", "816", "1:11:45", "Team A", "1:11:45"],
+            ["1", "2", "195", "2:30:00", "Team B", "2:18:00"], // over the cutoff: the recorded time is what's read
+            ["1", "3", "", "", "", ""],                        // a spare row: only the position formula
+            [],
+            ["", "Green Belt Relay - Stage 2 Results"],
+            ["2", "Stage record", "", "0:54:16"],
+            ["Column 24", "Pos", "Bib ", "Time", "Team", "Adjusted Time"],
+            ["2", "1", "17", "dnf", "Team C", ""],
+            ["2", "2", "18", "", "Team D", ""]);
+
+        Assert.Equal(
+            [(8, 1, 816, "01:11:45", false), (9, 1, 195, "02:30:00", false), (15, 2, 17, "", true), (16, 2, 18, "", false)],
+            lines.Select(l => (l.Line, l.StageNumber!.Value, l.BibNumber!.Value, l.Time?.ToString() ?? "", l.DidNotFinish)));
+        Assert.All(lines, l => Assert.Null(l.Error));
+    }
+
+    [Fact]
+    public void An_adjusted_time_column_is_never_read_as_the_time()
+    {
+        var line = Assert.Single(Read(["Stage", "Bib", "Adjusted time", "Time"], ["4", "17", "1:20:00", "1:25:00"]));
+        Assert.Equal(TimeSpan.Parse("01:25:00"), line.Time);
+    }
+
     [Theory]
     [InlineData("", "5", "1:00:00", "No stage.")]
     [InlineData("Start", "5", "1:00:00", "\"Start\" isn't a stage number.")]

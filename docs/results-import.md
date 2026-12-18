@@ -34,21 +34,72 @@ If the runner's time turns up after all, import or enter it: it replaces the ent
 
 To add a missing time or correct one by hand, choose the stage under **Enter or correct results by stage**.
 
+## Importing during the race
+
+Import the whole sheet again after each stage. Results already saved show as **Unchanged**, the new stage's results
+are **New**, and any time corrected in the sheet since the last import is an **Update**. Stages that haven't been run
+yet (no bibs typed) are skipped, and *Still missing after this import* shows who is still out on the course.
+
+The sheet is the master copy. Worth knowing:
+
+- **A bib with no time yet counts as the cutoff.** A blank time means "finished, but no time was taken", so a runner
+  whose bib is typed before their time is saved at the cutoff. The next import, with the time typed, replaces it.
+  To keep the leaderboard right throughout, import once a stage's times are complete.
+- **Importing never deletes a result.** If a mistyped bib is corrected in the sheet, the result saved for the wrong
+  bib stays: delete it on the stage page. (If that team's real runner on the stage turns up, the preview flags it,
+  so it doesn't go unnoticed.)
+- **A real time in the sheet replaces one entered by hand.** If the sheet shows a different time for the runner,
+  importing again replaces the hand-entered one. A blank, or the cutoff, in the sheet keeps it. So make corrections
+  in the sheet where you can.
+
 ## Sheet layout
 
-Three columns: stage, bib and time (`h:mm:ss`, e.g. `1:02:44`). The stage can be `4` or `Stage 4`. For a runner who
-started but didn't finish, put `DNF` in the time column: they count as the stage cutoff + 2 seconds (the event's DNF penalty).
+Two layouts are read. Either way only the **bib** and **time** a timekeeper typed matter; other columns (team names,
+positions, adjusted times) are ignored.
 
-**Leave the time blank** when a runner finished but no time was taken: timekeepers can't wait at the finish for the
-slowest runners and early starters. The runner counts as the cutoff (or the cutoff + 1 second for an early starter),
-which is what they'd count as anyway. If the time turns up later, for example when a captain texts it in, enter it on
-the stage's page: it's shown on hover but doesn't change what counts. Importing the sheet again with the time still
-blank keeps a time entered this way.
+### The timekeepers' sheet: one block per stage
 
-- **Without a header row**, the columns must be in the order stage, bib, time. This is the old app's CSV format.
+This is the layout of the Google Sheet the timekeepers use, with every stage one below the other on one tab:
+
+```
+Green Belt Relay - Stage 4 Results          ← title: the stage number is read from here
+Start time       8:30                       ← rows about the stage: ignored
+Cutoff (clock)   10:48
+     Pos  Bib   Time      Team     Adjusted Time   ← header: finds the Bib and Time columns
+4    1    816   1:11:45   ...      1:11:45
+4    2    195   DNF       ...
+```
+
+- A **title** is a row whose only filled cell names the stage, such as "Green Belt Relay - Stage 4 Results".
+- The **header** after it must have a column whose name contains "Bib" and one whose name contains "Time" ("Time" or
+  "Recorded Time"). A column called "Adjusted Time" is never read: it's a formula that caps the time at the cutoff,
+  and the app applies the cutoff itself.
+- Rows with neither a bib nor a time (spare rows the formulas fill in) are skipped. So is everything above the first
+  title, such as the instructions.
+
+### A flat table
+
+One row per result, with the stage in a column of its own: the old app's CSV format, and handy for a few corrections.
+
+- **Without a header row**, the columns must be in the order stage, bib, time.
 - **With a header row** (for example `Stage, Bib, Time`), the columns are found by name. They can be in any order,
   and other columns, such as runner names, are ignored.
-- Blank rows are skipped. Row numbers in the preview match the sheet's own row numbers.
+- The stage can be `4` or `Stage 4`.
+
+### Times
+
+- Times are `h:mm:ss`, for example `1:02:44`.
+- **`DNF`** (any case) is a runner who started but didn't finish. They count as the stage cutoff + 2 seconds (the
+  event's DNF penalty).
+- **A blank time, or the cutoff itself**, means the runner finished but no time was taken. Timekeepers can't wait at
+  the finish for the slowest runners and early starters, and often type the cutoff for them (for example `2:01:00`
+  on a stage whose cutoff is 2:01:00). The runner counts as the cutoff, or the cutoff + 1 second for an early starter,
+  which is what they'd count as anyway.
+- If the real time turns up later, for example when a captain texts it in, enter it on the stage's page. It's shown
+  on hover but doesn't change what counts. Importing the sheet again, still blank or showing the cutoff, keeps a time
+  entered this way.
+- Early starters and teams with no runner aren't marked in the sheet. Set them on the stage's page.
+- Row numbers in the preview match the sheet's own row numbers.
 
 [sample-results.csv](sample-results.csv) is an example that fits the development sample data. It includes two rows
 with problems, so you can see how they're reported.
