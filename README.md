@@ -164,7 +164,9 @@ GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) builds and
 ## Production
 
 See [docs/production.md](docs/production.md): one App Service serves the API and the React app, the settings it
-needs, migrations on startup, creating the first administrator, and email.
+needs, migrations on startup, creating the first administrator, and email. The Azure resources are described in
+[`infra/main.bicep`](infra/main.bicep) and created by [`infra/deploy.ps1`](infra/deploy.ps1); every merge to `main`
+that passes CI is deployed by the Deploy workflow.
 
 ## Data rules
 

@@ -79,8 +79,18 @@ cd api/GreenBelt.Api
 dotnet user-secrets set "GoogleSheets:ServiceAccountKeyFile" "C:/path/to/results-import-service-account.json"
 ```
 
-In Azure, add an app setting named `GoogleSheets__ServiceAccountKey` whose value is the JSON file's whole contents.
-For extra safety, use a Key Vault reference instead.
+In Azure, the key goes in Key Vault and the app setting refers to it, so the key itself never appears in the app's
+settings. Once (the vault's name is `<name>-kv`, normally `greenbeltrelay-kv`):
+
+```powershell
+az keyvault secret set --vault-name greenbeltrelay-kv --name google-sheets-service-account-key `
+    --file C:/path/to/results-import-service-account.json
+./infra/deploy.ps1 -AdminEmail <organiser's address> -GoogleSheetsKeyInVault
+```
+
+Running the deploy script with `-GoogleSheetsKeyInVault` adds the app setting that refers to the secret, and
+restarts the app. After that, delete the downloaded file. To replace the key later, run `az keyvault secret set`
+again and restart the web app.
 
 The API logs nothing about the key. Admin → Events → (event) → **Results sheet** shows the service account's email
 address once the key is in place.

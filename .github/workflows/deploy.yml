@@ -1,0 +1,94 @@
+# Publishes the site to Azure App Service. It runs when CI has passed on main, so only tested commits go out,
+# and can also be started by hand (Actions → Deploy → Run workflow). The Azure resources themselves are created
+# by infra/deploy.ps1; this workflow only ships the code.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+# Two deploys never overlap; a newer one waits for the one in progress rather than cancelling it halfway.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write # lets the job ask GitHub for a signed token that Azure trusts (OpenID Connect): no stored password
+
+jobs:
+  deploy:
+    name: Build and publish
+    # Skip when CI failed, and when Azure hasn't been set up yet (infra/deploy.ps1 sets these variables).
+    if: >-
+      vars.AZURE_CLIENT_ID != '' &&
+      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    # Azure only trusts tokens for this environment (see the federated credential in infra/main.bicep). In the
+    # repository's Settings → Environments you can also make it wait for your approval before each deploy.
+    environment:
+      name: production
+      url: ${{ steps.publish.outputs.webapp-url }}
+
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The commit CI tested, not whatever main is by now.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: api/global.json
+
+      - name: Build the React app
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+
+      # The same three steps as "Building a release by hand" in docs/production.md.
+      - name: Publish the API with the React app in wwwroot
+        run: |
+          dotnet publish api/GreenBelt.Api --configuration Release --output out
+          cp -r web/dist/. out/wwwroot/
+
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy to App Service
+        id: publish
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ vars.AZURE_WEBAPP_NAME }}
+          package: out
+
+      # The app migrates the database as it starts, so a healthy /healthz means the release is really up.
+      - name: Check the site answers
+        run: |
+          url="${{ steps.publish.outputs.webapp-url }}"
+          for attempt in $(seq 1 20); do
+            if curl --silent --fail --max-time 30 "$url/healthz" > /dev/null; then
+              echo "Healthy: $url"
+              exit 0
+            fi
+            echo "Not answering yet (attempt $attempt); waiting 15 seconds..."
+            sleep 15
+          done
+          echo "::error::$url/healthz did not answer after 5 minutes. See Log stream in the Azure portal."
+          exit 1
