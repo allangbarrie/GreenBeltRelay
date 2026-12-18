@@ -41,6 +41,7 @@ public class GreenBeltDbContext(DbContextOptions<GreenBeltDbContext> options)
         builder.Entity<Stage>(e =>
         {
             e.Property(x => x.Name).HasMaxLength(100);
+            e.Property(x => x.Day).HasConversion<string>().HasMaxLength(10); // stored as "Saturday"/"Sunday", readable in SQL
             e.HasIndex(x => new { x.EventId, x.Number }).IsUnique();
             e.HasOne(x => x.Event).WithMany(x => x.Stages).OnDelete(DeleteBehavior.Cascade);
         });

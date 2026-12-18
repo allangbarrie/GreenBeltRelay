@@ -66,13 +66,24 @@ Building the API writes its OpenAPI document to `web/openapi/GreenBelt.Api.json`
 DTO: build the API, run `npm run gen:api`, then `npm run typecheck`. TypeScript then points at every place in the
 React app affected by the change. Commit both generated files with the API change.
 
+## Race rules the app applies
+
+- 22 stages over a weekend: stages 1-11 on Saturday, 12-22 on Sunday. Each team has 11 runners, and each runner
+  runs one stage per day.
+- **Cutoff:** a time slower than the stage cutoff counts as the cutoff.
+- **Early start:** slower runners may start their stage early and time themselves. They are flagged per day, and
+  their time counts as the stage cutoff plus one second, so they place behind everyone who made the cutoff.
+- **Ties:** equal times share a position (1, 2, 2, 4).
+
+The rules live in `api/GreenBelt.Domain/RaceTime.cs` and `Ranking.cs`, with unit tests.
+
 ## Who can do what
 
 | | Public | Captain | Administrator |
 |---|---|---|---|
 | Events, stages, team list, results | read | read | read and change |
 | A team's runners and bibs | - | own teams only | all teams |
-| Add, edit and remove runners | - | own teams only | all teams |
+| Add, edit and remove runners; rename the team | - | own teams only | all teams |
 | Create and delete teams, assign captains | - | - | yes |
 | Manage accounts and roles | - | - | yes |
 

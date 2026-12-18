@@ -10,6 +10,21 @@ public static partial class RaceTime
     public static TimeSpan ApplyCutoff(TimeSpan recorded, TimeSpan cutoff) =>
         recorded > cutoff ? cutoff : recorded;
 
+    /// <summary>How long an early starter's time counts as beyond the cutoff.</summary>
+    public static readonly TimeSpan EarlyStartPenalty = TimeSpan.FromSeconds(1);
+
+    /// <summary>
+    /// The time that counts for positions and team totals:
+    /// an early starter gets the cutoff + 1 second, whatever they recorded, so they always place behind
+    /// everyone who finished within the cutoff; anyone else gets their recorded time, capped at the cutoff.
+    /// </summary>
+    public static TimeSpan CountedTime(TimeSpan recorded, TimeSpan cutoff, bool startedEarly) =>
+        startedEarly ? cutoff + EarlyStartPenalty : ApplyCutoff(recorded, cutoff);
+
+    /// <summary>Stages 1-11 are run on Saturday and 12-22 on Sunday.</summary>
+    public static Entities.RaceDay DayForStage(int stageNumber, int lastSaturdayStage = 11) =>
+        stageNumber <= lastSaturdayStage ? Entities.RaceDay.Saturday : Entities.RaceDay.Sunday;
+
     /// <summary>
     /// Formats a duration as h:mm:ss, keeping hours above 24 (e.g. "27:41:05").
     /// The old app converted totals via DateTime.TimeOfDay, which wrapped back to 0 after 24 hours.

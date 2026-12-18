@@ -77,7 +77,7 @@ public static class TeamEndpoints
                 Bibs = t.Bibs.OrderBy(b => b.Number).Select(b => new { b.Id, b.Number }).ToList(),
                 Runners = t.Runners
                     .OrderBy(r => r.LastName).ThenBy(r => r.FirstName)
-                    .Select(r => new RunnerDto(r.Id, r.FirstName, r.LastName, r.CategoryId, r.Category!.Name, r.BibId, r.Bib != null ? r.Bib.Number : null, r.Saturday, r.Sunday))
+                    .Select(r => new RunnerDto(r.Id, r.FirstName, r.LastName, r.CategoryId, r.Category!.Name, r.BibId, r.Bib != null ? r.Bib.Number : null, r.EarlyStartSaturday, r.EarlyStartSunday))
                     .ToList(),
             })
             .AsSplitQuery()
@@ -217,15 +217,15 @@ public static class TeamEndpoints
             LastName = request.LastName,
             CategoryId = request.CategoryId,
             BibId = request.BibId,
-            Saturday = request.Saturday,
-            Sunday = request.Sunday,
+            EarlyStartSaturday = request.EarlyStartSaturday,
+            EarlyStartSunday = request.EarlyStartSunday,
         };
         db.Runners.Add(runner);
         await db.SaveChangesAsync(ct);
 
         var dto = await db.Runners
             .Where(r => r.Id == runner.Id)
-            .Select(r => new RunnerDto(r.Id, r.FirstName, r.LastName, r.CategoryId, r.Category!.Name, r.BibId, r.Bib != null ? r.Bib.Number : null, r.Saturday, r.Sunday))
+            .Select(r => new RunnerDto(r.Id, r.FirstName, r.LastName, r.CategoryId, r.Category!.Name, r.BibId, r.Bib != null ? r.Bib.Number : null, r.EarlyStartSaturday, r.EarlyStartSunday))
             .FirstAsync(ct);
         return TypedResults.Created($"/api/teams/{teamId}", dto);
     }
@@ -255,8 +255,8 @@ public static class TeamEndpoints
         runner.LastName = request.LastName;
         runner.CategoryId = request.CategoryId;
         runner.BibId = request.BibId;
-        runner.Saturday = request.Saturday;
-        runner.Sunday = request.Sunday;
+        runner.EarlyStartSaturday = request.EarlyStartSaturday;
+        runner.EarlyStartSunday = request.EarlyStartSunday;
         await db.SaveChangesAsync(ct);
         return TypedResults.NoContent();
     }

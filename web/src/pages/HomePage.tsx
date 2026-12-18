@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import type { Schema } from '../api/client'
 import { useCurrentEvent, useStages } from '../api/queries'
 import { ErrorMessage, Loading } from '../components/Status'
 import { formatDuration } from '../lib/time'
@@ -26,50 +27,67 @@ export function HomePage() {
       <h1>{event.data.name}</h1>
       <p className="lede">Starts {dateFormat.format(new Date(event.data.startDate))}</p>
 
-      <h2>Stages</h2>
       {stages.isPending ? (
         <Loading />
       ) : stages.isError ? (
         <ErrorMessage error={stages.error} />
       ) : (
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col" className="num">
-                  Stage
-                </th>
-                <th scope="col">Finish</th>
-                <th scope="col" className="num">
-                  Cutoff
-                </th>
-                <th scope="col">
-                  <span className="visually-hidden">Results</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {stages.data.map((stage) => (
-                <tr key={stage.id}>
-                  <td className="num">{stage.number}</td>
-                  <td>
-                    {stage.name}
-                    {stage.isMountainStage && (
-                      <span className="badge" title="Counts towards the mountain competition">
-                        Mountain
-                      </span>
-                    )}
-                  </td>
-                  <td className="num">{formatDuration(stage.cutoff)}</td>
-                  <td>
-                    <Link to={`/stages/${stage.id}`}>Results</Link>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        (['Saturday', 'Sunday'] as const).map((day) => {
+          const dayStages = stages.data.filter((s) => s.day === day)
+          return (
+            dayStages.length > 0 && (
+              <section key={day} aria-labelledby={`${day}-heading`}>
+                <h2 id={`${day}-heading`}>
+                  {day} <span className="muted">· stages {dayStages[0].number}–{dayStages[dayStages.length - 1].number}</span>
+                </h2>
+                <StageTable stages={dayStages} />
+              </section>
+            )
+          )
+        })
       )}
     </>
+  )
+}
+
+function StageTable({ stages }: { stages: Schema<'StageDto'>[] }) {
+  return (
+    <div className="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col" className="num">
+              Stage
+            </th>
+            <th scope="col">Finish</th>
+            <th scope="col" className="num">
+              Cutoff
+            </th>
+            <th scope="col">
+              <span className="visually-hidden">Results</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {stages.map((stage) => (
+            <tr key={stage.id}>
+              <td className="num">{stage.number}</td>
+              <td>
+                {stage.name}
+                {stage.isMountainStage && (
+                  <span className="badge" title="Counts towards the mountain competition">
+                    Mountain
+                  </span>
+                )}
+              </td>
+              <td className="num">{formatDuration(stage.cutoff)}</td>
+              <td>
+                <Link to={`/stages/${stage.id}`}>Results</Link>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }

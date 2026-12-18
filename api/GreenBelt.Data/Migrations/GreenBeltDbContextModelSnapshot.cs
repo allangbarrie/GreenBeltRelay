@@ -270,6 +270,12 @@ namespace GreenBelt.Data.Migrations
                     b.Property<int>("CategoryId")
                         .HasColumnType("int");
 
+                    b.Property<bool>("EarlyStartSaturday")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("EarlyStartSunday")
+                        .HasColumnType("bit");
+
                     b.Property<string>("FirstName")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -279,12 +285,6 @@ namespace GreenBelt.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
-
-                    b.Property<int?>("Saturday")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("Sunday")
-                        .HasColumnType("int");
 
                     b.Property<int>("TeamId")
                         .HasColumnType("int");
@@ -312,6 +312,11 @@ namespace GreenBelt.Data.Migrations
 
                     b.Property<TimeSpan>("Cutoff")
                         .HasColumnType("time");
+
+                    b.Property<string>("Day")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
 
                     b.Property<int>("EventId")
                         .HasColumnType("int");

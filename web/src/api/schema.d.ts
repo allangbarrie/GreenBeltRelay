@@ -1522,6 +1522,8 @@ export interface components {
             /** Format: int32 */
             eventId: number;
         };
+        /** @enum {unknown} */
+        RaceDay: "Saturday" | "Sunday";
         RefreshRequest: {
             refreshToken: string;
         };
@@ -1545,10 +1547,8 @@ export interface components {
             bibId: null | number;
             /** Format: int32 */
             bibNumber: null | number;
-            /** Format: int32 */
-            saturday: null | number;
-            /** Format: int32 */
-            sunday: null | number;
+            earlyStartSaturday: boolean;
+            earlyStartSunday: boolean;
         };
         RunnerRequest: {
             firstName: string;
@@ -1557,10 +1557,8 @@ export interface components {
             categoryId: number;
             /** Format: int32 */
             bibId: null | number;
-            /** Format: int32 */
-            saturday: null | number;
-            /** Format: int32 */
-            sunday: null | number;
+            earlyStartSaturday: boolean;
+            earlyStartSunday: boolean;
         };
         SetCaptainRequest: {
             userId: null | string;
@@ -1577,6 +1575,7 @@ export interface components {
             /** Format: int32 */
             number: number;
             name: string;
+            day: components["schemas"]["RaceDay"];
             cutoff: string;
             isMountainStage: boolean;
         };
@@ -1584,6 +1583,7 @@ export interface components {
             /** Format: int32 */
             number: number;
             name: string;
+            day: components["schemas"]["RaceDay"];
             cutoff: string;
             isMountainStage: boolean;
         };
@@ -1600,6 +1600,7 @@ export interface components {
             recordedTime: string;
             countedTime: string;
             cutoffApplied: boolean;
+            earlyStart: boolean;
             behindLeader: string;
             behindCategoryLeader: null | string;
         };

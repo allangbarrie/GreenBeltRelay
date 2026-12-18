@@ -1,4 +1,5 @@
 using GreenBelt.Data;
+using GreenBelt.Domain;
 using GreenBelt.Domain.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -92,6 +93,7 @@ public static class DevelopmentSeeder
             {
                 Number = i + 1,
                 Name = s.Name,
+                Day = RaceTime.DayForStage(i + 1),
                 Cutoff = TimeSpan.Parse(s.Cutoff),
                 IsMountainStage = MountainStages.Contains(i + 1),
             })
@@ -113,6 +115,9 @@ public static class DevelopmentSeeder
                     LastName = LastNames[random.Next(LastNames.Length)],
                     CategoryId = random.Next(1, 11),
                     Bib = bib,
+                    // A few runners start early, as slower runners may do.
+                    EarlyStartSaturday = random.Next(12) == 0,
+                    EarlyStartSunday = random.Next(12) == 0,
                 });
             }
 

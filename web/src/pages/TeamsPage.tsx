@@ -20,6 +20,9 @@ export function TeamsPage() {
     <>
       <h1>Teams</h1>
       <p className="lede">{teams.data.length} teams entered</p>
+      {me.data && !isAdmin && myTeamIds.size === 0 && (
+        <p className="alert alert--info">You aren't captain of any teams yet. Ask a race organiser to add you.</p>
+      )}
       <div className="table-wrap">
         <table>
           <thead>
@@ -42,7 +45,10 @@ export function TeamsPage() {
           <tbody>
             {teams.data.map((team) => (
               <tr key={team.id}>
-                <td>{team.name}</td>
+                <td>
+                  {team.name}
+                  {myTeamIds.has(team.id) && <span className="badge">Your team</span>}
+                </td>
                 <td>{team.teamCategory}</td>
                 <td className="num">{team.firstBib !== null ? `${team.firstBib}–${team.lastBib}` : '—'}</td>
                 <td className="num">{team.runnerCount}</td>
