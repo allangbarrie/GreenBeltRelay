@@ -1,3 +1,4 @@
+using GreenBelt.Api.Auth;
 using GreenBelt.Api.Development;
 using GreenBelt.Api.Endpoints;
 using GreenBelt.Data;
@@ -10,6 +11,9 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddDbContext<GreenBeltDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("GreenBelt")));
+
+// Sign-in (cookies and bearer tokens), roles, password rules and authorization policies. See Auth/AuthSetup.cs.
+builder.Services.AddGreenBeltAuth(builder.Environment);
 
 // Validates [Required], [Range] etc. on request DTOs before the endpoint runs; failures become a 400 ValidationProblem.
 builder.Services.AddValidation();
@@ -30,23 +34,29 @@ app.UseStatusCodePages();
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
-    app.MapScalarApiReference(); // interactive API explorer at /scalar
+    // The docs are public in development; the fallback policy would otherwise require sign-in.
+    app.MapOpenApi().AllowAnonymous();
+    app.MapScalarApiReference().AllowAnonymous(); // interactive API explorer at /scalar
 
     // In development only: bring the local database up to date and add sample data.
     // Production migrations will run as a deployment step (phase 6), not on app startup.
     using var scope = app.Services.CreateScope();
-    var db = scope.ServiceProvider.GetRequiredService<GreenBeltDbContext>();
-    await db.Database.MigrateAsync();
-    await DevelopmentSeeder.SeedAsync(db);
+    await scope.ServiceProvider.GetRequiredService<GreenBeltDbContext>().Database.MigrateAsync();
+    await DevelopmentSeeder.SeedAsync(scope.ServiceProvider);
 }
 
 app.UseHttpsRedirection();
+
+// Order matters: first work out who the caller is (from the cookie or bearer token), then check what they may do.
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapEventEndpoints();
 app.MapStageEndpoints();
 app.MapTeamEndpoints();
 app.MapReferenceDataEndpoints();
+app.MapAuthEndpoints();
+app.MapUserEndpoints();
 
 app.Run();
 

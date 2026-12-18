@@ -1,3 +1,4 @@
+using GreenBelt.Api.Auth;
 using GreenBelt.Api.Contracts;
 using GreenBelt.Data;
 using GreenBelt.Domain;
@@ -15,14 +16,14 @@ public static class StageEndpoints
     public static void MapStageEndpoints(this IEndpointRouteBuilder app)
     {
         var byEvent = app.MapGroup("/api/events/{eventId:int}/stages").WithTags("Stages");
-        byEvent.MapGet("/", ListStages);
-        byEvent.MapPost("/", CreateStage);
+        byEvent.MapGet("/", ListStages).AllowAnonymous();
+        byEvent.MapPost("/", CreateStage).RequireAuthorization(Policies.Administrator);
 
         var single = app.MapGroup("/api/stages/{stageId:int}").WithTags("Stages");
-        single.MapGet("/", GetStage).WithName(nameof(GetStage));
-        single.MapPut("/", UpdateStage);
-        single.MapDelete("/", DeleteStage);
-        single.MapGet("/results", GetStageResults).WithTags("Results");
+        single.MapGet("/", GetStage).WithName(nameof(GetStage)).AllowAnonymous();
+        single.MapPut("/", UpdateStage).RequireAuthorization(Policies.Administrator);
+        single.MapDelete("/", DeleteStage).RequireAuthorization(Policies.Administrator);
+        single.MapGet("/results", GetStageResults).WithTags("Results").AllowAnonymous();
     }
 
     static async Task<Results<Ok<List<StageDto>>, NotFound>> ListStages(int eventId, GreenBeltDbContext db, CancellationToken ct)

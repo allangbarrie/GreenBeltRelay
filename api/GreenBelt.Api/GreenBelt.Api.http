@@ -43,3 +43,36 @@ GET {{api}}/api/categories
 
 ###
 GET {{api}}/api/team-categories
+
+### ---- Signing in (development accounts, password GreenBelt-Dev1) ----
+
+### Sign in as a captain with a cookie (what the React app will do). Later requests in this file send the cookie.
+POST {{api}}/api/auth/login?useCookies=true
+Content-Type: application/json
+
+{
+  "email": "captain@example.com",
+  "password": "GreenBelt-Dev1"
+}
+
+### Who am I? Roles and captained teams
+GET {{api}}/api/auth/me
+
+### Own team: 200. Try /api/teams/3 (Hilltop Harriers) for 403.
+GET {{api}}/api/teams/1
+
+### Sign out
+POST {{api}}/api/auth/logout
+
+### Sign in with a bearer token instead: copy accessToken from the response into the request below
+POST {{api}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@example.com",
+  "password": "GreenBelt-Dev1"
+}
+
+### Admin only: list accounts
+GET {{api}}/api/users
+Authorization: Bearer PASTE_ACCESS_TOKEN_HERE

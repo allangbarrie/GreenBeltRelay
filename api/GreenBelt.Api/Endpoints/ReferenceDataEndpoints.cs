@@ -10,7 +10,7 @@ public static class ReferenceDataEndpoints
 {
     public static void MapReferenceDataEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api").WithTags("Reference data");
+        var group = app.MapGroup("/api").WithTags("Reference data").AllowAnonymous();
 
         group.MapGet("/categories", async Task<Ok<List<CategoryDto>>> (GreenBeltDbContext db, CancellationToken ct) =>
             TypedResults.Ok(await db.Categories

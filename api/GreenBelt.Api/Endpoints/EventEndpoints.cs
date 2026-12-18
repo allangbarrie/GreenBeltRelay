@@ -1,3 +1,4 @@
+using GreenBelt.Api.Auth;
 using GreenBelt.Api.Contracts;
 using GreenBelt.Data;
 using GreenBelt.Domain.Entities;
@@ -12,11 +13,12 @@ public static class EventEndpoints
     {
         var group = app.MapGroup("/api/events").WithTags("Events");
 
-        group.MapGet("/", ListEvents);
-        group.MapGet("/{eventId:int}", GetEvent).WithName(nameof(GetEvent));
-        group.MapPost("/", CreateEvent);
-        group.MapPut("/{eventId:int}", UpdateEvent);
-        group.MapDelete("/{eventId:int}", DeleteEvent);
+        // Anyone can read; only administrators can change.
+        group.MapGet("/", ListEvents).AllowAnonymous();
+        group.MapGet("/{eventId:int}", GetEvent).WithName(nameof(GetEvent)).AllowAnonymous();
+        group.MapPost("/", CreateEvent).RequireAuthorization(Policies.Administrator);
+        group.MapPut("/{eventId:int}", UpdateEvent).RequireAuthorization(Policies.Administrator);
+        group.MapDelete("/{eventId:int}", DeleteEvent).RequireAuthorization(Policies.Administrator);
     }
 
     // Newest first, so the React app can treat the first event as "this year's".
