@@ -37,3 +37,17 @@ export function formatGap(value: string | null | undefined): string {
 function pad(n: number) {
   return n.toString().padStart(2, '0')
 }
+
+const ENTERED = /^(\d{1,2}):([0-5]\d):([0-5]\d)$/
+
+/**
+ * Turns a time typed as h:mm:ss ("1:02:44") into the TimeSpan text the API reads ("01:02:44"),
+ * or null if it isn't one. Stage times and cutoffs are under 24 hours.
+ */
+export function toTimeSpan(text: string): string | null {
+  const match = ENTERED.exec(text.trim())
+  if (!match) return null
+  const [, h, m, s] = match
+  if (Number(h) > 23 || Number(h) + Number(m) + Number(s) === 0) return null
+  return `${h.padStart(2, '0')}:${m}:${s}`
+}

@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using GreenBelt.Api.Auth;
 using GreenBelt.Api.Development;
 using GreenBelt.Api.Endpoints;
+using GreenBelt.Api.Import;
 using GreenBelt.Data;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
@@ -28,6 +29,11 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
 });
+
+// Google Sheets results import. The service account key comes from configuration (user-secrets locally,
+// an app setting or Key Vault in Azure), never from the repository. Without one, CSV upload still works.
+builder.Services.Configure<GoogleSheetsOptions>(builder.Configuration.GetSection("GoogleSheets"));
+builder.Services.AddSingleton<IResultsSheetReader, GoogleSheetsReader>();
 
 // Errors are returned as RFC 9457 "problem details" JSON rather than HTML error pages, which suits an API.
 builder.Services.AddProblemDetails();
@@ -64,6 +70,7 @@ app.UseAuthorization();
 
 app.MapEventEndpoints();
 app.MapStageEndpoints();
+app.MapResultEndpoints();
 app.MapTeamEndpoints();
 app.MapReferenceDataEndpoints();
 app.MapAuthEndpoints();

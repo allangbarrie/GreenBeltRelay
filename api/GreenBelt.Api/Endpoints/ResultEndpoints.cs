@@ -1,0 +1,182 @@
+using GreenBelt.Api.Auth;
+using GreenBelt.Api.Contracts;
+using GreenBelt.Api.Import;
+using GreenBelt.Data;
+using GreenBelt.Domain;
+using GreenBelt.Domain.Entities;
+using GreenBelt.Domain.Import;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.EntityFrameworkCore;
+
+namespace GreenBelt.Api.Endpoints;
+
+/// <summary>Entering results: importing a whole sheet, and adding, correcting or removing single results. Administrators only.</summary>
+public static class ResultEndpoints
+{
+    public static void MapResultEndpoints(this IEndpointRouteBuilder app)
+    {
+        var byEvent = app.MapGroup("/api/events/{eventId:int}")
+            .WithTags("Results import")
+            .RequireAuthorization(Policies.Administrator);
+        byEvent.MapPost("/results/import/csv", PreviewCsv);
+        byEvent.MapPost("/results/import/sheet", PreviewSheet);
+        byEvent.MapPost("/results", SaveResults);
+        byEvent.MapGet("/results-sheet", GetResultsSheet);
+        byEvent.MapPut("/results-sheet", SetResultsSheet);
+
+        // PUT, not POST: it sets "the result of bib N on this stage", creating or replacing it. Sending the same
+        // request twice leaves the same state (PUT is idempotent), which is what makes it safe to retry.
+        var single = app.MapGroup("/api/stages/{stageId:int}/results/{bibNumber:int}")
+            .WithTags("Results")
+            .RequireAuthorization(Policies.Administrator);
+        single.MapPut("/", SetResult);
+        single.MapDelete("/", DeleteResult);
+    }
+
+    static async Task<Results<Ok<ImportPreviewDto>, NotFound>> PreviewCsv(int eventId, CsvImportRequest request, GreenBeltDbContext db, CancellationToken ct)
+    {
+        if (!await db.Events.AnyAsync(e => e.Id == eventId, ct))
+        {
+            return TypedResults.NotFound();
+        }
+
+        var lines = ResultSheet.Read(Csv.Parse(request.Text));
+        return TypedResults.Ok(ResultChecker.Preview(await ResultChecker.CheckAsync(db, eventId, lines, ct)));
+    }
+
+    static async Task<Results<Ok<ImportPreviewDto>, NotFound, ProblemHttpResult>> PreviewSheet(
+        int eventId, GreenBeltDbContext db, IResultsSheetReader sheets, CancellationToken ct)
+    {
+        var url = await db.Events.Where(e => e.Id == eventId).Select(e => new { e.ResultsSheetUrl }).FirstOrDefaultAsync(ct);
+        if (url is null)
+        {
+            return TypedResults.NotFound();
+        }
+        if (url.ResultsSheetUrl is null)
+        {
+            return SheetProblem("This event has no results sheet. Add its link first.");
+        }
+
+        IReadOnlyList<IReadOnlyList<string>> rows;
+        try
+        {
+            rows = await sheets.ReadAsync(url.ResultsSheetUrl, ct);
+        }
+        catch (SheetReadException e)
+        {
+            return SheetProblem(e.Message);
+        }
+
+        var lines = ResultSheet.Read(rows);
+        return TypedResults.Ok(ResultChecker.Preview(await ResultChecker.CheckAsync(db, eventId, lines, ct)));
+    }
+
+    static ProblemHttpResult SheetProblem(string detail) =>
+        TypedResults.Problem(title: "Couldn't read the results sheet", detail: detail, statusCode: StatusCodes.Status400BadRequest);
+
+    /// <summary>
+    /// Saves the rows the admin accepted from a preview. They are checked again here: the preview may be out of
+    /// date (someone else saved results since) and the API can't trust what a client sends.
+    /// </summary>
+    static async Task<Results<Ok<SaveResultsDto>, NotFound, ValidationProblem, ProblemHttpResult>> SaveResults(
+        int eventId, SaveResultsRequest request, GreenBeltDbContext db, CancellationToken ct)
+    {
+        if (!await db.Events.AnyAsync(e => e.Id == eventId, ct))
+        {
+            return TypedResults.NotFound();
+        }
+
+        // Turned back into text and read by the same parser as a sheet, so every rule applies the same way.
+        var lines = request.Results
+            .Select((r, i) => ResultSheet.ReadLine(i + 1, r.StageNumber.ToString(), r.BibNumber.ToString(), FormatForSheet(r.Time)))
+            .ToList();
+        var rows = await ResultChecker.CheckAsync(db, eventId, lines, ct);
+
+        var errors = rows
+            .Select((r, i) => (Index: i, r.Dto.Error))
+            .Where(x => x.Error is not null)
+            .ToDictionary(x => $"Results[{x.Index}]", x => new[] { x.Error! });
+        if (errors.Count > 0)
+        {
+            return TypedResults.ValidationProblem(errors, detail: "Some results can't be saved. Preview the import again.");
+        }
+
+        try
+        {
+            return TypedResults.Ok(await ResultChecker.SaveAsync(db, rows, ct));
+        }
+        catch (DbUpdateException)
+        {
+            // Someone saved a result for the same stage and bib between our check and our save.
+            return ApiProblems.Conflict("Results were changed while saving. Preview the import again.");
+        }
+    }
+
+    static string FormatForSheet(TimeSpan time) => time > TimeSpan.Zero ? RaceTime.Format(time) : time.ToString();
+
+    static async Task<Results<Ok<ResultsSheetDto>, NotFound>> GetResultsSheet(int eventId, GreenBeltDbContext db, IResultsSheetReader sheets, CancellationToken ct)
+    {
+        var ev = await db.Events.Where(e => e.Id == eventId).Select(e => new { e.ResultsSheetUrl }).FirstOrDefaultAsync(ct);
+        return ev is null ? TypedResults.NotFound() : TypedResults.Ok(new ResultsSheetDto(ev.ResultsSheetUrl, sheets.ServiceAccountEmail));
+    }
+
+    static async Task<Results<NoContent, NotFound, ValidationProblem>> SetResultsSheet(int eventId, ResultsSheetRequest request, GreenBeltDbContext db, CancellationToken ct)
+    {
+        var ev = await db.Events.FindAsync([eventId], ct);
+        if (ev is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var url = string.IsNullOrWhiteSpace(request.Url) ? null : request.Url.Trim();
+        if (url is not null && !GoogleSheetUrl.TryParse(url, out _, out _))
+        {
+            return ApiProblems.Invalid("Url", "Paste the link from the browser's address bar while the sheet is open: https://docs.google.com/spreadsheets/d/...");
+        }
+
+        ev.ResultsSheetUrl = url;
+        await db.SaveChangesAsync(ct);
+        return TypedResults.NoContent();
+    }
+
+    static async Task<Results<NoContent, NotFound, ValidationProblem>> SetResult(
+        int stageId, int bibNumber, SetResultRequest request, GreenBeltDbContext db, CancellationToken ct)
+    {
+        var stage = await db.Stages.FindAsync([stageId], ct);
+        if (stage is null)
+        {
+            return TypedResults.NotFound();
+        }
+        if (request.Time <= TimeSpan.Zero || request.Time >= TimeSpan.FromDays(1))
+        {
+            return ApiProblems.Invalid("Time", "Enter a time between 0:00:01 and 23:59:59.");
+        }
+
+        var bib = await db.Bibs.FirstOrDefaultAsync(b => b.EventId == stage.EventId && b.Number == bibNumber, ct);
+        if (bib is null)
+        {
+            return ApiProblems.Invalid("BibNumber", $"Bib {bibNumber} isn't issued to any team.");
+        }
+
+        var result = await db.Results.FirstOrDefaultAsync(r => r.StageId == stageId && r.BibId == bib.Id, ct);
+        if (result is null)
+        {
+            db.Results.Add(new Result { StageId = stageId, BibId = bib.Id, RecordedTime = request.Time });
+        }
+        else
+        {
+            result.RecordedTime = request.Time;
+        }
+
+        await db.SaveChangesAsync(ct);
+        return TypedResults.NoContent();
+    }
+
+    static async Task<Results<NoContent, NotFound>> DeleteResult(int stageId, int bibNumber, GreenBeltDbContext db, CancellationToken ct)
+    {
+        var deleted = await db.Results
+            .Where(r => r.StageId == stageId && r.Bib!.Number == bibNumber)
+            .ExecuteDeleteAsync(ct);
+        return deleted == 0 ? TypedResults.NotFound() : TypedResults.NoContent();
+    }
+}

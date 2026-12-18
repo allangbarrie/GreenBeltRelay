@@ -1,0 +1,209 @@
+import { useState, type FormEvent } from 'react'
+import { Link, useParams } from 'react-router'
+import type { Schema } from '../../api/client'
+import { useDeleteResult, useSetResult, useStage, useStageResults } from '../../api/queries'
+import { FormAlert, TextField } from '../../components/Fields'
+import { ErrorMessage, Loading } from '../../components/Status'
+import { fieldErrors, formError } from '../../lib/forms'
+import { formatDuration, toTimeSpan } from '../../lib/time'
+
+const TIME_HINT = 'h:mm:ss, e.g. 1:02:44'
+
+/** One stage's results, for adding a missing time or correcting a wrong one by hand. */
+export function AdminStageResultsPage() {
+  const stageId = Number(useParams().stageId)
+  const stage = useStage(stageId)
+  const results = useStageResults(stageId)
+
+  if (stage.isPending || results.isPending) return <Loading />
+  if (stage.isError) return <ErrorMessage error={stage.error} />
+  if (results.isError) return <ErrorMessage error={results.error} />
+
+  return (
+    <>
+      <p className="breadcrumb">
+        <Link to="/admin/results">Results</Link>
+      </p>
+      <h1>
+        Stage {stage.data.number}: {stage.data.name}
+      </h1>
+      <p className="lede">
+        {stage.data.day}, cutoff {formatDuration(stage.data.cutoff)}. <Link to={`/stages/${stageId}`}>Public results page</Link>
+      </p>
+
+      <AddResultForm stageId={stageId} />
+
+      <h2>Results ({results.data.rows.length})</h2>
+      {results.data.rows.length === 0 ? <p>No results yet.</p> : <ResultTable stageId={stageId} rows={results.data.rows} />}
+    </>
+  )
+}
+
+function AddResultForm({ stageId }: { stageId: number }) {
+  const setResult = useSetResult(stageId)
+  const [bib, setBib] = useState('')
+  const [time, setTime] = useState('')
+  const [timeError, setTimeError] = useState<string>()
+  const errors = fieldErrors(setResult.error)
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    const value = toTimeSpan(time)
+    setTimeError(value ? undefined : `Enter the time as ${TIME_HINT}.`)
+    if (!value) return
+    setResult.mutate(
+      { bibNumber: Number(bib), time: value },
+      {
+        onSuccess: () => {
+          setBib('')
+          setTime('')
+        },
+      },
+    )
+  }
+
+  return (
+    <form className="form form--grid panel" onSubmit={submit} noValidate>
+      <h2 className="form__title">Add or replace a result</h2>
+      <FormAlert message={formError(setResult.error)} />
+      <TextField
+        label="Bib"
+        type="number"
+        min={1}
+        inputMode="numeric"
+        value={bib}
+        onChange={(e) => setBib(e.target.value)}
+        error={errors.bibNumber}
+      />
+      <TextField
+        label="Time"
+        hint={TIME_HINT}
+        inputMode="numeric"
+        value={time}
+        onChange={(e) => setTime(e.target.value)}
+        error={timeError ?? errors.time}
+      />
+      <div className="form__actions">
+        <button type="submit" className="button" disabled={setResult.isPending || !bib || !time}>
+          {setResult.isPending ? 'Saving…' : 'Save result'}
+        </button>
+        {setResult.isSuccess && <span role="status">Saved.</span>}
+      </div>
+    </form>
+  )
+}
+
+function ResultTable({ stageId, rows }: { stageId: number; rows: Schema<'StageResultRowDto'>[] }) {
+  const remove = useDeleteResult(stageId)
+  const [editing, setEditing] = useState<number | null>(null)
+
+  const confirmRemove = (row: Schema<'StageResultRowDto'>) => {
+    if (window.confirm(`Remove bib ${row.bibNumber}'s result (${row.runner}, ${formatDuration(row.recordedTime)})?`)) {
+      remove.mutate(row.bibNumber)
+    }
+  }
+
+  return (
+    <>
+      <FormAlert message={formError(remove.error)} />
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col" className="num">
+                Pos
+              </th>
+              <th scope="col" className="num">
+                Bib
+              </th>
+              <th scope="col">Runner</th>
+              <th scope="col">Team</th>
+              <th scope="col" className="num">
+                Recorded
+              </th>
+              <th scope="col">
+                <span className="visually-hidden">Actions</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.bibNumber}>
+                <td className="num">{row.position}</td>
+                <td className="num">{row.bibNumber}</td>
+                <td>{row.runner}</td>
+                <td>{row.team}</td>
+                {editing === row.bibNumber ? (
+                  <EditTimeCells stageId={stageId} row={row} onDone={() => setEditing(null)} />
+                ) : (
+                  <>
+                    <td className="num">
+                      {formatDuration(row.recordedTime)}
+                      {row.earlyStart && <span className="badge badge--warn">Early start</span>}
+                      {row.cutoffApplied && <span className="badge badge--warn">Cutoff</span>}
+                    </td>
+                    <td className="actions">
+                      <button type="button" className="link-button" onClick={() => setEditing(row.bibNumber)}>
+                        Edit<span className="visually-hidden"> bib {row.bibNumber}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="link-button link-button--danger"
+                        onClick={() => confirmRemove(row)}
+                        disabled={remove.isPending}
+                      >
+                        Remove<span className="visually-hidden"> bib {row.bibNumber}</span>
+                      </button>
+                    </td>
+                  </>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  )
+}
+
+function EditTimeCells({ stageId, row, onDone }: { stageId: number; row: Schema<'StageResultRowDto'>; onDone: () => void }) {
+  const setResult = useSetResult(stageId)
+  const [time, setTime] = useState(formatDuration(row.recordedTime))
+  const value = toTimeSpan(time)
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    if (value) setResult.mutate({ bibNumber: row.bibNumber, time: value }, { onSuccess: onDone })
+  }
+
+  // Two cells, as the row being replaced has; the form attribute links the button and input outside a <form>
+  // element, which can't sit directly inside a table row.
+  const formId = `edit-result-${row.bibNumber}`
+  return (
+    <>
+      <td className="num">
+        <form id={formId} onSubmit={submit} />
+        <input
+          form={formId}
+          className="input--time"
+          aria-label={`Time for bib ${row.bibNumber}`}
+          aria-invalid={!value || undefined}
+          inputMode="numeric"
+          value={time}
+          onChange={(e) => setTime(e.target.value)}
+          onKeyDown={(e) => e.key === 'Escape' && onDone()}
+          autoFocus
+        />
+        {setResult.isError && <span className="field__error">{formError(setResult.error)}</span>}
+      </td>
+      <td className="actions">
+        <button type="submit" form={formId} className="link-button" disabled={!value || setResult.isPending}>
+          Save
+        </button>
+        <button type="button" className="link-button" onClick={onDone}>
+          Cancel
+        </button>
+      </td>
+    </>
+  )
+}

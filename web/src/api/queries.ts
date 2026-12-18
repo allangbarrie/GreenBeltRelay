@@ -11,7 +11,9 @@ export const keys = {
   me: ['me'] as const,
   events: ['events'] as const,
   stages: (eventId: number) => ['events', eventId, 'stages'] as const,
+  stage: (stageId: number) => ['stages', stageId] as const,
   stageResults: (stageId: number) => ['stages', stageId, 'results'] as const,
+  resultsSheet: (eventId: number) => ['events', eventId, 'results-sheet'] as const,
   teams: (eventId: number) => ['teams', 'event', eventId] as const,
   team: (teamId: number) => ['teams', teamId] as const,
   categories: ['categories'] as const,
@@ -39,6 +41,14 @@ export function useStages(eventId: number | undefined) {
     queryKey: keys.stages(eventId ?? 0),
     queryFn: () => unwrap(api.GET('/api/events/{eventId}/stages', { params: { path: { eventId: eventId! } } })),
     enabled: eventId !== undefined, // wait until we know which event
+  })
+}
+
+export function useStage(stageId: number | undefined) {
+  return useQuery({
+    queryKey: keys.stage(stageId ?? 0),
+    queryFn: () => unwrap(api.GET('/api/stages/{stageId}', { params: { path: { stageId: stageId! } } })),
+    enabled: stageId !== undefined, // a new stage has nothing to load
   })
 }
 
@@ -242,6 +252,143 @@ export function useDeleteUser() {
   const invalidate = useInvalidateTeams() // their teams lose a captain
   return useMutation({
     mutationFn: (userId: string) => unwrap(api.DELETE('/api/users/{userId}', { params: { path: { userId } } })),
+    onSuccess: invalidate,
+  })
+}
+
+// ---- Events and stages (administrators) ----
+//
+// Every key under ['events'] (event list, each event's stages and results sheet) and ['stages'] (single stages
+// and their results) is refreshed after these changes. Coarse, but these screens are used rarely, by one person.
+
+function useInvalidateEvents() {
+  const queryClient = useQueryClient()
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: keys.events }),
+      queryClient.invalidateQueries({ queryKey: ['stages'] }),
+    ])
+}
+
+/** Resolves to the new event, whose id the caller needs to copy stages into it. */
+export function useCreateEvent() {
+  const invalidate = useInvalidateEvents()
+  return useMutation({
+    mutationFn: (body: Schema<'EventRequest'>) => unwrap(api.POST('/api/events', { body })),
+    onSuccess: invalidate,
+  })
+}
+
+export function useUpdateEvent(eventId: number) {
+  const invalidate = useInvalidateEvents()
+  return useMutation({
+    mutationFn: (body: Schema<'EventRequest'>) =>
+      unwrap(api.PUT('/api/events/{eventId}', { params: { path: { eventId } }, body })),
+    onSuccess: invalidate,
+  })
+}
+
+export function useDeleteEvent() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (eventId: number) => unwrap(api.DELETE('/api/events/{eventId}', { params: { path: { eventId } } })),
+    // Teams, results and everything else belonged to the event: start afresh.
+    onSuccess: () => queryClient.invalidateQueries(),
+  })
+}
+
+export function useCopyStages() {
+  const invalidate = useInvalidateEvents()
+  return useMutation({
+    mutationFn: ({ eventId, sourceEventId }: { eventId: number; sourceEventId: number }) =>
+      unwrap(api.POST('/api/events/{eventId}/stages/copy', { params: { path: { eventId } }, body: { sourceEventId } })),
+    onSuccess: invalidate,
+  })
+}
+
+export function useSaveStage(eventId: number, stageId?: number) {
+  const invalidate = useInvalidateEvents()
+  return useMutation({
+    mutationFn: (body: Schema<'StageRequest'>) =>
+      stageId === undefined
+        ? unwrap(api.POST('/api/events/{eventId}/stages', { params: { path: { eventId } }, body }))
+        : unwrap(api.PUT('/api/stages/{stageId}', { params: { path: { stageId } }, body })),
+    onSuccess: invalidate,
+  })
+}
+
+export function useDeleteStage() {
+  const invalidate = useInvalidateEvents()
+  return useMutation({
+    mutationFn: (stageId: number) => unwrap(api.DELETE('/api/stages/{stageId}', { params: { path: { stageId } } })),
+    onSuccess: invalidate,
+  })
+}
+
+export function useResultsSheet(eventId: number | undefined) {
+  return useQuery({
+    queryKey: keys.resultsSheet(eventId ?? 0),
+    queryFn: () => unwrap(api.GET('/api/events/{eventId}/results-sheet', { params: { path: { eventId: eventId! } } })),
+    enabled: eventId !== undefined,
+  })
+}
+
+export function useSetResultsSheet(eventId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (url: string | null) =>
+      unwrap(api.PUT('/api/events/{eventId}/results-sheet', { params: { path: { eventId } }, body: { url } })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.resultsSheet(eventId) }),
+  })
+}
+
+// ---- Results (administrators) ----
+//
+// Previews are mutations, not queries: they're POSTs that the admin starts with a button, and each one is a
+// fresh check against the database, so there's nothing worth caching.
+
+export function usePreviewCsv(eventId: number) {
+  return useMutation({
+    mutationFn: (text: string) =>
+      unwrap(api.POST('/api/events/{eventId}/results/import/csv', { params: { path: { eventId } }, body: { text } })),
+  })
+}
+
+export function usePreviewSheet(eventId: number) {
+  return useMutation({
+    mutationFn: () => unwrap(api.POST('/api/events/{eventId}/results/import/sheet', { params: { path: { eventId } } })),
+  })
+}
+
+/** Results feed every stage's results page (and, in phase 5, the leaderboards). */
+function useInvalidateResults() {
+  const queryClient = useQueryClient()
+  return () => queryClient.invalidateQueries({ queryKey: ['stages'] })
+}
+
+export function useSaveResults(eventId: number) {
+  const invalidate = useInvalidateResults()
+  return useMutation({
+    mutationFn: (results: Schema<'ResultEntry'>[]) =>
+      unwrap(api.POST('/api/events/{eventId}/results', { params: { path: { eventId } }, body: { results } })),
+    onSuccess: invalidate,
+  })
+}
+
+export function useSetResult(stageId: number) {
+  const invalidate = useInvalidateResults()
+  return useMutation({
+    mutationFn: ({ bibNumber, time }: { bibNumber: number; time: string }) =>
+      unwrap(api.PUT('/api/stages/{stageId}/results/{bibNumber}', { params: { path: { stageId, bibNumber } }, body: { time } })),
+    onSuccess: invalidate,
+  })
+}
+
+export function useDeleteResult(stageId: number) {
+  const invalidate = useInvalidateResults()
+  return useMutation({
+    mutationFn: (bibNumber: number) =>
+      unwrap(api.DELETE('/api/stages/{stageId}/results/{bibNumber}', { params: { path: { stageId, bibNumber } } })),
     onSuccess: invalidate,
   })
 }

@@ -11,6 +11,12 @@ public class Event
     public int Year { get; set; }
     public DateOnly StartDate { get; set; }
 
+    /// <summary>
+    /// Link to the Google Sheet the timekeepers fill in for this year, for "Import from sheet".
+    /// A new sheet each year, so it belongs to the event. Null when results come from CSV files only.
+    /// </summary>
+    public string? ResultsSheetUrl { get; set; }
+
     public List<Stage> Stages { get; set; } = [];
     public List<Team> Teams { get; set; } = [];
 }
