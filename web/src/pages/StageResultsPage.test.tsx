@@ -20,6 +20,7 @@ const row = (overrides: Partial<Row>): Row => ({
   recordedTime: '01:00:00',
   countedTime: '01:00:00',
   cutoffApplied: false,
+  earlyStart: false,
   behindLeader: '00:00:00',
   behindCategoryLeader: '00:00:00',
   ...overrides,

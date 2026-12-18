@@ -26,6 +26,7 @@ export function Layout() {
             </NavLink>
             <NavLink to="/teams">Teams</NavLink>
             {user && <NavLink to="/my-teams">My teams</NavLink>}
+            {user?.roles.includes('Administrator') && <NavLink to="/admin">Admin</NavLink>}
           </nav>
           <div className="account">
             {user ? (

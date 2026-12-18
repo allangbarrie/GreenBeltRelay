@@ -1,11 +1,16 @@
-import { createBrowserRouter } from 'react-router'
+import { createBrowserRouter, Navigate } from 'react-router'
+import { AdminLayout } from './components/AdminLayout'
 import { Layout } from './components/Layout'
 import { RequireAuth } from './components/RequireAuth'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { MyTeamsPage } from './pages/MyTeamsPage'
+import { AdminAccountsPage } from './pages/admin/AdminAccountsPage'
+import { AdminTeamsPage } from './pages/admin/AdminTeamsPage'
 import { NotFoundPage, RouteErrorPage } from './pages/NotFoundPage'
+import { RunnerFormPage } from './pages/RunnerFormPage'
 import { StageResultsPage } from './pages/StageResultsPage'
+import { TeamEditPage } from './pages/TeamEditPage'
 import { TeamPage } from './pages/TeamPage'
 import { TeamsPage } from './pages/TeamsPage'
 
@@ -28,6 +33,25 @@ export const router = createBrowserRouter([
         children: [
           { path: 'my-teams', element: <MyTeamsPage /> },
           { path: 'teams/:teamId', element: <TeamPage /> },
+          { path: 'teams/:teamId/edit', element: <TeamEditPage /> },
+          { path: 'teams/:teamId/runners/new', element: <RunnerFormPage /> },
+          { path: 'teams/:teamId/runners/:runnerId', element: <RunnerFormPage /> },
+        ],
+      },
+
+      // Administrators only
+      {
+        path: 'admin',
+        element: <RequireAuth role="Administrator" />,
+        children: [
+          {
+            element: <AdminLayout />,
+            children: [
+              { index: true, element: <Navigate to="teams" replace /> },
+              { path: 'teams', element: <AdminTeamsPage /> },
+              { path: 'accounts', element: <AdminAccountsPage /> },
+            ],
+          },
         ],
       },
 

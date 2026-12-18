@@ -36,14 +36,14 @@ public static class StageEndpoints
         return TypedResults.Ok(await db.Stages
             .Where(s => s.EventId == eventId)
             .OrderBy(s => s.Number)
-            .Select(s => new StageDto(s.Id, s.Number, s.Name, s.Cutoff, s.IsMountainStage))
+            .Select(s => new StageDto(s.Id, s.Number, s.Name, s.Day, s.Cutoff, s.IsMountainStage))
             .ToListAsync(ct));
     }
 
     static async Task<Results<Ok<StageDto>, NotFound>> GetStage(int stageId, GreenBeltDbContext db, CancellationToken ct) =>
         await db.Stages
             .Where(s => s.Id == stageId)
-            .Select(s => new StageDto(s.Id, s.Number, s.Name, s.Cutoff, s.IsMountainStage))
+            .Select(s => new StageDto(s.Id, s.Number, s.Name, s.Day, s.Cutoff, s.IsMountainStage))
             .FirstOrDefaultAsync(ct) is { } dto
             ? TypedResults.Ok(dto)
             : TypedResults.NotFound();
@@ -65,6 +65,7 @@ public static class StageEndpoints
             EventId = eventId,
             Number = request.Number,
             Name = request.Name,
+            Day = request.Day,
             Cutoff = request.Cutoff,
             IsMountainStage = request.IsMountainStage,
         };
@@ -72,7 +73,7 @@ public static class StageEndpoints
         await db.SaveChangesAsync(ct);
 
         return TypedResults.CreatedAtRoute(
-            new StageDto(entity.Id, entity.Number, entity.Name, entity.Cutoff, entity.IsMountainStage),
+            new StageDto(entity.Id, entity.Number, entity.Name, entity.Day, entity.Cutoff, entity.IsMountainStage),
             nameof(GetStage),
             new { stageId = entity.Id });
     }
@@ -92,6 +93,7 @@ public static class StageEndpoints
 
         entity.Number = request.Number;
         entity.Name = request.Name;
+        entity.Day = request.Day;
         entity.Cutoff = request.Cutoff;
         entity.IsMountainStage = request.IsMountainStage;
         await db.SaveChangesAsync(ct);
@@ -125,15 +127,21 @@ public static class StageEndpoints
                 Team = r.Bib.Team!.Name,
                 Runner = db.Runners
                     .Where(x => x.BibId == r.BibId)
-                    .Select(x => new { x.FirstName, x.LastName, x.CategoryId, Category = x.Category!.Name })
+                    .Select(x => new { x.FirstName, x.LastName, x.CategoryId, Category = x.Category!.Name, x.EarlyStartSaturday, x.EarlyStartSunday })
                     .FirstOrDefault(),
             })
             .ToListAsync(ct);
 
-        var ranked = Ranking.Rank(
-            rows,
-            r => RaceTime.ApplyCutoff(r.RecordedTime, stage.Cutoff),
-            r => r.Runner?.CategoryId);
+        // Early-start flags are per day; this stage's day says which flag applies.
+        var counted = rows.ToDictionary(
+            r => r.BibNumber,
+            r =>
+            {
+                var early = r.Runner is { } x && (stage.Day == RaceDay.Saturday ? x.EarlyStartSaturday : x.EarlyStartSunday);
+                return (Time: RaceTime.CountedTime(r.RecordedTime, stage.Cutoff, early), Early: early);
+            });
+
+        var ranked = Ranking.Rank(rows, r => counted[r.BibNumber].Time, r => r.Runner?.CategoryId);
 
         var dto = new StageResultsDto(
             stage.Id,
@@ -141,7 +149,7 @@ public static class StageEndpoints
             stage.Name,
             ranked.Select(x =>
             {
-                var counted = RaceTime.ApplyCutoff(x.Item.RecordedTime, stage.Cutoff);
+                var (time, early) = counted[x.Item.BibNumber];
                 return new StageResultRowDto(
                     x.Position,
                     x.Item.BibNumber,
@@ -150,8 +158,9 @@ public static class StageEndpoints
                     x.Item.Runner?.Category,
                     x.CategoryPosition,
                     x.Item.RecordedTime,
-                    counted,
-                    counted != x.Item.RecordedTime,
+                    time,
+                    !early && time != x.Item.RecordedTime,
+                    early,
                     x.BehindLeader,
                     x.BehindCategoryLeader);
             }).ToList());

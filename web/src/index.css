@@ -362,3 +362,158 @@ abbr[title] {
   text-decoration: none;
   cursor: help;
 }
+
+/* ---- Phase 4: forms, actions and admin ---- */
+
+.page-heading,
+.section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.section-heading h2 {
+  margin-bottom: 0.75rem;
+}
+
+.section-heading .button {
+  margin: 1.25rem 0 0.5rem;
+}
+
+td.actions {
+  display: flex;
+  gap: 1rem;
+  justify-content: flex-end;
+}
+
+td.wrap {
+  white-space: normal;
+}
+
+.link-button {
+  font: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--green);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.link-button--danger {
+  color: var(--error-text);
+}
+
+.link-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.field label {
+  font-weight: 600;
+}
+
+.field__hint {
+  display: block;
+  font-weight: 400;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.field__error {
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: var(--error-text);
+}
+
+[aria-invalid='true'] {
+  border-color: var(--error-text);
+  outline: 1px solid var(--error-text);
+}
+
+.fieldset {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem 1rem;
+  margin: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.fieldset legend {
+  font-weight: 600;
+  padding: 0 0.25rem;
+}
+
+.checkbox {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+
+.checkbox input {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-top: 0.2rem;
+}
+
+.form__actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.form--grid {
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  align-items: start;
+}
+
+.form--grid > .alert,
+.form--grid > .form__actions {
+  grid-column: 1 / -1;
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem;
+  margin: 1rem 0;
+}
+
+.panel > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--green);
+}
+
+.panel[open] > summary {
+  margin-bottom: 1rem;
+}
+
+.panel h2 {
+  margin-top: 0.25rem;
+}
+
+.subnav {
+  display: flex;
+  gap: 1.25rem;
+  margin: 0 0 1.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.subnav a {
+  padding: 0.4rem 0;
+  color: var(--muted);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+
+.subnav a.active,
+.subnav a:hover {
+  color: var(--text);
+  border-bottom-color: var(--green);
+}

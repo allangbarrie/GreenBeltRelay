@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using GreenBelt.Domain.Entities;
 
 namespace GreenBelt.Api.Contracts;
 
@@ -17,11 +18,12 @@ public record EventRequest(
     DateOnly StartDate);
 
 // ---- Stages ----
-public record StageDto(int Id, int Number, string Name, TimeSpan Cutoff, bool IsMountainStage);
+public record StageDto(int Id, int Number, string Name, RaceDay Day, TimeSpan Cutoff, bool IsMountainStage);
 
 public record StageRequest(
     [property: Range(1, 50)] int Number,
     [property: Required, StringLength(100)] string Name,
+    RaceDay Day,
     TimeSpan Cutoff,
     bool IsMountainStage);
 
@@ -47,15 +49,15 @@ public record UpdateTeamRequest(
 public record BibDto(int Id, int Number, int? RunnerId);
 
 // ---- Runners ----
-public record RunnerDto(int Id, string FirstName, string LastName, int CategoryId, string Category, int? BibId, int? BibNumber, int? Saturday, int? Sunday);
+public record RunnerDto(int Id, string FirstName, string LastName, int CategoryId, string Category, int? BibId, int? BibNumber, bool EarlyStartSaturday, bool EarlyStartSunday);
 
 public record RunnerRequest(
     [property: Required, StringLength(50)] string FirstName,
     [property: Required, StringLength(50)] string LastName,
     int CategoryId,
     int? BibId,
-    int? Saturday,
-    int? Sunday);
+    bool EarlyStartSaturday,
+    bool EarlyStartSunday);
 
 // ---- Results ----
 public record StageResultRowDto(
@@ -68,6 +70,7 @@ public record StageResultRowDto(
     TimeSpan RecordedTime,
     TimeSpan CountedTime,
     bool CutoffApplied,
+    bool EarlyStart,
     TimeSpan BehindLeader,
     TimeSpan? BehindCategoryLeader);
 

@@ -11,6 +11,33 @@ public class RaceTimeTests
     public void ApplyCutoff_caps_slow_times(string recorded, string cutoff, string expected) =>
         Assert.Equal(TimeSpan.Parse(expected), RaceTime.ApplyCutoff(TimeSpan.Parse(recorded), TimeSpan.Parse(cutoff)));
 
+    [Theory]
+    [InlineData("01:30:00", false, "01:30:00")] // normal finish
+    [InlineData("02:10:00", false, "02:00:00")] // slow finish: capped at cutoff
+    [InlineData("01:30:00", true, "02:00:01")]  // early starter: cutoff + 1s even with a fast recorded time
+    [InlineData("02:10:00", true, "02:00:01")]  // early starter over the cutoff: still cutoff + 1s
+    public void CountedTime_applies_cutoff_and_early_start_rules(string recorded, bool early, string expected) =>
+        Assert.Equal(
+            TimeSpan.Parse(expected),
+            RaceTime.CountedTime(TimeSpan.Parse(recorded), TimeSpan.Parse("02:00:00"), early));
+
+    [Fact]
+    public void Early_starters_rank_behind_anyone_who_made_the_cutoff()
+    {
+        var cutoff = TimeSpan.Parse("02:00:00");
+        var slowestWithinCutoff = RaceTime.CountedTime(cutoff, cutoff, startedEarly: false);
+        var earlyStarter = RaceTime.CountedTime(TimeSpan.Parse("00:50:00"), cutoff, startedEarly: true);
+        Assert.True(earlyStarter > slowestWithinCutoff);
+    }
+
+    [Theory]
+    [InlineData(1, "Saturday")]
+    [InlineData(11, "Saturday")]
+    [InlineData(12, "Sunday")]
+    [InlineData(22, "Sunday")]
+    public void DayForStage_splits_the_weekend(int stage, string day) =>
+        Assert.Equal(day, RaceTime.DayForStage(stage).ToString());
+
     [Fact]
     public void Format_keeps_hours_beyond_24()
     {

@@ -1,5 +1,12 @@
 namespace GreenBelt.Domain.Entities;
 
+/// <summary>The relay runs over a weekend: stages 1-11 on Saturday, 12-22 on Sunday.</summary>
+public enum RaceDay
+{
+    Saturday,
+    Sunday,
+}
+
 public class Stage
 {
     public int Id { get; set; }
@@ -11,6 +18,9 @@ public class Stage
 
     /// <summary>Finish location, e.g. "Staines".</summary>
     public required string Name { get; set; }
+
+    /// <summary>Which day the stage is run. Each runner runs one stage per day, and early starts are flagged per day.</summary>
+    public RaceDay Day { get; set; }
 
     /// <summary>Maximum time counted for this stage. Slower times are capped to this.</summary>
     public TimeSpan Cutoff { get; set; }

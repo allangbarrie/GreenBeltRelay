@@ -1626,6 +1626,12 @@
           }
         }
       },
+      "RaceDay": {
+        "enum": [
+          "Saturday",
+          "Sunday"
+        ]
+      },
       "RefreshRequest": {
         "required": [
           "refreshToken"
@@ -1676,8 +1682,8 @@
           "category",
           "bibId",
           "bibNumber",
-          "saturday",
-          "sunday"
+          "earlyStartSaturday",
+          "earlyStartSunday"
         ],
         "type": "object",
         "properties": {
@@ -1712,19 +1718,11 @@
             ],
             "format": "int32"
           },
-          "saturday": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
+          "earlyStartSaturday": {
+            "type": "boolean"
           },
-          "sunday": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
+          "earlyStartSunday": {
+            "type": "boolean"
           }
         }
       },
@@ -1734,8 +1732,8 @@
           "lastName",
           "categoryId",
           "bibId",
-          "saturday",
-          "sunday"
+          "earlyStartSaturday",
+          "earlyStartSunday"
         ],
         "type": "object",
         "properties": {
@@ -1760,19 +1758,11 @@
             ],
             "format": "int32"
           },
-          "saturday": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
+          "earlyStartSaturday": {
+            "type": "boolean"
           },
-          "sunday": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
+          "earlyStartSunday": {
+            "type": "boolean"
           }
         }
       },
@@ -1817,6 +1807,7 @@
           "id",
           "number",
           "name",
+          "day",
           "cutoff",
           "isMountainStage"
         ],
@@ -1833,6 +1824,9 @@
           "name": {
             "type": "string"
           },
+          "day": {
+            "$ref": "#/components/schemas/RaceDay"
+          },
           "cutoff": {
             "pattern": "^-?(\\d+\\.)?\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,7})?$",
             "type": "string"
@@ -1846,6 +1840,7 @@
         "required": [
           "number",
           "name",
+          "day",
           "cutoff",
           "isMountainStage"
         ],
@@ -1861,6 +1856,9 @@
             "maxLength": 100,
             "minLength": 0,
             "type": "string"
+          },
+          "day": {
+            "$ref": "#/components/schemas/RaceDay"
           },
           "cutoff": {
             "pattern": "^-?(\\d+\\.)?\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,7})?$",
@@ -1882,6 +1880,7 @@
           "recordedTime",
           "countedTime",
           "cutoffApplied",
+          "earlyStart",
           "behindLeader",
           "behindCategoryLeader"
         ],
@@ -1923,6 +1922,9 @@
             "type": "string"
           },
           "cutoffApplied": {
+            "type": "boolean"
+          },
+          "earlyStart": {
             "type": "boolean"
           },
           "behindLeader": {

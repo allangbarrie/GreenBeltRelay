@@ -1,5 +1,7 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using GreenBelt.Api.Development;
 using GreenBelt.Data;
 using Microsoft.AspNetCore.Hosting;
@@ -20,6 +22,9 @@ public class ApiFactory : WebApplicationFactory<Program>
     public static readonly string ConnectionString =
         Environment.GetEnvironmentVariable("GREENBELT_TEST_DB")
         ?? "Server=localhost;Database=GreenBeltRelay_Test;Trusted_Connection=True;TrustServerCertificate=True";
+
+    /// <summary>The API's JSON conventions (camelCase, enums as names). Clients must read responses the same way.</summary>
+    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
     public ApiFactory()
     {

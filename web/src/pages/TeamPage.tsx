@@ -1,11 +1,14 @@
 import { Link, useParams } from 'react-router'
-import { useTeam } from '../api/queries'
+import { useDeleteRunner, useTeam } from '../api/queries'
 import { ErrorMessage, Loading } from '../components/Status'
+import { formError } from '../lib/forms'
+import { FormAlert } from '../components/Fields'
 
-/** A team's runners and bibs. Read-only for now; adding and editing runners comes in phase 4. */
+/** A team's runners and bibs, with the actions a captain (or administrator) can take. */
 export function TeamPage() {
   const teamId = Number(useParams().teamId)
   const team = useTeam(teamId)
+  const deleteRunner = useDeleteRunner()
 
   if (team.isPending) return <Loading />
   if (team.isError) return <ErrorMessage error={team.error} />
@@ -13,15 +16,35 @@ export function TeamPage() {
   const { name, teamCategory, runners, bibs } = team.data
   const freeBibs = bibs.filter((b) => b.runnerId === null)
 
+  const remove = (runner: (typeof runners)[number]) => {
+    if (window.confirm(`Remove ${runner.firstName} ${runner.lastName} from ${name}?`)) {
+      deleteRunner.mutate(runner.id)
+    }
+  }
+
   return (
     <>
       <p className="breadcrumb">
         <Link to="/my-teams">My teams</Link>
       </p>
-      <h1>{name}</h1>
-      <p className="lede">{teamCategory}</p>
+      <div className="page-heading">
+        <div>
+          <h1>{name}</h1>
+          <p className="lede">{teamCategory}</p>
+        </div>
+        <Link to={`/teams/${teamId}/edit`} className="button button--quiet">
+          Edit team
+        </Link>
+      </div>
 
-      <h2>Runners ({runners.length})</h2>
+      <div className="section-heading">
+        <h2>Runners ({runners.length})</h2>
+        <Link to={`/teams/${teamId}/runners/new`} className="button">
+          Add runner
+        </Link>
+      </div>
+      <FormAlert message={formError(deleteRunner.error)} />
+
       {runners.length === 0 ? (
         <p>No runners added yet.</p>
       ) : (
@@ -34,6 +57,10 @@ export function TeamPage() {
                 <th scope="col" className="num">
                   Bib
                 </th>
+                <th scope="col">Early start</th>
+                <th scope="col">
+                  <span className="visually-hidden">Actions</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -44,6 +71,18 @@ export function TeamPage() {
                   </td>
                   <td>{runner.category}</td>
                   <td className="num">{runner.bibNumber ?? '—'}</td>
+                  <td>{earlyStartText(runner.earlyStartSaturday, runner.earlyStartSunday)}</td>
+                  <td className="actions">
+                    <Link to={`/teams/${teamId}/runners/${runner.id}`}>Edit</Link>
+                    <button
+                      type="button"
+                      className="link-button link-button--danger"
+                      onClick={() => remove(runner)}
+                      disabled={deleteRunner.isPending}
+                    >
+                      Remove<span className="visually-hidden"> {runner.firstName} {runner.lastName}</span>
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -59,4 +98,11 @@ export function TeamPage() {
       </p>
     </>
   )
+}
+
+function earlyStartText(saturday: boolean, sunday: boolean) {
+  if (saturday && sunday) return 'Both days'
+  if (saturday) return 'Saturday'
+  if (sunday) return 'Sunday'
+  return '—'
 }

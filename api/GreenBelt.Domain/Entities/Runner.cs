@@ -16,7 +16,14 @@ public class Runner
     public int? BibId { get; set; }
     public Bib? Bib { get; set; }
 
-    // Early-start fields carried over unchanged from the 2026 "AddEarlStarter" migration.
-    public int? Saturday { get; set; }
-    public int? Sunday { get; set; }
+    /// <summary>
+    /// Slower runners may start their stage early and time themselves. Their counted time is then the
+    /// stage cutoff + 1 second (see <see cref="RaceTime.CountedTime"/>). Flagged separately for each day.
+    /// Replaces the old app's Saturday/Sunday columns, which were stored but never applied to results.
+    /// </summary>
+    public bool EarlyStartSaturday { get; set; }
+
+    public bool EarlyStartSunday { get; set; }
+
+    public bool StartedEarlyOn(RaceDay day) => day == RaceDay.Saturday ? EarlyStartSaturday : EarlyStartSunday;
 }

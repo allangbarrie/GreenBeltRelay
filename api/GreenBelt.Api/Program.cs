@@ -21,8 +21,13 @@ builder.Services.AddValidation();
 
 // Numbers must be sent as JSON numbers ("id": 5, not "id": "5"). Besides being stricter, this makes the OpenAPI
 // document describe ids as plain integers, so the generated TypeScript types say number rather than number | string.
+// Enums travel as their names ("Saturday") rather than numbers (0): readable, and the OpenAPI document lists
+// the allowed values, so TypeScript gets a union type such as "Saturday" | "Sunday".
 builder.Services.ConfigureHttpJsonOptions(options =>
-    options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict);
+{
+    options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+});
 
 // Errors are returned as RFC 9457 "problem details" JSON rather than HTML error pages, which suits an API.
 builder.Services.AddProblemDetails();

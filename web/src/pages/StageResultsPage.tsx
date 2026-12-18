@@ -91,6 +91,14 @@ export function StageResultsPage() {
                           Cutoff
                         </span>
                       )}
+                      {row.earlyStart && (
+                        <span
+                          className="badge"
+                          title={`Started early: counted as the cutoff plus one second. Recorded ${formatDuration(row.recordedTime)}`}
+                        >
+                          Early start
+                        </span>
+                      )}
                     </td>
                     <td className="num muted">{formatGap(row.behindLeader)}</td>
                     <td className="group-start">{row.category ?? '—'}</td>
@@ -103,7 +111,8 @@ export function StageResultsPage() {
             </table>
           </div>
           <p className="muted small">
-            Times slower than the stage cutoff count as the cutoff. Hover over “Cutoff” to see the recorded time.
+            Times slower than the stage cutoff count as the cutoff. Runners who started early count as the cutoff plus one
+            second. Hover over a label to see the recorded time.
             Positions and gaps are shown for the whole field and within each runner's category.
           </p>
         </>
