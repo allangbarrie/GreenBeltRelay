@@ -70,10 +70,11 @@ React app affected by the change. Commit both generated files with the API chang
 
 - 22 stages over a weekend: stages 1-11 on Saturday, 12-22 on Sunday. Each team has 11 runners, and each runner
   runs one stage per day.
-- **Counted times:** each team's entry on a stage counts as follows. Beyond the cutoff each kind gets one second more
-  than the last, so they always place in this order:
+- **Counted times:** each team's entry on a stage counts as follows. By default, beyond the cutoff each kind gets one
+  second more than the last, so they place in this order. Administrators can change the penalties for each event
+  (Admin → Events → the event → Penalties); every result follows the new values straight away.
 
-  | Entry | Counts as |
+  | Entry | Counts as (default penalties) |
   | --- | --- |
   | Finished within the cutoff | the time they ran |
   | Finished over the cutoff, or no time taken | the cutoff (the time they ran, if known, is shown on hover) |

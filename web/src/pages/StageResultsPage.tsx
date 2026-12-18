@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { useStageResults } from '../api/queries'
+import { useCurrentEvent, useStageResults } from '../api/queries'
 import { ErrorMessage, Loading } from '../components/Status'
+import { penaltiesOf, plusSeconds } from '../lib/penalties'
 import { formatDuration, formatGap } from '../lib/time'
 
 export function StageResultsPage() {
   const stageId = Number(useParams().stageId)
   const results = useStageResults(stageId)
+  const penalties = penaltiesOf(useCurrentEvent().data)
   const [category, setCategory] = useState('')
 
   // Filtering happens in the browser: the API already sent every row with its category position.
@@ -96,19 +98,19 @@ export function StageResultsPage() {
                         </span>
                       )}
                       {row.didNotFinish && (
-                        <span className="badge badge--warn" title="Did not finish: counts as the cutoff + 2 seconds">
+                        <span className="badge badge--warn" title={`Did not finish: counts as the cutoff ${plusSeconds(penalties.didNotFinishSeconds)}`}>
                           DNF
                         </span>
                       )}
                       {row.noRunner && (
-                        <span className="badge badge--warn" title="The team had no runner on this stage: counts as the cutoff + 3 seconds">
+                        <span className="badge badge--warn" title={`The team had no runner on this stage: counts as the cutoff ${plusSeconds(penalties.noRunnerSeconds)}`}>
                           No runner
                         </span>
                       )}
                       {row.earlyStart && (
                         <span
                           className="badge"
-                          title={`Started early: counts as the cutoff + 1 second${row.recordedTime ? `. Ran ${formatDuration(row.recordedTime)}` : ''}`}
+                          title={`Started early: counts as the cutoff ${plusSeconds(penalties.earlyStartSeconds)}${row.recordedTime ? `. Ran ${formatDuration(row.recordedTime)}` : ''}`}
                         >
                           Early start
                         </span>
@@ -127,8 +129,8 @@ export function StageResultsPage() {
           <p className="muted small">
             Times slower than the stage cutoff, or not taken, count as the cutoff (hover over a label to see the time they
             ran, if known). Early
-            starters count as the cutoff + 1 second, runners who didn't finish (DNF) + 2 seconds, and teams with no runner
-            + 3 seconds.
+            starters count as the cutoff {plusSeconds(penalties.earlyStartSeconds)}, runners who didn't finish (DNF){' '}
+            {plusSeconds(penalties.didNotFinishSeconds)}, and teams with no runner {plusSeconds(penalties.noRunnerSeconds)}.
             Positions and gaps are shown for the whole field and within each runner's category.
           </p>
         </>

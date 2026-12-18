@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router'
 import type { Schema } from '../api/client'
 import { useCurrentEvent, useLeaderboard } from '../api/queries'
 import { ErrorMessage, Loading } from '../components/Status'
+import { penaltiesOf, plusSeconds } from '../lib/penalties'
 import { formatDuration, formatGap } from '../lib/time'
 
 /** Team standings after any stage. The stage is in the address (?after=4) so a link shows the same table. */
@@ -17,6 +18,7 @@ export function LeaderboardPage() {
   if (board.isError) return <ErrorMessage error={board.error} />
   if (event.isPending || (event.data && board.isPending)) return <Loading />
   if (!event.data || !board.data) return <p>No event yet.</p>
+  const penalties = penaltiesOf(event.data)
 
   const { afterStage, stagesWithResults, rows: allRows } = board.data
   const categories = [...new Set(allRows.map((r) => r.teamCategory))].sort()
@@ -125,7 +127,8 @@ export function LeaderboardPage() {
           </div>
           <p className="muted small">
             Totals add up each team's counted stage times: slow times count as the stage cutoff, early starters as
-            the cutoff + 1 second, runners who didn't finish + 2 seconds and teams with no runner + 3 seconds. A team is only placed once it has a time for every stage so far. Arrows show the
+            the cutoff {plusSeconds(penalties.earlyStartSeconds)}, runners who didn't finish{' '}
+            {plusSeconds(penalties.didNotFinishSeconds)} and teams with no runner {plusSeconds(penalties.noRunnerSeconds)}. A team is only placed once it has a time for every stage so far. Arrows show the
             change since the stage before.
           </p>
         </>

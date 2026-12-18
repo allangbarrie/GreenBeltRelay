@@ -17,6 +17,13 @@ public class Event
     /// </summary>
     public string? ResultsSheetUrl { get; set; }
 
+    // Penalties in seconds beyond the stage cutoff (see Penalties and RaceTime.CountedTime).
+    public int EarlyStartPenaltySeconds { get; set; } = Penalties.DefaultEarlyStartSeconds;
+    public int DidNotFinishPenaltySeconds { get; set; } = Penalties.DefaultDidNotFinishSeconds;
+    public int NoRunnerPenaltySeconds { get; set; } = Penalties.DefaultNoRunnerSeconds;
+
+    public Penalties Penalties => Penalties.FromSeconds(EarlyStartPenaltySeconds, DidNotFinishPenaltySeconds, NoRunnerPenaltySeconds);
+
     public List<Stage> Stages { get; set; } = [];
     public List<Team> Teams { get; set; } = [];
 }

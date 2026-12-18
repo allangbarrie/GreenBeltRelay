@@ -13,24 +13,13 @@ public static partial class RaceTime
     public static TimeSpan ApplyCutoff(TimeSpan? recorded, TimeSpan cutoff) =>
         recorded is { } t && t <= cutoff ? t : cutoff;
 
-    // Beyond the cutoff, each kind of entry gets one more second than the last, so they always rank in this order:
-    // finished within the cutoff (their time), finished over it (the cutoff), early starter, didn't finish, no runner.
-
-    /// <summary>An early starter counts as the cutoff + 1 second, whatever they recorded.</summary>
-    public static readonly TimeSpan EarlyStartPenalty = TimeSpan.FromSeconds(1);
-
-    /// <summary>A runner who started but didn't finish counts as the cutoff + 2 seconds.</summary>
-    public static readonly TimeSpan DidNotFinishPenalty = TimeSpan.FromSeconds(2);
-
-    /// <summary>A team with no runner on the stage counts as the cutoff + 3 seconds.</summary>
-    public static readonly TimeSpan NoRunnerPenalty = TimeSpan.FromSeconds(3);
-
     /// <summary>The time that counts for a runner who started (see the full overload below).</summary>
-    public static TimeSpan CountedTime(TimeSpan? recorded, TimeSpan cutoff, bool startedEarly) =>
-        CountedTime(recorded, cutoff, startedEarly, noRunner: false);
+    public static TimeSpan CountedTime(TimeSpan? recorded, TimeSpan cutoff, bool startedEarly, Penalties? penalties = null) =>
+        CountedTime(recorded, cutoff, startedEarly, noRunner: false, didNotFinish: false, penalties);
 
     /// <summary>
-    /// The time that counts for positions and team totals, for a team's entry on a stage:
+    /// The time that counts for positions and team totals, for a team's entry on a stage. With the default
+    /// <see cref="Penalties"/>:
     /// <list type="bullet">
     /// <item>finished within the cutoff: the time they ran;</item>
     /// <item>finished over the cutoff, or with no time taken: the cutoff (a real time is kept and shown, but doesn't count);</item>
@@ -38,12 +27,17 @@ public static partial class RaceTime
     /// <item>started but didn't finish: the cutoff + 2 seconds (early starter or not);</item>
     /// <item>no runner on the stage: the cutoff + 3 seconds.</item>
     /// </list>
+    /// Each event can set its own penalties; null means the defaults.
     /// </summary>
-    public static TimeSpan CountedTime(TimeSpan? recorded, TimeSpan cutoff, bool startedEarly, bool noRunner, bool didNotFinish = false) =>
-        noRunner ? cutoff + NoRunnerPenalty
-        : didNotFinish ? cutoff + DidNotFinishPenalty
-        : startedEarly ? cutoff + EarlyStartPenalty
-        : ApplyCutoff(recorded, cutoff);
+    public static TimeSpan CountedTime(
+        TimeSpan? recorded, TimeSpan cutoff, bool startedEarly, bool noRunner, bool didNotFinish = false, Penalties? penalties = null)
+    {
+        penalties ??= Penalties.Default;
+        return noRunner ? cutoff + penalties.NoRunner
+            : didNotFinish ? cutoff + penalties.DidNotFinish
+            : startedEarly ? cutoff + penalties.EarlyStart
+            : ApplyCutoff(recorded, cutoff);
+    }
 
     /// <summary>Stages 1-11 are run on Saturday and 12-22 on Sunday.</summary>
     public static Entities.RaceDay DayForStage(int stageNumber, int lastSaturdayStage = 11) =>

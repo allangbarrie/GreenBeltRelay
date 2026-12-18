@@ -6,7 +6,8 @@ import type { Schema } from '../api/client'
 import { useStageResults } from '../api/queries'
 import { StageResultsPage } from './StageResultsPage'
 
-vi.mock('../api/queries', () => ({ useStageResults: vi.fn() }))
+// No event loaded: the page explains the default penalties (1, 2 and 3 seconds).
+vi.mock('../api/queries', () => ({ useStageResults: vi.fn(), useCurrentEvent: () => ({ data: undefined }) }))
 
 type Row = Schema<'StageResultRowDto'>
 

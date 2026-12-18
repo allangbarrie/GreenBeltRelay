@@ -31,6 +31,17 @@ public class RaceTimeTests
             RaceTime.CountedTime(TimeSpan.Parse(recorded), TimeSpan.Parse("02:00:00"), early, noRunner, dnf));
 
     [Fact]
+    public void Penalties_can_be_set_per_event()
+    {
+        var cutoff = TimeSpan.Parse("02:00:00");
+        var penalties = Penalties.FromSeconds(30, 60, 90);
+        Assert.Equal(TimeSpan.Parse("02:00:30"), RaceTime.CountedTime(null, cutoff, startedEarly: true, penalties));
+        Assert.Equal(TimeSpan.Parse("02:01:00"), RaceTime.CountedTime(null, cutoff, false, noRunner: false, didNotFinish: true, penalties));
+        Assert.Equal(TimeSpan.Parse("02:01:30"), RaceTime.CountedTime(null, cutoff, false, noRunner: true, didNotFinish: false, penalties));
+        Assert.Equal(TimeSpan.Parse("01:10:00"), RaceTime.CountedTime(TimeSpan.Parse("01:10:00"), cutoff, false, penalties)); // no effect within the cutoff
+    }
+
+    [Fact]
     public void No_time_counts_as_the_cutoff()
     {
         var cutoff = TimeSpan.Parse("02:00:00");

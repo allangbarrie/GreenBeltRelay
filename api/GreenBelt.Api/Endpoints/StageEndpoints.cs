@@ -187,14 +187,16 @@ public static class StageEndpoints
             })
             .ToListAsync(ct);
 
+        var penalties = await RaceQueries.PenaltiesAsync(db, stage.EventId, ct);
+
         // Early-start flags are per day; this stage's day says which flag applies.
-        // One entry per team, so the team identifies a row. A "no runner" entry counts as the cutoff + 3s.
+        // One entry per team, so the team identifies a row. A "no runner" entry counts as the cutoff + the event's penalty.
         var counted = rows.ToDictionary(
             r => r.TeamId,
             r =>
             {
                 var early = r.Runner is { } x && (stage.Day == RaceDay.Saturday ? x.EarlyStartSaturday : x.EarlyStartSunday);
-                return (Time: RaceTime.CountedTime(r.RecordedTime, stage.Cutoff, early, r.NoRunner, r.DidNotFinish), Early: early);
+                return (Time: RaceTime.CountedTime(r.RecordedTime, stage.Cutoff, early, r.NoRunner, r.DidNotFinish, penalties), Early: early);
             });
 
         var ranked = Ranking.Rank(rows, r => counted[r.TeamId].Time, r => r.Runner?.CategoryId);

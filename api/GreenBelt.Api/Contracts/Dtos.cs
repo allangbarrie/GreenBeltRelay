@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using GreenBelt.Domain;
 using GreenBelt.Domain.Entities;
 
 namespace GreenBelt.Api.Contracts;
@@ -10,7 +11,16 @@ namespace GreenBelt.Api.Contracts;
 // by AddValidation() in Program.cs, which returns a 400 ValidationProblem if they fail.
 
 // ---- Events ----
-public record EventDto(int Id, string Name, int Year, DateOnly StartDate);
+/// <param name="Penalties">Seconds beyond the stage cutoff that each kind of entry counts as. Public, so pages can explain them.</param>
+public record EventDto(int Id, string Name, int Year, DateOnly StartDate, PenaltiesDto Penalties);
+
+/// <summary>Seconds added to the stage cutoff: for an early starter, a runner who didn't finish, and a team with no runner.</summary>
+public record PenaltiesDto(int EarlyStartSeconds, int DidNotFinishSeconds, int NoRunnerSeconds);
+
+public record PenaltiesRequest(
+    [property: Range(0, Penalties.MaxSeconds)] int EarlyStartSeconds,
+    [property: Range(0, Penalties.MaxSeconds)] int DidNotFinishSeconds,
+    [property: Range(0, Penalties.MaxSeconds)] int NoRunnerSeconds);
 
 public record EventRequest(
     [property: Required, StringLength(100)] string Name,

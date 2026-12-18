@@ -23,6 +23,7 @@ public static class ResultChecker
     {
         // A handful of queries load everything the checks need, however many rows there are.
         var stages = await db.Stages.AsNoTracking().Where(s => s.EventId == eventId).ToDictionaryAsync(s => s.Number, ct);
+        var penalties = await Endpoints.RaceQueries.PenaltiesAsync(db, eventId, ct);
         var teams = await db.Teams.Where(t => t.EventId == eventId).Select(t => new TeamRef(t.Id, t.Name)).ToListAsync(ct);
         var bibs = await db.Bibs
             .Where(b => b.EventId == eventId)
@@ -107,11 +108,11 @@ public static class ResultChecker
                 }
                 if (dnf)
                 {
-                    notes.Add($"Did not finish: counts as the cutoff + 2 seconds, {RaceTime.Format(stage.Cutoff + RaceTime.DidNotFinishPenalty)}.");
+                    notes.Add($"Did not finish: counts as the cutoff {Plus(penalties.DidNotFinish)}, {RaceTime.Format(stage.Cutoff + penalties.DidNotFinish)}.");
                 }
                 else if (early)
                 {
-                    notes.Add($"Early starter: counts as the cutoff + 1 second, {RaceTime.Format(stage.Cutoff + RaceTime.EarlyStartPenalty)}.");
+                    notes.Add($"Early starter: counts as the cutoff {Plus(penalties.EarlyStart)}, {RaceTime.Format(stage.Cutoff + penalties.EarlyStart)}.");
                 }
                 else if (time > stage.Cutoff)
                 {
@@ -185,6 +186,10 @@ public static class ResultChecker
     }
 
     public record TeamRef(int Id, string Name);
+
+    /// <summary>"+ 1 second", "+ 2 seconds".</summary>
+    static string Plus(TimeSpan penalty) =>
+        $"+ {penalty.TotalSeconds:0} second{(penalty == TimeSpan.FromSeconds(1) ? "" : "s")}";
 
     /// <summary>For each stage, the teams with no result on it, in stage order. Stages where every team has one are left out.</summary>
     public static List<MissingResultsDto> MissingResults(IEnumerable<Stage> stages, IReadOnlyList<TeamRef> teams, IReadOnlySet<(int TeamId, int StageId)> covered) =>

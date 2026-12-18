@@ -126,7 +126,7 @@ function RunnerForm({ team, categories, runner }: RunnerFormProps) {
         <fieldset className="fieldset">
           <legend>Early start</legend>
           <p className="field__hint">
-            Runners who start early time themselves. Their time counts as the stage cutoff + 1 second, whatever time they run.
+            Runners who start early time themselves. Their time counts as the stage cutoff plus the early-start penalty (normally 1 second), whatever time they run.
           </p>
           <Checkbox
             label="Starts early on Saturday"

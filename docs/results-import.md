@@ -29,7 +29,7 @@ The Results page also shows **Missing results**: for each stage that has any res
 none yet. Each stage links to where you can enter the missing time.
 
 If a team had **no runner** on a stage, choose **Mark no runner** (on the Missing results list, or on the stage's page).
-The team gets a "no runner" entry, shown on the results as "No runner" and counted as the stage cutoff + 3 seconds.
+The team gets a "no runner" entry, shown on the results as "No runner" and counted as the stage cutoff + 3 seconds (the event's no-runner penalty; see Penalties on the event's admin page).
 If the runner's time turns up after all, import or enter it: it replaces the entry, and the preview says so.
 
 To add a missing time or correct one by hand, choose the stage under **Enter or correct results by stage**.
@@ -37,7 +37,7 @@ To add a missing time or correct one by hand, choose the stage under **Enter or 
 ## Sheet layout
 
 Three columns: stage, bib and time (`h:mm:ss`, e.g. `1:02:44`). The stage can be `4` or `Stage 4`. For a runner who
-started but didn't finish, put `DNF` in the time column: they count as the stage cutoff + 2 seconds.
+started but didn't finish, put `DNF` in the time column: they count as the stage cutoff + 2 seconds (the event's DNF penalty).
 
 **Leave the time blank** when a runner finished but no time was taken: timekeepers can't wait at the finish for the
 slowest runners and early starters. The runner counts as the cutoff (or the cutoff + 1 second for an early starter),

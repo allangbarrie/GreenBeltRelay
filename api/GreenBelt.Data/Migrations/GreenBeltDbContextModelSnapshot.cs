@@ -210,10 +210,19 @@ namespace GreenBelt.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("DidNotFinishPenaltySeconds")
+                        .HasColumnType("int");
+
+                    b.Property<int>("EarlyStartPenaltySeconds")
+                        .HasColumnType("int");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("NoRunnerPenaltySeconds")
+                        .HasColumnType("int");
 
                     b.Property<string>("ResultsSheetUrl")
                         .HasMaxLength(500)

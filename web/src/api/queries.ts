@@ -326,6 +326,16 @@ export function useUpdateEvent(eventId: number) {
   })
 }
 
+/** Changing penalties changes every counted time, so everything results-related is refreshed. */
+export function useSetPenalties(eventId: number) {
+  const invalidate = useInvalidateResults()
+  return useMutation({
+    mutationFn: (body: Schema<'PenaltiesRequest'>) =>
+      unwrap(api.PUT('/api/events/{eventId}/penalties', { params: { path: { eventId } }, body })),
+    onSuccess: invalidate,
+  })
+}
+
 export function useDeleteEvent() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -432,7 +442,7 @@ export function useSaveResults(eventId: number) {
 export function useSetResult(stageId: number) {
   const invalidate = useInvalidateResults()
   return useMutation({
-    // A time; null when no time was taken (counts as the cutoff); or didNotFinish (counts as the cutoff + 2 seconds).
+    // A time; null when no time was taken (counts as the cutoff); or didNotFinish (counts as the cutoff + the event's DNF penalty).
     mutationFn: ({ bibNumber, ...body }: { bibNumber: number } & Schema<'SetResultRequest'>) =>
       unwrap(api.PUT('/api/stages/{stageId}/results/{bibNumber}', { params: { path: { stageId, bibNumber } }, body })),
     onSuccess: invalidate,

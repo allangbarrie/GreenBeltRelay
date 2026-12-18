@@ -26,6 +26,7 @@ public static class RaceQueries
     /// </summary>
     public static async Task<List<CountedResult>> CountedResultsAsync(GreenBeltDbContext db, int eventId, CancellationToken ct)
     {
+        var penalties = await PenaltiesAsync(db, eventId, ct);
         var rows = await db.Results
             .Where(r => r.Stage!.EventId == eventId)
             .Select(r => new
@@ -57,9 +58,18 @@ public static class RaceQueries
                 r.Runner?.Name,
                 r.Runner?.CategoryId,
                 r.RecordedTime,
-                RaceTime.CountedTime(r.RecordedTime, r.Cutoff, early, noRunner: r.BibId is null, r.DidNotFinish),
+                RaceTime.CountedTime(r.RecordedTime, r.Cutoff, early, noRunner: r.BibId is null, r.DidNotFinish, penalties),
                 early,
                 r.DidNotFinish);
         }).ToList();
     }
+
+    /// <summary>The event's penalties (the defaults if there's no such event).</summary>
+    public static async Task<Penalties> PenaltiesAsync(GreenBeltDbContext db, int eventId, CancellationToken ct) =>
+        await db.Events
+            .Where(e => e.Id == eventId)
+            .Select(e => new { e.EarlyStartPenaltySeconds, e.DidNotFinishPenaltySeconds, e.NoRunnerPenaltySeconds })
+            .FirstOrDefaultAsync(ct) is { } p
+            ? Penalties.FromSeconds(p.EarlyStartPenaltySeconds, p.DidNotFinishPenaltySeconds, p.NoRunnerPenaltySeconds)
+            : Penalties.Default;
 }

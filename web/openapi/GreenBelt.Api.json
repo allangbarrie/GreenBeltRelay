@@ -146,6 +146,42 @@
         }
       }
     },
+    "/api/events/{eventId}/penalties": {
+      "put": {
+        "tags": [
+          "Events"
+        ],
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PenaltiesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
     "/api/events/{eventId}/stages": {
       "get": {
         "tags": [
@@ -2154,7 +2190,8 @@
           "id",
           "name",
           "year",
-          "startDate"
+          "startDate",
+          "penalties"
         ],
         "type": "object",
         "properties": {
@@ -2172,6 +2209,9 @@
           "startDate": {
             "type": "string",
             "format": "date"
+          },
+          "penalties": {
+            "$ref": "#/components/schemas/PenaltiesDto"
           }
         }
       },
@@ -2731,6 +2771,56 @@
         "type": "object",
         "properties": {
           "added": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "PenaltiesDto": {
+        "required": [
+          "earlyStartSeconds",
+          "didNotFinishSeconds",
+          "noRunnerSeconds"
+        ],
+        "type": "object",
+        "properties": {
+          "earlyStartSeconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "didNotFinishSeconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "noRunnerSeconds": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "PenaltiesRequest": {
+        "required": [
+          "earlyStartSeconds",
+          "didNotFinishSeconds",
+          "noRunnerSeconds"
+        ],
+        "type": "object",
+        "properties": {
+          "earlyStartSeconds": {
+            "maximum": 3600,
+            "minimum": 0,
+            "type": "integer",
+            "format": "int32"
+          },
+          "didNotFinishSeconds": {
+            "maximum": 3600,
+            "minimum": 0,
+            "type": "integer",
+            "format": "int32"
+          },
+          "noRunnerSeconds": {
+            "maximum": 3600,
+            "minimum": 0,
             "type": "integer",
             "format": "int32"
           }

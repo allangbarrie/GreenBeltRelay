@@ -134,6 +134,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/events/{eventId}/penalties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    eventId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PenaltiesRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/events/{eventId}/stages": {
         parameters: {
             query?: never;
@@ -2246,6 +2292,7 @@ export interface components {
             year: number;
             /** Format: date */
             startDate: string;
+            penalties: components["schemas"]["PenaltiesDto"];
         };
         EventRequest: {
             name: string;
@@ -2378,6 +2425,22 @@ export interface components {
         NoRunnerResultDto: {
             /** Format: int32 */
             added: number;
+        };
+        PenaltiesDto: {
+            /** Format: int32 */
+            earlyStartSeconds: number;
+            /** Format: int32 */
+            didNotFinishSeconds: number;
+            /** Format: int32 */
+            noRunnerSeconds: number;
+        };
+        PenaltiesRequest: {
+            /** Format: int32 */
+            earlyStartSeconds: number;
+            /** Format: int32 */
+            didNotFinishSeconds: number;
+            /** Format: int32 */
+            noRunnerSeconds: number;
         };
         /** @enum {unknown} */
         RaceDay: "Saturday" | "Sunday";

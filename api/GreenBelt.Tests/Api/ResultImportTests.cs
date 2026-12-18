@@ -285,6 +285,42 @@ public class ResultImportTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task An_admin_can_change_the_events_penalties()
+    {
+        var admin = await AdminAsync();
+        var stages = (await factory.CreateClient().GetFromJsonAsync<List<StageDto>>($"/api/events/{EventId}/stages", ApiFactory.Json))!;
+        var stage21 = stages.Single(s => s.Number == 21);
+        var url = $"/api/events/{EventId}/penalties";
+
+        // Anyone can see them, as they explain the results; only administrators can change them.
+        var ev = (await factory.CreateClient().GetFromJsonAsync<EventDto>($"/api/events/{EventId}", ApiFactory.Json))!;
+        Assert.Equal(new PenaltiesDto(1, 2, 3), ev.Penalties);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await factory.CreateClient().PutAsJsonAsync(url, new PenaltiesDto(10, 20, 30))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync(url, new PenaltiesDto(-1, 20, 30))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync(url, new PenaltiesDto(1, 2, 3601))).StatusCode);
+
+        await admin.PostAsJsonAsync($"/api/stages/{stage21.Id}/no-runner", new { teamIds = (int[]?)null });
+        try
+        {
+            Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsJsonAsync(url, new PenaltiesDto(10, 20, 30))).StatusCode);
+            Assert.Equal(new PenaltiesDto(10, 20, 30), (await factory.CreateClient().GetFromJsonAsync<EventDto>($"/api/events/{EventId}", ApiFactory.Json))!.Penalties);
+
+            // Counted times follow straight away: they're worked out when read, never stored.
+            Assert.All(await ResultsAsync(21), r => Assert.Equal(stage21.Cutoff + TimeSpan.FromSeconds(30), r.CountedTime));
+            var note = Assert.Single((await PreviewCsvAsync(admin, "21,4,DNF\n")).Rows).Notes;
+            Assert.Contains(note, n => n.StartsWith("Did not finish: counts as the cutoff + 20 seconds"));
+        }
+        finally
+        {
+            await admin.PutAsJsonAsync(url, new PenaltiesDto(1, 2, 3));
+            foreach (var row in await ResultsAsync(21))
+            {
+                await admin.DeleteAsync($"/api/stages/{stage21.Id}/teams/{row.TeamId}/result");
+            }
+        }
+    }
+
+    [Fact]
     public async Task Saving_twice_updates_the_result_instead_of_adding_another()
     {
         var admin = await AdminAsync();
