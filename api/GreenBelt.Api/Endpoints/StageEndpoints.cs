@@ -174,26 +174,29 @@ public static class StageEndpoints
             .Where(r => r.StageId == stageId)
             .Select(r => new
             {
+                r.TeamId,
                 r.RecordedTime,
-                BibNumber = r.Bib!.Number,
-                Team = r.Bib.Team!.Name,
+                NoRunner = r.BibId == null,
+                BibNumber = (int?)r.Bib!.Number,
+                Team = r.Team!.Name,
                 Runner = db.Runners
-                    .Where(x => x.BibId == r.BibId)
+                    .Where(x => r.BibId != null && x.BibId == r.BibId)
                     .Select(x => new { x.FirstName, x.LastName, x.CategoryId, Category = x.Category!.Name, x.EarlyStartSaturday, x.EarlyStartSunday })
                     .FirstOrDefault(),
             })
             .ToListAsync(ct);
 
         // Early-start flags are per day; this stage's day says which flag applies.
+        // One entry per team, so the team identifies a row. A "no runner" entry counts as the cutoff.
         var counted = rows.ToDictionary(
-            r => r.BibNumber,
+            r => r.TeamId,
             r =>
             {
                 var early = r.Runner is { } x && (stage.Day == RaceDay.Saturday ? x.EarlyStartSaturday : x.EarlyStartSunday);
-                return (Time: RaceTime.CountedTime(r.RecordedTime, stage.Cutoff, early), Early: early);
+                return (Time: RaceTime.CountedTime(r.RecordedTime, stage.Cutoff, early, r.NoRunner), Early: early);
             });
 
-        var ranked = Ranking.Rank(rows, r => counted[r.BibNumber].Time, r => r.Runner?.CategoryId);
+        var ranked = Ranking.Rank(rows, r => counted[r.TeamId].Time, r => r.Runner?.CategoryId);
 
         var dto = new StageResultsDto(
             stage.Id,
@@ -201,18 +204,20 @@ public static class StageEndpoints
             stage.Name,
             ranked.Select(x =>
             {
-                var (time, early) = counted[x.Item.BibNumber];
+                var (time, early) = counted[x.Item.TeamId];
                 return new StageResultRowDto(
                     x.Position,
+                    x.Item.TeamId,
                     x.Item.BibNumber,
-                    x.Item.Runner is { } r ? $"{r.FirstName} {r.LastName}" : "Unknown runner",
+                    x.Item.NoRunner ? "No runner" : x.Item.Runner is { } r ? $"{r.FirstName} {r.LastName}" : "Unknown runner",
                     x.Item.Team,
                     x.Item.Runner?.Category,
                     x.CategoryPosition,
                     x.Item.RecordedTime,
                     time,
-                    !early && time != x.Item.RecordedTime,
+                    !early && !x.Item.NoRunner && time != x.Item.RecordedTime,
                     early,
+                    x.Item.NoRunner,
                     x.BehindLeader,
                     x.BehindCategoryLeader);
             }).ToList());

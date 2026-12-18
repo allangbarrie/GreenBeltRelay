@@ -9,7 +9,7 @@ namespace GreenBelt.Api.Endpoints;
 public record CountedResult(
     int StageId,
     int StageNumber,
-    int BibNumber,
+    int? BibNumber,
     int TeamId,
     string? Runner,
     int? CategoryId,
@@ -33,11 +33,12 @@ public static class RaceQueries
                 StageNumber = r.Stage!.Number,
                 r.Stage.Day,
                 r.Stage.Cutoff,
-                BibNumber = r.Bib!.Number,
-                r.Bib.TeamId,
+                BibNumber = (int?)r.Bib!.Number, // null for a "no runner" entry
+                r.TeamId,
+                r.BibId,
                 r.RecordedTime,
                 Runner = db.Runners
-                    .Where(x => x.BibId == r.BibId)
+                    .Where(x => r.BibId != null && x.BibId == r.BibId)
                     .Select(x => new { Name = x.FirstName + " " + x.LastName, x.CategoryId, x.EarlyStartSaturday, x.EarlyStartSunday })
                     .FirstOrDefault(),
             })
@@ -54,7 +55,7 @@ public static class RaceQueries
                 r.Runner?.Name,
                 r.Runner?.CategoryId,
                 r.RecordedTime,
-                RaceTime.CountedTime(r.RecordedTime, r.Cutoff, early),
+                RaceTime.CountedTime(r.RecordedTime, r.Cutoff, early, noRunner: r.BibId is null),
                 early);
         }).ToList();
     }

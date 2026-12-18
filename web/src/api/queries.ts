@@ -438,11 +438,25 @@ export function useSetResult(stageId: number) {
   })
 }
 
-export function useDeleteResult(stageId: number) {
+/** Removes a team's entry on a stage: a runner's time or a "no runner" entry. */
+export function useDeleteTeamResult(stageId: number) {
   const invalidate = useInvalidateResults()
   return useMutation({
-    mutationFn: (bibNumber: number) =>
-      unwrap(api.DELETE('/api/stages/{stageId}/results/{bibNumber}', { params: { path: { stageId, bibNumber } } })),
+    mutationFn: (teamId: number) =>
+      unwrap(api.DELETE('/api/stages/{stageId}/teams/{teamId}/result', { params: { path: { stageId, teamId } } })),
+    onSuccess: invalidate,
+  })
+}
+
+/**
+ * Gives teams with no runner on a stage an entry counted as the cutoff. Without teamIds: every team on the stage
+ * that has no entry yet.
+ */
+export function useAddNoRunner() {
+  const invalidate = useInvalidateResults()
+  return useMutation({
+    mutationFn: ({ stageId, teamIds }: { stageId: number; teamIds?: number[] }) =>
+      unwrap(api.POST('/api/stages/{stageId}/no-runner', { params: { path: { stageId } }, body: { teamIds: teamIds ?? null } })),
     onSuccess: invalidate,
   })
 }

@@ -12,6 +12,7 @@ type Row = Schema<'StageResultRowDto'>
 
 const row = (overrides: Partial<Row>): Row => ({
   position: 1,
+  teamId: 1,
   bibNumber: 1,
   runner: 'Runner',
   team: 'Team',
@@ -21,6 +22,7 @@ const row = (overrides: Partial<Row>): Row => ({
   countedTime: '01:00:00',
   cutoffApplied: false,
   earlyStart: false,
+  noRunner: false,
   behindLeader: '00:00:00',
   behindCategoryLeader: '00:00:00',
   ...overrides,
@@ -31,9 +33,10 @@ const results: Schema<'StageResultsDto'> = {
   stageNumber: 2,
   stageName: 'Staines',
   rows: [
-    row({ position: 1, bibNumber: 16, runner: 'Ash Hughes', category: 'V35 Men', categoryPosition: 1 }),
+    row({ position: 1, teamId: 1, bibNumber: 16, runner: 'Ash Hughes', category: 'V35 Men', categoryPosition: 1 }),
     row({
       position: 2,
+      teamId: 2,
       bibNumber: 61,
       runner: 'Morgan Wright',
       category: 'V35 Women',
@@ -43,6 +46,7 @@ const results: Schema<'StageResultsDto'> = {
     }),
     row({
       position: 3,
+      teamId: 3,
       bibNumber: 91,
       runner: 'Jordan Hall',
       category: 'V35 Men',
@@ -50,6 +54,20 @@ const results: Schema<'StageResultsDto'> = {
       countedTime: '01:04:10',
       behindLeader: '00:04:10',
       behindCategoryLeader: '00:04:10',
+    }),
+    row({
+      position: 4,
+      teamId: 4,
+      bibNumber: null,
+      runner: 'No runner',
+      team: 'Canal Path AC',
+      category: null,
+      categoryPosition: null,
+      recordedTime: '01:45:00',
+      countedTime: '01:45:00',
+      noRunner: true,
+      behindLeader: '00:45:00',
+      behindCategoryLeader: null,
     }),
   ],
 }
@@ -86,6 +104,13 @@ describe('StageResultsPage', () => {
     })
     // A category winner placed second overall: no category gap, but an overall one.
     expect(cellsFor('Morgan Wright')).toMatchObject({ 'Pos.': '2', Behind: '+2:37', 'Cat. pos.': '1', 'Cat. behind': '' })
+  })
+
+  it('shows a team with no runner at the cutoff, without a bib or category', () => {
+    renderPage()
+    const cells = cellsFor('Canal Path AC')
+    expect(cells).toMatchObject({ 'Pos.': '4', Category: '—', 'Cat. pos.': '—', Bib: '—' })
+    expect(cells.Time).toBe('1:45:00Cutoff (no runner)')
   })
 
   it('filtering by category keeps each runner’s overall position', async () => {

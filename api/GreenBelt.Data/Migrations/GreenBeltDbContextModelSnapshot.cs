@@ -241,7 +241,7 @@ namespace GreenBelt.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("BibId")
+                    b.Property<int?>("BibId")
                         .HasColumnType("int");
 
                     b.Property<TimeSpan>("RecordedTime")
@@ -250,11 +250,16 @@ namespace GreenBelt.Data.Migrations
                     b.Property<int>("StageId")
                         .HasColumnType("int");
 
+                    b.Property<int>("TeamId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("BibId");
 
-                    b.HasIndex("StageId", "BibId")
+                    b.HasIndex("TeamId");
+
+                    b.HasIndex("StageId", "TeamId")
                         .IsUnique();
 
                     b.ToTable("Results");
@@ -631,8 +636,7 @@ namespace GreenBelt.Data.Migrations
                     b.HasOne("GreenBelt.Domain.Entities.Bib", "Bib")
                         .WithMany()
                         .HasForeignKey("BibId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("GreenBelt.Domain.Entities.Stage", "Stage")
                         .WithMany()
@@ -640,9 +644,17 @@ namespace GreenBelt.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("GreenBelt.Domain.Entities.Team", "Team")
+                        .WithMany()
+                        .HasForeignKey("TeamId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.Navigation("Bib");
 
                     b.Navigation("Stage");
+
+                    b.Navigation("Team");
                 });
 
             modelBuilder.Entity("GreenBelt.Domain.Entities.Runner", b =>

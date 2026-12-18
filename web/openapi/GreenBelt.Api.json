@@ -734,6 +734,94 @@
         }
       }
     },
+    "/api/stages/{stageId}/no-runner": {
+      "post": {
+        "tags": [
+          "Results"
+        ],
+        "parameters": [
+          {
+            "name": "stageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoRunnerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoRunnerResultDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stages/{stageId}/teams/{teamId}/result": {
+      "delete": {
+        "tags": [
+          "Results"
+        ],
+        "parameters": [
+          {
+            "name": "stageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "teamId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
     "/api/events/{eventId}/leaderboard": {
       "get": {
         "tags": [
@@ -2610,6 +2698,36 @@
           }
         }
       },
+      "NoRunnerRequest": {
+        "required": [
+          "teamIds"
+        ],
+        "type": "object",
+        "properties": {
+          "teamIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        }
+      },
+      "NoRunnerResultDto": {
+        "required": [
+          "added"
+        ],
+        "type": "object",
+        "properties": {
+          "added": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "RaceDay": {
         "enum": [
           "Saturday",
@@ -3134,6 +3252,7 @@
       "StageResultRowDto": {
         "required": [
           "position",
+          "teamId",
           "bibNumber",
           "runner",
           "team",
@@ -3143,6 +3262,7 @@
           "countedTime",
           "cutoffApplied",
           "earlyStart",
+          "noRunner",
           "behindLeader",
           "behindCategoryLeader"
         ],
@@ -3152,8 +3272,15 @@
             "type": "integer",
             "format": "int32"
           },
-          "bibNumber": {
+          "teamId": {
             "type": "integer",
+            "format": "int32"
+          },
+          "bibNumber": {
+            "type": [
+              "null",
+              "integer"
+            ],
             "format": "int32"
           },
           "runner": {
@@ -3187,6 +3314,9 @@
             "type": "boolean"
           },
           "earlyStart": {
+            "type": "boolean"
+          },
+          "noRunner": {
             "type": "boolean"
           },
           "behindLeader": {

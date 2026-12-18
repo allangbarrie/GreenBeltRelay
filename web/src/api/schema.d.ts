@@ -742,6 +742,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stages/{stageId}/no-runner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    stageId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NoRunnerRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NoRunnerResultDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stages/{stageId}/teams/{teamId}/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    stageId: number;
+                    teamId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/events/{eventId}/leaderboard": {
         parameters: {
             query?: never;
@@ -2270,6 +2370,13 @@ export interface components {
             /** Format: int32 */
             eventId: number;
         };
+        NoRunnerRequest: {
+            teamIds: null | number[];
+        };
+        NoRunnerResultDto: {
+            /** Format: int32 */
+            added: number;
+        };
         /** @enum {unknown} */
         RaceDay: "Saturday" | "Sunday";
         RecordBreakerDto: {
@@ -2410,7 +2517,9 @@ export interface components {
             /** Format: int32 */
             position: number;
             /** Format: int32 */
-            bibNumber: number;
+            teamId: number;
+            /** Format: int32 */
+            bibNumber: null | number;
             runner: string;
             team: string;
             category: null | string;
@@ -2420,6 +2529,7 @@ export interface components {
             countedTime: string;
             cutoffApplied: boolean;
             earlyStart: boolean;
+            noRunner: boolean;
             behindLeader: string;
             behindCategoryLeader: null | string;
         };

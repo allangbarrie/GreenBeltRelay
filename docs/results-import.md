@@ -28,6 +28,10 @@ file or the event's Google Sheet:
 The Results page also shows **Missing results**: for each stage that has any results so far, the teams that have
 none yet. Each stage links to where you can enter the missing time.
 
+If a team had **no runner** on a stage, choose **Give cutoff** (on the Missing results list, or on the stage's page).
+The team gets a "no runner" entry, shown on the results as "Cutoff (no runner)" and counted as the stage cutoff.
+If the runner's time turns up after all, import or enter it: it replaces the entry, and the preview says so.
+
 To add a missing time or correct one by hand, choose the stage under **Enter or correct results by stage**.
 
 ## Sheet layout

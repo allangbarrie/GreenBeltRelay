@@ -35,15 +35,17 @@ public static class ResultChecker
             .ToDictionaryAsync(r => r.BibId, ct);
         var saved = await db.Results
             .Where(r => r.Stage!.EventId == eventId)
-            .Select(r => new { r.BibId, r.StageId, r.RecordedTime })
+            .Select(r => new { r.BibId, r.TeamId, r.StageId, r.RecordedTime })
             .ToListAsync(ct);
-        var savedTime = saved.ToDictionary(r => (r.StageId, r.BibId), r => r.RecordedTime);
+        // One entry per team per stage: either a runner's time (BibId set) or a "no runner" entry (BibId null).
+        var savedEntry = saved.ToDictionary(r => (r.StageId, r.TeamId));
 
         // Each runner runs one stage per day, so a bib with two results on the same day is probably a typo.
         // Track the stages each bib has (saved or earlier in this sheet) to spot that.
         var stagesById = stages.Values.ToDictionary(s => s.Id);
         var bibStages = saved
-            .GroupBy(r => r.BibId)
+            .Where(r => r.BibId is not null)
+            .GroupBy(r => r.BibId!.Value)
             .ToDictionary(g => g.Key, g => g.Select(r => stagesById.GetValueOrDefault(r.StageId)).OfType<Stage>().ToHashSet());
         var seen = new Dictionary<(int Stage, int Bib), int>(); // (stage, bib) -> line it first appeared on
 
@@ -70,8 +72,20 @@ public static class ResultChecker
             {
                 seen[(stage!.Number, bib!.Number)] = line.Line;
                 var time = line.Time!.Value;
-                current = savedTime.TryGetValue((stage.Id, bib.Id), out var t) ? t : null;
-                status = current is null ? ImportStatus.New : current == time ? ImportStatus.Unchanged : ImportStatus.Update;
+                var entry = savedEntry.GetValueOrDefault((stage.Id, bib.TeamId));
+                if (entry is { BibId: null })
+                {
+                    // A real time has come in for a team that was given the cutoff: it replaces that entry.
+                    current = entry.RecordedTime;
+                    status = ImportStatus.Update;
+                    notes.Add("Replaces the team's \"no runner\" entry (the cutoff).");
+                }
+                else
+                {
+                    // A different bib's entry for the team is reported in pass 2; here it's treated as new.
+                    current = entry?.BibId == bib.Id ? entry.RecordedTime : null;
+                    status = current is null ? ImportStatus.New : current == time ? ImportStatus.Unchanged : ImportStatus.Update;
+                }
 
                 var early = runner is not null && (stage.Day == RaceDay.Saturday ? runner.EarlyStartSaturday : runner.EarlyStartSunday);
                 if (runner is null)
@@ -105,9 +119,6 @@ public static class ResultChecker
         // ---- Pass 2: one runner per team per stage ----
         // A relay team has one runner on each stage, and team totals add up the team's times on each stage, so a
         // second runner from the same team would be counted twice. Usually it's a mistyped bib.
-        var savedByTeamStage = saved
-            .Where(r => bibById.ContainsKey(r.BibId))
-            .ToLookup(r => (bibById[r.BibId].TeamId, r.StageId), r => bibById[r.BibId].Number);
 
         foreach (var group in rows.Where(r => r.Dto.Status != ImportStatus.Error).GroupBy(r => (r.TeamId!.Value, r.StageId!.Value)).ToList())
         {
@@ -124,10 +135,10 @@ public static class ResultChecker
             }
             else
             {
-                var otherBibs = savedByTeamStage[group.Key].Where(n => n != inSheet[0].Dto.BibNumber).ToList();
-                if (otherBibs.Count > 0)
+                var entry = savedEntry.GetValueOrDefault((group.Key.Item2, group.Key.Item1));
+                if (entry?.BibId is int otherBib && otherBib != inSheet[0].BibId)
                 {
-                    problem = $"{team} already has a result on stage {stageNumber} from bib {string.Join(", ", otherBibs)}. " +
+                    problem = $"{team} already has a result on stage {stageNumber} from bib {bibById[otherBib].Number}. " +
                         "If this one is right, remove that result first.";
                 }
             }
@@ -143,8 +154,7 @@ public static class ResultChecker
 
         // ---- Completeness: every team should have a result on every stage in the sheet ----
         var covered = saved
-            .Where(r => bibById.ContainsKey(r.BibId))
-            .Select(r => (bibById[r.BibId].TeamId, r.StageId))
+            .Select(r => (r.TeamId, r.StageId))
             .Concat(rows.Where(r => r.Dto.Status != ImportStatus.Error).Select(r => (r.TeamId!.Value, r.StageId!.Value)))
             .ToHashSet();
         var stagesInSheet = rows.Where(r => r.StageId is not null).Select(r => stagesById[r.StageId!.Value]).Distinct();
@@ -182,22 +192,27 @@ public static class ResultChecker
     /// </summary>
     public static async Task<SaveResultsDto> SaveAsync(GreenBeltDbContext db, IReadOnlyList<CheckedRow> rows, CancellationToken ct)
     {
+        // An update is the team's existing entry on the stage: a corrected time, or a real result replacing a
+        // "no runner" entry (so the bib is set too).
         var updates = rows.Where(r => r.Dto.Status == ImportStatus.Update).ToList();
         var stageIds = updates.Select(r => r.StageId!.Value).Distinct().ToList();
-        var bibIds = updates.Select(r => r.BibId!.Value).Distinct().ToList();
+        var teamIds = updates.Select(r => r.TeamId!.Value).Distinct().ToList();
         var existing = await db.Results
-            .Where(r => stageIds.Contains(r.StageId) && bibIds.Contains(r.BibId))
-            .ToDictionaryAsync(r => (r.StageId, r.BibId), ct);
+            .Where(r => stageIds.Contains(r.StageId) && teamIds.Contains(r.TeamId))
+            .ToDictionaryAsync(r => (r.StageId, r.TeamId), ct);
 
         foreach (var row in updates)
         {
-            existing[(row.StageId!.Value, row.BibId!.Value)].RecordedTime = row.Dto.RecordedTime!.Value;
+            var result = existing[(row.StageId!.Value, row.TeamId!.Value)];
+            result.BibId = row.BibId;
+            result.RecordedTime = row.Dto.RecordedTime!.Value;
         }
 
         var added = rows.Where(r => r.Dto.Status == ImportStatus.New).ToList();
         db.Results.AddRange(added.Select(r => new Result
         {
             StageId = r.StageId!.Value,
+            TeamId = r.TeamId!.Value,
             BibId = r.BibId!.Value,
             RecordedTime = r.Dto.RecordedTime!.Value,
         }));

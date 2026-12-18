@@ -32,6 +32,13 @@ public static class ResultEndpoints
             .WithTags("Results")
             .RequireAuthorization(Policies.Administrator);
         single.MapPut("/", SetResult);
+
+        // A team's entry on a stage, whoever (if anyone) ran it.
+        var stage = app.MapGroup("/api/stages/{stageId:int}")
+            .WithTags("Results")
+            .RequireAuthorization(Policies.Administrator);
+        stage.MapPost("/no-runner", AddNoRunner);
+        stage.MapDelete("/teams/{teamId:int}/result", DeleteTeamResult);
         single.MapDelete("/", DeleteResult);
     }
 
@@ -135,7 +142,7 @@ public static class ResultEndpoints
 
         var covered = (await db.Results
                 .Where(r => r.Stage!.EventId == eventId)
-                .Select(r => new { r.Bib!.TeamId, r.StageId })
+                .Select(r => new { r.TeamId, r.StageId })
                 .Distinct()
                 .ToListAsync(ct))
             .Select(r => (r.TeamId, r.StageId))
@@ -193,23 +200,24 @@ public static class ResultEndpoints
             return ApiProblems.Invalid("BibNumber", $"Bib {bibNumber} isn't issued to any team.");
         }
 
-        // One runner per team per stage, as the import checks: a second would be counted twice in the team's total.
-        var teammate = await db.Results
-            .Where(r => r.StageId == stageId && r.Bib!.TeamId == bib.TeamId && r.BibId != bib.Id)
-            .Select(r => new { r.Bib!.Number, Team = r.Bib.Team!.Name })
-            .FirstOrDefaultAsync(ct);
-        if (teammate is not null)
+        // The team's entry on this stage, if it has one. One runner per team per stage, as the import checks:
+        // a teammate's result has to be removed first, but a "no runner" entry is simply replaced by the real time.
+        var result = await db.Results
+            .Include(r => r.Bib)
+            .Include(r => r.Team)
+            .FirstOrDefaultAsync(r => r.StageId == stageId && r.TeamId == bib.TeamId, ct);
+        if (result?.Bib is { } other && other.Id != bib.Id)
         {
-            return ApiProblems.Invalid("BibNumber", $"{teammate.Team} already has a result on this stage from bib {teammate.Number}. If this one is right, remove that result first.");
+            return ApiProblems.Invalid("BibNumber", $"{result.Team!.Name} already has a result on this stage from bib {other.Number}. If this one is right, remove that result first.");
         }
 
-        var result = await db.Results.FirstOrDefaultAsync(r => r.StageId == stageId && r.BibId == bib.Id, ct);
         if (result is null)
         {
-            db.Results.Add(new Result { StageId = stageId, BibId = bib.Id, RecordedTime = request.Time });
+            db.Results.Add(new Result { StageId = stageId, TeamId = bib.TeamId, BibId = bib.Id, RecordedTime = request.Time });
         }
         else
         {
+            result.BibId = bib.Id;
             result.RecordedTime = request.Time;
         }
 
@@ -223,6 +231,60 @@ public static class ResultEndpoints
         var deleted = await db.Results
             .Where(r => r.StageId == stageId && r.Bib!.Number == bibNumber)
             .ExecuteDeleteAsync(ct);
+        if (deleted == 0)
+        {
+            return TypedResults.NotFound();
+        }
+
+        await live.ResultsChangedAsync(await db.Stages.Where(s => s.Id == stageId).Select(s => s.EventId).FirstAsync(ct), [stageId]);
+        return TypedResults.NoContent();
+    }
+
+    /// <summary>
+    /// Gives teams that had no runner on a stage an entry counted as the stage cutoff, so they're placed in the
+    /// standings rather than left out. Teams that already have an entry are left alone, so it's safe to repeat.
+    /// </summary>
+    static async Task<Results<Ok<NoRunnerResultDto>, NotFound, ValidationProblem>> AddNoRunner(
+        int stageId, NoRunnerRequest request, GreenBeltDbContext db, ResultsNotifier live, CancellationToken ct)
+    {
+        var stage = await db.Stages.FindAsync([stageId], ct);
+        if (stage is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var teamIds = await db.Teams.Where(t => t.EventId == stage.EventId).Select(t => t.Id).ToListAsync(ct);
+        var requested = request.TeamIds is { Count: > 0 } ids ? ids : teamIds;
+        if (requested.Except(teamIds).Any())
+        {
+            return ApiProblems.Invalid("TeamIds", "Some of those teams aren't in this event.");
+        }
+
+        var withEntry = await db.Results.Where(r => r.StageId == stageId).Select(r => r.TeamId).ToListAsync(ct);
+        var toAdd = requested.Except(withEntry).ToList();
+        db.Results.AddRange(toAdd.Select(teamId => new Result { StageId = stageId, TeamId = teamId, BibId = null, RecordedTime = stage.Cutoff }));
+
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException)
+        {
+            // A result arrived for one of the teams meanwhile; the unique (stage, team) index refused the duplicate.
+            return ApiProblems.Invalid("TeamIds", "Results changed while saving. Try again.");
+        }
+
+        if (toAdd.Count > 0)
+        {
+            await live.ResultsChangedAsync(stage.EventId, [stageId]);
+        }
+        return TypedResults.Ok(new NoRunnerResultDto(toAdd.Count));
+    }
+
+    /// <summary>Removes a team's entry on a stage, a runner's time or a "no runner" entry.</summary>
+    static async Task<Results<NoContent, NotFound>> DeleteTeamResult(int stageId, int teamId, GreenBeltDbContext db, ResultsNotifier live, CancellationToken ct)
+    {
+        var deleted = await db.Results.Where(r => r.StageId == stageId && r.TeamId == teamId).ExecuteDeleteAsync(ct);
         if (deleted == 0)
         {
             return TypedResults.NotFound();

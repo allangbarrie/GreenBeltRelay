@@ -2,6 +2,7 @@ import { useState, type ChangeEvent } from 'react'
 import { Link } from 'react-router'
 import type { Schema } from '../../api/client'
 import {
+  useAddNoRunner,
   useCurrentEvent,
   useMissingResults,
   usePreviewCsv,
@@ -229,21 +230,47 @@ function PreviewTable({ preview }: { preview: Preview }) {
 /** Every team should have a result on every stage: which don't, on stages that have results so far. */
 function MissingOverview({ eventId }: { eventId: number }) {
   const missing = useMissingResults(eventId)
+  const addNoRunner = useAddNoRunner()
   if (missing.isPending) return null
   if (missing.isError) return <ErrorMessage error={missing.error} />
+
+  const giveCutoff = (m: Schema<'MissingResultsDto'>) => {
+    const who = m.teams.length === 1 ? m.teams[0] : `these ${m.teams.length} teams`
+    if (window.confirm(`Stage ${m.stageNumber}: give ${who} a "no runner" entry, counted as the stage cutoff?`)) {
+      addNoRunner.mutate({ stageId: m.stageId })
+    }
+  }
+
   return (
     <section>
       <h2>Missing results</h2>
       {missing.data.length === 0 ? (
         <p>Every team has a result on every stage with results so far.</p>
       ) : (
-        <MissingList intro="Every team runs every stage. These teams have no result yet on a stage that has other results:" missing={missing.data} />
+        <>
+          <FormAlert message={formError(addNoRunner.error)} />
+          <MissingList
+            intro="Every team runs every stage. These teams have no result yet on a stage that has other results. If a team had no runner, give it the cutoff; a real time added later replaces it."
+            missing={missing.data}
+            onGiveCutoff={addNoRunner.isPending ? undefined : giveCutoff}
+          />
+        </>
       )}
     </section>
   )
 }
 
-function MissingList({ heading, intro, missing }: { heading?: string; intro: string; missing: Schema<'MissingResultsDto'>[] }) {
+function MissingList({
+  heading,
+  intro,
+  missing,
+  onGiveCutoff,
+}: {
+  heading?: string
+  intro: string
+  missing: Schema<'MissingResultsDto'>[]
+  onGiveCutoff?: (m: Schema<'MissingResultsDto'>) => void
+}) {
   return (
     <div className="alert alert--warn">
       {heading && <h3>{heading}</h3>}
@@ -255,6 +282,14 @@ function MissingList({ heading, intro, missing }: { heading?: string; intro: str
               Stage {m.stageNumber}, {m.stageName}
             </Link>
             : {m.teams.join(', ')}
+            {onGiveCutoff && (
+              <>
+                {' '}
+                <button type="button" className="link-button" onClick={() => onGiveCutoff(m)}>
+                  Give cutoff<span className="visually-hidden"> on stage {m.stageNumber}</span>
+                </button>
+              </>
+            )}
           </li>
         ))}
       </ul>

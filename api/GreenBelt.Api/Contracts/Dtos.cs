@@ -63,9 +63,11 @@ public record RunnerRequest(
     bool EarlyStartSunday);
 
 // ---- Results ----
+/// <param name="BibNumber">Null for a "no runner" entry: the team had nobody on the stage and gets the cutoff.</param>
 public record StageResultRowDto(
     int Position,
-    int BibNumber,
+    int TeamId,
+    int? BibNumber,
     string Runner,
     string Team,
     string? Category,
@@ -74,6 +76,7 @@ public record StageResultRowDto(
     TimeSpan CountedTime,
     bool CutoffApplied,
     bool EarlyStart,
+    bool NoRunner,
     TimeSpan BehindLeader,
     TimeSpan? BehindCategoryLeader);
 
@@ -129,6 +132,11 @@ public record ResultEntry([property: Range(1, 50)] int StageNumber, [property: R
 public record SaveResultsRequest([property: Required, Length(1, 5000)] List<ResultEntry> Results);
 
 public record SaveResultsDto(int Added, int Updated, int Unchanged);
+
+/// <summary>Give teams a "no runner" entry (the cutoff) on a stage. Null or empty: every team without an entry.</summary>
+public record NoRunnerRequest(List<int>? TeamIds);
+
+public record NoRunnerResultDto(int Added);
 
 /// <summary>An event's results sheet, and the address the sheet must be shared with (null if Google Sheets isn't set up).</summary>
 public record ResultsSheetDto(string? Url, string? ServiceAccountEmail);

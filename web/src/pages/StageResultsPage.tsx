@@ -15,6 +15,7 @@ export function StageResultsPage() {
     [results.data],
   )
   const rows = results.data?.rows.filter((r) => !category || r.category === category) ?? []
+  const runnerCount = rows.filter((r) => !r.noRunner).length
 
   if (results.isPending) return <Loading />
   if (results.isError) return <ErrorMessage error={results.error} />
@@ -45,7 +46,7 @@ export function StageResultsPage() {
               </select>
             </label>
             <span className="muted" aria-live="polite">
-              {rows.length} {rows.length === 1 ? 'runner' : 'runners'}
+              {runnerCount} {runnerCount === 1 ? 'runner' : 'runners'}
             </span>
           </div>
 
@@ -80,15 +81,20 @@ export function StageResultsPage() {
               </thead>
               <tbody>
                 {rows.map((row) => (
-                  <tr key={row.bibNumber}>
+                  <tr key={row.teamId}>
                     <td className="num">{row.position}</td>
-                    <td>{row.runner}</td>
+                    <td className={row.noRunner ? 'muted' : undefined}>{row.runner}</td>
                     <td>{row.team}</td>
                     <td className="num">
                       {formatDuration(row.countedTime)}
                       {row.cutoffApplied && (
                         <span className="badge badge--warn" title={`Recorded ${formatDuration(row.recordedTime)}`}>
                           Cutoff
+                        </span>
+                      )}
+                      {row.noRunner && (
+                        <span className="badge badge--warn" title="The team had no runner on this stage, so it counts as the cutoff">
+                          Cutoff (no runner)
                         </span>
                       )}
                       {row.earlyStart && (
@@ -104,15 +110,15 @@ export function StageResultsPage() {
                     <td className="group-start">{row.category ?? '—'}</td>
                     <td className="num">{row.categoryPosition ?? '—'}</td>
                     <td className="num muted">{formatGap(row.behindCategoryLeader)}</td>
-                    <td className="num muted group-start">{row.bibNumber}</td>
+                    <td className="num muted group-start">{row.bibNumber ?? '—'}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
           <p className="muted small">
-            Times slower than the stage cutoff count as the cutoff. Runners who started early count as the cutoff plus one
-            second. Hover over a label to see the recorded time.
+            Times slower than the stage cutoff count as the cutoff, and so does a team with no runner on the stage. Runners
+            who started early count as the cutoff plus one second. Hover over a label to see the recorded time.
             Positions and gaps are shown for the whole field and within each runner's category.
           </p>
         </>

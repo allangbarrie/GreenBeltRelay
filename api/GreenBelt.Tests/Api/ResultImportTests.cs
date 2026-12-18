@@ -141,6 +141,70 @@ public class ResultImportTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task A_team_with_no_runner_on_a_stage_gets_the_cutoff_until_a_real_time_replaces_it()
+    {
+        var admin = await AdminAsync();
+        var anonymous = factory.CreateClient();
+        var stages = (await anonymous.GetFromJsonAsync<List<StageDto>>($"/api/events/{EventId}/stages", ApiFactory.Json))!;
+        var stage5 = stages.Single(s => s.Number == 5);
+
+        // The sample data leaves the last team without a stage 5 result, so it's missing and unplaced.
+        var missing = (await admin.GetFromJsonAsync<List<MissingResultsDto>>($"/api/events/{EventId}/results/missing"))!;
+        var teamName = Assert.Single(Assert.Single(missing).Teams);
+        var teams = (await anonymous.GetFromJsonAsync<List<TeamSummaryDto>>($"/api/events/{EventId}/teams"))!;
+        var team = teams.Single(t => t.Name == teamName);
+
+        // Give every team without an entry the cutoff; repeating it adds nothing.
+        var added = await admin.PostAsJsonAsync($"/api/stages/{stage5.Id}/no-runner", new { teamIds = (int[]?)null });
+        Assert.Equal(new NoRunnerResultDto(1), await added.Content.ReadFromJsonAsync<NoRunnerResultDto>());
+        var again = await admin.PostAsJsonAsync($"/api/stages/{stage5.Id}/no-runner", new { teamIds = new[] { team.Id } });
+        Assert.Equal(new NoRunnerResultDto(0), await again.Content.ReadFromJsonAsync<NoRunnerResultDto>());
+
+        Assert.Empty((await admin.GetFromJsonAsync<List<MissingResultsDto>>($"/api/events/{EventId}/results/missing"))!);
+        var row = (await ResultsAsync(5)).Single(r => r.TeamId == team.Id);
+        Assert.True(row.NoRunner);
+        Assert.Null(row.BibNumber);
+        Assert.Equal("No runner", row.Runner);
+        Assert.Equal(stage5.Cutoff, row.CountedTime);
+
+        // The team is now placed, with the cutoff counted for stage 5.
+        var board = (await anonymous.GetFromJsonAsync<LeaderboardDto>($"/api/events/{EventId}/leaderboard", ApiFactory.Json))!;
+        Assert.All(board.Rows, r => Assert.NotNull(r.Position));
+
+        // A real time for the team's runner replaces the entry rather than being refused as a second runner.
+        var bib = team.FirstBib!.Value + 4; // bib n of each team runs stage n in the sample data
+        var preview = await PreviewCsvAsync(admin, $"5,{bib},1:30:00\n");
+        var update = Assert.Single(preview.Rows);
+        Assert.Equal(ImportStatus.Update, update.Status);
+        Assert.Contains("Replaces the team's \"no runner\" entry (the cutoff).", update.Notes);
+
+        var saved = await SaveAsync(admin, (5, bib, "01:30:00"));
+        Assert.Equal(new SaveResultsDto(0, 1, 0), await saved.Content.ReadFromJsonAsync<SaveResultsDto>());
+        row = (await ResultsAsync(5)).Single(r => r.TeamId == team.Id);
+        Assert.Equal((false, (int?)bib), (row.NoRunner, row.BibNumber));
+
+        // Back to the sample data: no stage 5 result for this team.
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/stages/{stage5.Id}/teams/{team.Id}/result")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Entering_a_time_by_hand_replaces_a_no_runner_entry()
+    {
+        var admin = await AdminAsync();
+        var stage20 = await StageIdAsync(20);
+        var teams = (await factory.CreateClient().GetFromJsonAsync<List<TeamSummaryDto>>($"/api/events/{EventId}/teams"))!;
+        var team = teams.Single(t => t.FirstBib == 1);
+
+        await admin.PostAsJsonAsync($"/api/stages/{stage20}/no-runner", new { teamIds = new[] { team.Id } });
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsJsonAsync($"/api/stages/{stage20}/results/3", new { time = "00:55:00" })).StatusCode);
+
+        var row = Assert.Single(await ResultsAsync(20));
+        Assert.Equal((false, (int?)3, TimeSpan.Parse("00:55:00")), (row.NoRunner, row.BibNumber, row.RecordedTime));
+
+        await admin.DeleteAsync($"/api/stages/{stage20}/teams/{team.Id}/result");
+    }
+
+    [Fact]
     public async Task Saving_twice_updates_the_result_instead_of_adding_another()
     {
         var admin = await AdminAsync();

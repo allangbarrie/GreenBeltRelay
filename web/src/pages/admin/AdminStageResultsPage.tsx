@@ -1,7 +1,15 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import type { Schema } from '../../api/client'
-import { useDeleteResult, useSetResult, useStage, useStageResults } from '../../api/queries'
+import {
+  useAddNoRunner,
+  useCurrentEvent,
+  useDeleteTeamResult,
+  useSetResult,
+  useStage,
+  useStageResults,
+  useTeams,
+} from '../../api/queries'
 import { FormAlert, TextField } from '../../components/Fields'
 import { ErrorMessage, Loading } from '../../components/Status'
 import { fieldErrors, formError } from '../../lib/forms'
@@ -32,6 +40,7 @@ export function AdminStageResultsPage() {
       </p>
 
       <AddResultForm stageId={stageId} />
+      <TeamsWithoutResult stageId={stageId} cutoff={stage.data.cutoff} rows={results.data.rows} />
 
       <h2>Results ({results.data.rows.length})</h2>
       {results.data.rows.length === 0 ? <p>No results yet.</p> : <ResultTable stageId={stageId} rows={results.data.rows} />}
@@ -94,12 +103,15 @@ function AddResultForm({ stageId }: { stageId: number }) {
 }
 
 function ResultTable({ stageId, rows }: { stageId: number; rows: Schema<'StageResultRowDto'>[] }) {
-  const remove = useDeleteResult(stageId)
+  const remove = useDeleteTeamResult(stageId)
   const [editing, setEditing] = useState<number | null>(null)
 
   const confirmRemove = (row: Schema<'StageResultRowDto'>) => {
-    if (window.confirm(`Remove bib ${row.bibNumber}'s result (${row.runner}, ${formatDuration(row.recordedTime)})?`)) {
-      remove.mutate(row.bibNumber)
+    const what = row.noRunner
+      ? `${row.team}'s "no runner" entry`
+      : `bib ${row.bibNumber}'s result (${row.runner}, ${formatDuration(row.recordedTime)})`
+    if (window.confirm(`Remove ${what}?`)) {
+      remove.mutate(row.teamId)
     }
   }
 
@@ -128,31 +140,34 @@ function ResultTable({ stageId, rows }: { stageId: number; rows: Schema<'StageRe
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.bibNumber}>
+              <tr key={row.teamId}>
                 <td className="num">{row.position}</td>
-                <td className="num">{row.bibNumber}</td>
-                <td>{row.runner}</td>
+                <td className="num">{row.bibNumber ?? '—'}</td>
+                <td className={row.noRunner ? 'muted' : undefined}>{row.runner}</td>
                 <td>{row.team}</td>
-                {editing === row.bibNumber ? (
-                  <EditTimeCells stageId={stageId} row={row} onDone={() => setEditing(null)} />
+                {editing === row.teamId && row.bibNumber !== null ? (
+                  <EditTimeCells stageId={stageId} row={row} bibNumber={row.bibNumber} onDone={() => setEditing(null)} />
                 ) : (
                   <>
                     <td className="num">
                       {formatDuration(row.recordedTime)}
                       {row.earlyStart && <span className="badge badge--warn">Early start</span>}
                       {row.cutoffApplied && <span className="badge badge--warn">Cutoff</span>}
+                      {row.noRunner && <span className="badge badge--warn">Cutoff (no runner)</span>}
                     </td>
                     <td className="actions">
-                      <button type="button" className="link-button" onClick={() => setEditing(row.bibNumber)}>
-                        Edit<span className="visually-hidden"> bib {row.bibNumber}</span>
-                      </button>
+                      {!row.noRunner && (
+                        <button type="button" className="link-button" onClick={() => setEditing(row.teamId)}>
+                          Edit<span className="visually-hidden"> bib {row.bibNumber}</span>
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="link-button link-button--danger"
                         onClick={() => confirmRemove(row)}
                         disabled={remove.isPending}
                       >
-                        Remove<span className="visually-hidden"> bib {row.bibNumber}</span>
+                        Remove<span className="visually-hidden"> {row.team}'s entry</span>
                       </button>
                     </td>
                   </>
@@ -166,19 +181,29 @@ function ResultTable({ stageId, rows }: { stageId: number; rows: Schema<'StageRe
   )
 }
 
-function EditTimeCells({ stageId, row, onDone }: { stageId: number; row: Schema<'StageResultRowDto'>; onDone: () => void }) {
+function EditTimeCells({
+  stageId,
+  row,
+  bibNumber,
+  onDone,
+}: {
+  stageId: number
+  row: Schema<'StageResultRowDto'>
+  bibNumber: number
+  onDone: () => void
+}) {
   const setResult = useSetResult(stageId)
   const [time, setTime] = useState(formatDuration(row.recordedTime))
   const value = toTimeSpan(time)
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    if (value) setResult.mutate({ bibNumber: row.bibNumber, time: value }, { onSuccess: onDone })
+    if (value) setResult.mutate({ bibNumber: bibNumber, time: value }, { onSuccess: onDone })
   }
 
   // Two cells, as the row being replaced has; the form attribute links the button and input outside a <form>
   // element, which can't sit directly inside a table row.
-  const formId = `edit-result-${row.bibNumber}`
+  const formId = `edit-result-${bibNumber}`
   return (
     <>
       <td className="num">
@@ -186,7 +211,7 @@ function EditTimeCells({ stageId, row, onDone }: { stageId: number; row: Schema<
         <input
           form={formId}
           className="input--time"
-          aria-label={`Time for bib ${row.bibNumber}`}
+          aria-label={`Time for bib ${bibNumber}`}
           aria-invalid={!value || undefined}
           inputMode="numeric"
           value={time}
@@ -205,5 +230,56 @@ function EditTimeCells({ stageId, row, onDone }: { stageId: number; row: Schema<
         </button>
       </td>
     </>
+  )
+}
+
+/**
+ * Every team runs every stage. Teams with no entry on this stage can be given a "no runner" entry, which counts as
+ * the cutoff. If their runner's time turns up later, entering or importing it replaces the entry.
+ */
+function TeamsWithoutResult({ stageId, cutoff, rows }: { stageId: number; cutoff: string; rows: Schema<'StageResultRowDto'>[] }) {
+  const event = useCurrentEvent()
+  const teams = useTeams(event.data?.id)
+  const addNoRunner = useAddNoRunner()
+
+  if (!teams.data) return null
+  const withEntry = new Set(rows.map((r) => r.teamId))
+  const without = teams.data.filter((t) => !withEntry.has(t.id))
+  if (without.length === 0) return null
+
+  const give = (teamIds: number[], names: string) => {
+    if (window.confirm(`Give ${names} a "no runner" entry, counted as the cutoff (${formatDuration(cutoff)})?`)) {
+      addNoRunner.mutate({ stageId, teamIds })
+    }
+  }
+
+  return (
+    <section className="alert alert--warn" aria-labelledby="no-result-heading">
+      <h3 id="no-result-heading">No result yet ({without.length})</h3>
+      <p className="small">
+        If a team had no runner on this stage, give it the cutoff time. A real time entered or imported later replaces it.
+      </p>
+      <FormAlert message={formError(addNoRunner.error)} />
+      <ul className="missing-list">
+        {without.map((t) => (
+          <li key={t.id}>
+            {t.name}{' '}
+            <button type="button" className="link-button" onClick={() => give([t.id], t.name)} disabled={addNoRunner.isPending}>
+              Give cutoff<span className="visually-hidden"> to {t.name}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {without.length > 1 && (
+        <button
+          type="button"
+          className="button button--quiet"
+          onClick={() => give(without.map((t) => t.id), `all ${without.length} teams`)}
+          disabled={addNoRunner.isPending}
+        >
+          Give all {without.length} the cutoff
+        </button>
+      )}
+    </section>
   )
 }

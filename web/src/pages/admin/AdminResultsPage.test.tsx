@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Schema } from '../../api/client'
 import {
+  useAddNoRunner,
   useCurrentEvent,
   useMissingResults,
   usePreviewCsv,
@@ -22,6 +23,7 @@ vi.mock('../../api/queries', () => ({
   usePreviewSheet: vi.fn(),
   useSaveResults: vi.fn(),
   useMissingResults: vi.fn(),
+  useAddNoRunner: vi.fn(),
 }))
 
 const row = (overrides: Partial<Schema<'ImportRowDto'>>): Schema<'ImportRowDto'> => ({
@@ -70,6 +72,7 @@ function setup({ sheetUrl = null as string | null } = {}) {
   vi.mocked(usePreviewSheet).mockReturnValue(idle as never)
   vi.mocked(useSaveResults).mockReturnValue({ ...idle, mutate: saveMutate } as never)
   vi.mocked(useMissingResults).mockReturnValue({ data: [], isPending: false, isError: false } as never)
+  vi.mocked(useAddNoRunner).mockReturnValue(idle as never)
 
   const router = createMemoryRouter([{ path: '/admin/results', element: <AdminResultsPage /> }], { initialEntries: ['/admin/results'] })
   render(<RouterProvider router={router} />)

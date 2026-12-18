@@ -183,7 +183,7 @@ public static class TeamEndpoints
         }
 
         // Results are kept safe on purpose (the Result -> Bib relationship is Restrict).
-        if (await db.Results.AnyAsync(r => r.Bib!.TeamId == teamId, ct))
+        if (await db.Results.AnyAsync(r => r.TeamId == teamId, ct))
         {
             return ApiProblems.Conflict("This team has results recorded. Delete its results first.");
         }

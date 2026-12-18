@@ -71,11 +71,16 @@ React app affected by the change. Commit both generated files with the API chang
 - 22 stages over a weekend: stages 1-11 on Saturday, 12-22 on Sunday. Each team has 11 runners, and each runner
   runs one stage per day.
 - **Cutoff:** a time slower than the stage cutoff counts as the cutoff.
+- **One entry per team per stage:** each team has one runner on each stage, and the database enforces one result per
+  team per stage.
+- **No runner:** a team with nobody on a stage is given a "no runner" entry, which counts as the stage cutoff. An
+  administrator adds these from the Missing results list. A real time entered or imported later replaces the entry.
 - **Early start:** slower runners may start their stage early and time themselves. They are flagged per day, and
   their time counts as the stage cutoff plus one second, so they place behind everyone who made the cutoff.
 - **Ties:** equal times share a position (1, 2, 2, 4).
-- **Leaderboard:** a team's total is the sum of its counted stage times. A team is only placed once it has a time for
-  every stage so far; until then it's listed below the placed teams, with the missing stages named.
+- **Leaderboard:** a team's total is the sum of its counted stage times. A team is only placed once it has an entry
+  (a time, or "no runner") for every stage so far. Until then it's listed below the placed teams, with the missing
+  stages named.
 - **Mountains:** each team's total over the mountain stages (flagged per stage), counting those run so far.
 - **Records:** kept per stage number and runner category, across years. The fastest men's and women's records for a
   stage are the fastest record in any category of that sex. The record check leaves out early starters.

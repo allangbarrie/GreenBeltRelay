@@ -146,6 +146,7 @@ public static class DevelopmentSeeder
                 db.Results.Add(new Result
                 {
                     StageId = stage.Id,
+                    TeamId = bib.TeamId,
                     BibId = bib.Id,
                     RecordedTime = TimeSpan.FromSeconds(Math.Round(stage.Cutoff.TotalSeconds * fraction)),
                 });
