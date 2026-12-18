@@ -352,13 +352,3 @@ select {
     color: #0d1a13;
   }
 }
-
-/* A faint divider between groups of columns, e.g. overall vs category results. */
-.group-start {
-  border-left: 1px solid var(--border);
-}
-
-abbr[title] {
-  text-decoration: none;
-  cursor: help;
-}

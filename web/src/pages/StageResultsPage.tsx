@@ -54,26 +54,18 @@ export function StageResultsPage() {
               <thead>
                 <tr>
                   <th scope="col" className="num">
-                    Pos.
+                    {category ? 'Cat.' : 'Pos.'}
                   </th>
                   <th scope="col">Runner</th>
                   <th scope="col">Team</th>
+                  <th scope="col">Category</th>
                   <th scope="col" className="num">
                     Time
                   </th>
                   <th scope="col" className="num">
                     Behind
                   </th>
-                  <th scope="col" className="group-start">
-                    Category
-                  </th>
                   <th scope="col" className="num">
-                    <abbr title="Position in category">Cat. pos.</abbr>
-                  </th>
-                  <th scope="col" className="num">
-                    <abbr title="Time behind the category leader">Cat. behind</abbr>
-                  </th>
-                  <th scope="col" className="num group-start">
                     Bib
                   </th>
                 </tr>
@@ -81,9 +73,10 @@ export function StageResultsPage() {
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.bibNumber}>
-                    <td className="num">{row.position}</td>
+                    <td className="num">{category ? row.categoryPosition : row.position}</td>
                     <td>{row.runner}</td>
                     <td>{row.team}</td>
+                    <td>{row.category ?? '—'}</td>
                     <td className="num">
                       {formatDuration(row.countedTime)}
                       {row.cutoffApplied && (
@@ -92,11 +85,8 @@ export function StageResultsPage() {
                         </span>
                       )}
                     </td>
-                    <td className="num muted">{formatGap(row.behindLeader)}</td>
-                    <td className="group-start">{row.category ?? '—'}</td>
-                    <td className="num">{row.categoryPosition ?? '—'}</td>
-                    <td className="num muted">{formatGap(row.behindCategoryLeader)}</td>
-                    <td className="num muted group-start">{row.bibNumber}</td>
+                    <td className="num muted">{formatGap(category ? row.behindCategoryLeader : row.behindLeader)}</td>
+                    <td className="num muted">{row.bibNumber}</td>
                   </tr>
                 ))}
               </tbody>
@@ -104,7 +94,6 @@ export function StageResultsPage() {
           </div>
           <p className="muted small">
             Times slower than the stage cutoff count as the cutoff. Hover over “Cutoff” to see the recorded time.
-            Positions and gaps are shown for the whole field and within each runner's category.
           </p>
         </>
       )}
