@@ -13,7 +13,16 @@ var builder = WebApplication.CreateBuilder(args);
 // ---- Services ----
 
 builder.Services.AddDbContext<GreenBeltDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("GreenBelt")));
+    options.UseSqlServer(builder.Configuration.GetConnectionString("GreenBelt"), sql =>
+    {
+        // The Azure SQL free database pauses when idle, and the first connection after that fails while it wakes
+        // (about a minute). Retrying transient errors rides that out instead of showing an error page. Not in
+        // Development: a local database never pauses, and retries don't mix with transactions the code opens itself.
+        if (!builder.Environment.IsDevelopment())
+        {
+            sql.EnableRetryOnFailure(maxRetryCount: 6, maxRetryDelay: TimeSpan.FromSeconds(30), errorNumbersToAdd: null);
+        }
+    }));
 
 // Sign-in (cookies and bearer tokens), roles, password rules and authorization policies. See Auth/AuthSetup.cs.
 builder.Services.AddGreenBeltAuth(builder.Environment, builder.Configuration);

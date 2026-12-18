@@ -1,7 +1,8 @@
 # Running in production
 
-How the app is set up to run in Azure. Creating the Azure resources and the deploy workflow come next (phase 6b);
-this page covers what the app itself expects.
+How the site runs in Azure: what the app expects, the Azure resources it uses (all created by
+[`infra/deploy.ps1`](../infra/deploy.ps1) from [`infra/main.bicep`](../infra/main.bicep)), and how a release gets
+there.
 
 ## One site, one address
 
@@ -27,18 +28,19 @@ Caching: `index.html` is sent with `Cache-Control: no-cache`, so browsers always
 
 ## Settings
 
-App Service "Environment variables" become .NET configuration. A double underscore stands for the `:` in a setting
+The deploy script sets all of these; this table says what each is for. App Service "Environment variables" become
+.NET configuration. A double underscore stands for the `:` in a setting
 name, so `Email__SenderAddress` is `Email:SenderAddress`. Secrets go here (or in Key Vault), never in the repository.
 
 | Setting | Example | What it's for |
 |---|---|---|
-| `ConnectionStrings__GreenBelt` | `Server=tcp:greenbelt-sql.database.windows.net,1433;Database=greenbelt;Authentication=Active Directory Default;Encrypt=True` | The Azure SQL database. `Active Directory Default` signs in as the App Service's managed identity, so the connection string holds no password. |
+| `ConnectionStrings__GreenBelt` | `Server=tcp:greenbeltrelay-sql.database.windows.net,1433;Database=greenbelt;Authentication=Active Directory Managed Identity;Encrypt=True` | The Azure SQL database. `Active Directory Managed Identity` signs in as the App Service's own identity, so the connection string holds no password. |
 | `Database__MigrateOnStartup` | `true` | Brings the database up to date when the app starts (below). |
-| `App__PublicUrl` | `https://greenbeltrelay.azurewebsites.net` | The site's address, for links in emails. |
+| `App__PublicUrl` | the site's `https://…azurewebsites.net` address | The site's address, for links in emails. |
 | `Bootstrap__AdminEmail` | an organiser's address | Creates the first administrator in a new database (below). |
 | `Email__ConnectionString` | from the Communication Services resource's "Keys" | Sends account emails. **Secret.** |
 | `Email__SenderAddress` | `DoNotReply@<id>.azurecomm.net` | The address emails come from (the resource's email domain). |
-| `GoogleSheets__ServiceAccountKey` | the service account's JSON key | "Import from sheet". **Secret.** Without it, CSV upload still works. |
+| `GoogleSheets__ServiceAccountKey` | a Key Vault reference to the service account's JSON key | "Import from sheet". **Secret.** Without it, CSV upload still works. |
 
 `ASPNETCORE_ENVIRONMENT` is left unset, which means Production: no sample data, no API explorer, HTTPS-only
 cookies, and HSTS.
@@ -73,15 +75,77 @@ out who has one.
 
 ## Other things App Service needs
 
-- **WebSockets: On** (Configuration → General settings), or live updates fall back to slower long polling.
+`main.bicep` sets these:
+
+- **WebSockets: On**, or live updates fall back to slower long polling.
 - **HTTPS Only: On.**
 - **Health check path:** `/healthz`.
 - **One instance.** Sign-in cookies are encrypted with keys that App Service keeps in its shared `/home` storage, so
   they survive restarts.
 
+## The Azure resources
+
+All in one resource group, `rg-greenbeltrelay` in UK South. Names start with the script's `-Name` (default
+`greenbeltrelay`).
+
+| Resource | Name | What it's for | Cost |
+|---|---|---|---|
+| App Service plan (Linux) | `greenbeltrelay-plan` | The machine the site runs on | B1: roughly £10 a month. F1: free, but sleeps when idle and has daily limits |
+| App Service | `greenbeltrelay` | The site (API and React app) | included in the plan |
+| Azure SQL server and database | `greenbeltrelay-sql` / `greenbelt` | The data | free offer: a monthly allowance; it pauses rather than charges when used up |
+| Key Vault | `greenbeltrelay-kv` | The Google key | pennies (charged per 10,000 reads) |
+| Communication Services and Email | `greenbeltrelay-acs` / `greenbeltrelay-email` | Account emails | a fraction of a penny per email |
+| Managed identity | `greenbeltrelay-github` | Lets the GitHub workflow deploy | free |
+
+How they trust each other, with no passwords anywhere:
+
+- **The web app has its own identity** (a *system-assigned managed identity*). The database has a user for it, and
+  Key Vault lets it read secrets. When the app connects, Azure vouches for it.
+- **The database accepts Entra sign-ins only.** Its administrator is whoever ran the deploy script; there is no SQL
+  username or password to leak.
+- **GitHub deploys with a token, not a key.** Each workflow run asks GitHub for a signed token saying "this is the
+  production environment of allangbarrie/GreenBeltRelay". The `greenbeltrelay-github` identity trusts exactly that
+  (a *federated credential*) and may publish to this one web app. Nothing secret is stored in GitHub.
+- **The email connection string** is copied from the Communication Services resource into the app setting by the
+  deployment itself, so it never passes through a person or the repository.
+
+### Creating or updating them
+
+Sign in to both CLIs first (`az login`, `gh auth login`), then from the repository root:
+
+```powershell
+./infra/deploy.ps1 -AdminEmail <organiser's address>
+```
+
+It is safe to run again: Bicep only changes what differs from the file. Options: `-Sku F1` for the free plan,
+`-Name` for different resource names, `-GoogleSheetsKeyInVault` once the Google key is stored (see
+[results-import.md](results-import.md#give-the-key-to-the-api)), `-SkipGitHub` to leave GitHub alone.
+
+Step 3 opens the database firewall to your computer's address for a moment (found with api.ipify.org) to create the
+web app's database user, then closes it again.
+
+To remove everything: `az group delete --name rg-greenbeltrelay`. Key Vault keeps deleted vaults for 7 days, so
+reusing the same name within a week needs `az keyvault purge --name greenbeltrelay-kv` first.
+
+## Deploying
+
+[`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) runs when CI passes on `main`, so merging a pull
+request publishes it. It can also be started by hand: Actions → Deploy → Run workflow. It:
+
+1. checks out the exact commit CI tested;
+2. builds the React app and publishes the API with it in `wwwroot` (as below);
+3. signs in to Azure with the GitHub token, and deploys;
+4. waits for `/healthz` to answer. The app migrates the database before it starts answering, so a green run means
+   the new release is up.
+
+Until `deploy.ps1` has set the repository's `AZURE_*` variables, the workflow skips itself.
+
+The free database pauses after an hour without use. The first visit after that waits while it wakes up (up to about a
+minute); the app retries rather than showing an error.
+
 ## Building a release by hand
 
-The deploy workflow will do this; it's here so it can be done (and checked) locally:
+The deploy workflow does this; it's here so it can be done (and checked) locally:
 
 ```bash
 cd web && npm ci && npm run build && cd ..
