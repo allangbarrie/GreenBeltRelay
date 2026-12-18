@@ -1,0 +1,120 @@
+using System.Net;
+using System.Text;
+using GreenBelt.Api.Email;
+using GreenBelt.Api.Hosting;
+using GreenBelt.Data;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+
+namespace GreenBelt.Tests.Api;
+
+/// <summary>Serving the React app, the health check, account emails and creating the first administrator.</summary>
+[Collection(ApiCollection.Name)]
+public class HostingTests(ApiFactory factory)
+{
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/leaderboard")]
+    [InlineData("/stages/3")]
+    [InlineData("/admin/results")] // the React app decides who may see admin pages; the page itself is public
+    public async Task Pages_get_the_React_apps_index_html(string path)
+    {
+        var response = await factory.CreateClient().GetAsync(path);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("text/html", response.Content.Headers.ContentType?.MediaType);
+        Assert.Contains(ApiFactory.IndexMarker, await response.Content.ReadAsStringAsync());
+        Assert.True(response.Headers.CacheControl?.NoCache); // always check for a newer build
+    }
+
+    [Fact]
+    public async Task Built_assets_are_cached_for_a_long_time()
+    {
+        var response = await factory.CreateClient().GetAsync("/assets/index-abc123.js");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(TimeSpan.FromDays(365), response.Headers.CacheControl?.MaxAge);
+        Assert.Equal(HttpStatusCode.NotFound, (await factory.CreateClient().GetAsync("/assets/missing.js")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Unknown_api_addresses_are_a_404_not_the_page()
+    {
+        var response = await factory.CreateClient().GetAsync("/api/no-such-thing");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.DoesNotContain(ApiFactory.IndexMarker, await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Health_check_answers_without_signing_in()
+    {
+        var response = await factory.CreateClient().GetAsync("/healthz");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public void Reset_emails_link_to_the_React_reset_page()
+    {
+        var emails = new AccountEmails(Options.Create(new AppOptions { PublicUrl = "https://relay.example.org/" }));
+
+        var email = emails.PasswordReset("sam+test@example.com", "Q2Rl_ZA-");
+
+        Assert.Contains("https://relay.example.org/reset-password?email=sam%2Btest%40example.com&code=Q2Rl_ZA-", email.Text);
+        Assert.Contains("href=\"https://relay.example.org/reset-password?email=sam%2Btest%40example.com&amp;code=Q2Rl_ZA-\"", email.Html);
+    }
+
+    [Fact]
+    public async Task The_first_administrator_is_created_only_when_there_is_none()
+    {
+        using var scope = factory.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+        var db = scope.ServiceProvider.GetRequiredService<GreenBeltDbContext>();
+        var sent = new RecordingTransport();
+        var bootstrap = new AdminBootstrap(users, sent, scope.ServiceProvider.GetRequiredService<AccountEmails>(), NullLogger<AdminBootstrap>.Instance);
+        const string email = "first-admin@example.com";
+
+        // The sample data has an administrator already, and no address means nothing to do.
+        Assert.Equal(AdminBootstrap.Outcome.NotConfigured, await bootstrap.RunAsync(null));
+        Assert.Equal(AdminBootstrap.Outcome.AdministratorExists, await bootstrap.RunAsync(email));
+        Assert.Null(await users.FindByEmailAsync(email));
+
+        // A brand-new database, simulated inside a transaction that's rolled back: take away every administrator.
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        foreach (var admin in await users.GetUsersInRoleAsync(Roles.Administrator))
+        {
+            await users.RemoveFromRoleAsync(admin, Roles.Administrator);
+        }
+
+        Assert.Equal(AdminBootstrap.Outcome.Created, await bootstrap.RunAsync(email));
+
+        var created = await users.FindByEmailAsync(email);
+        Assert.NotNull(created);
+        Assert.True(await users.IsInRoleAsync(created, Roles.Administrator));
+        Assert.False(await users.HasPasswordAsync(created)); // chosen through the emailed link
+
+        // The email's link carries a code the reset endpoint accepts.
+        var (to, content) = Assert.Single(sent.Sent);
+        Assert.Equal(email, to);
+        var code = Uri.UnescapeDataString(content.Text.Split("code=")[1].Split('\n')[0].Trim());
+        var token = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(code));
+        Assert.True((await users.ResetPasswordAsync(created, token, "Chosen-Passw0rd")).Succeeded);
+
+        await transaction.RollbackAsync();
+    }
+
+    class RecordingTransport : IEmailTransport
+    {
+        public List<(string To, EmailContent Content)> Sent { get; } = [];
+        public bool CanSend => true;
+
+        public Task SendAsync(string to, EmailContent content, CancellationToken ct = default)
+        {
+            Sent.Add((to, content));
+            return Task.CompletedTask;
+        }
+    }
+}

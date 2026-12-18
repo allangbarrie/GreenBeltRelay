@@ -4,6 +4,7 @@ import { Layout } from './components/Layout'
 import { RequireAuth } from './components/RequireAuth'
 import { HomePage } from './pages/HomePage'
 import { LeaderboardPage } from './pages/LeaderboardPage'
+import { ForgotPasswordPage, ResetPasswordPage } from './pages/PasswordResetPages'
 import { LoginPage } from './pages/LoginPage'
 import { MountainsPage } from './pages/MountainsPage'
 import { RecordsPage } from './pages/RecordsPage'
@@ -37,6 +38,8 @@ export const router = createBrowserRouter([
       { path: 'records', element: <RecordsPage /> },
       { path: 'teams', element: <TeamsPage /> },
       { path: 'login', element: <LoginPage /> },
+      { path: 'forgot-password', element: <ForgotPasswordPage /> },
+      { path: 'reset-password', element: <ResetPasswordPage /> },
 
       // Signed in only
       {

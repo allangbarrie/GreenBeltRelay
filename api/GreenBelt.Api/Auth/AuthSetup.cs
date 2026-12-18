@@ -1,3 +1,5 @@
+using GreenBelt.Api.Email;
+using GreenBelt.Api.Hosting;
 using GreenBelt.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -12,7 +14,7 @@ public static class Policies
 
 public static class AuthSetup
 {
-    public static IServiceCollection AddGreenBeltAuth(this IServiceCollection services, IHostEnvironment env)
+    public static IServiceCollection AddGreenBeltAuth(this IServiceCollection services, IHostEnvironment env, IConfiguration config)
     {
         // AddIdentityApiEndpoints registers Identity (users, password hashing, lockout) plus two ways to sign in,
         // both handled by the same /api/auth/login endpoint:
@@ -65,10 +67,26 @@ public static class AuthSetup
         // The default is 30 minutes; 1 minute costs one small query per user per minute, which is fine here.
         services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.FromMinutes(1));
 
+        // Account emails (password resets, the first administrator's welcome). Identity calls IEmailSender; it picks
+        // the message, and the transport sends it: written to the console in development, Azure Communication
+        // Services in production once Email settings exist, otherwise nothing (with a warning in the log).
+        services.Configure<AppOptions>(config.GetSection("App"));
+        services.Configure<EmailOptions>(config.GetSection("Email"));
+        services.AddSingleton<AccountEmails>();
+        services.AddTransient<IEmailSender<AppUser>, IdentityEmailSender>();
         if (env.IsDevelopment())
         {
-            services.AddTransient<IEmailSender<AppUser>, LoggingEmailSender>();
+            services.AddSingleton<IEmailTransport, LoggingEmailTransport>();
         }
+        else if (config.GetSection("Email").Get<EmailOptions>() is { IsConfigured: true })
+        {
+            services.AddSingleton<IEmailTransport, AzureEmailTransport>();
+        }
+        else
+        {
+            services.AddSingleton<IEmailTransport, DisabledEmailTransport>();
+        }
+        services.AddScoped<AdminBootstrap>();
 
         services.AddAuthorizationBuilder()
             .AddPolicy(Policies.Administrator, policy => policy.RequireRole(Roles.Administrator))
