@@ -1,5 +1,6 @@
 using GreenBelt.Api.Auth;
 using GreenBelt.Api.Contracts;
+using GreenBelt.Api.Live;
 using GreenBelt.Data;
 using GreenBelt.Domain;
 using GreenBelt.Domain.Entities;
@@ -120,7 +121,8 @@ public static class StageEndpoints
         return TypedResults.Ok(copies.Select(s => new StageDto(s.Id, s.Number, s.Name, s.Day, s.Cutoff, s.IsMountainStage)).ToList());
     }
 
-    static async Task<Results<NoContent, NotFound, ProblemHttpResult>> UpdateStage(int stageId, StageRequest request, GreenBeltDbContext db, CancellationToken ct)
+    static async Task<Results<NoContent, NotFound, ProblemHttpResult>> UpdateStage(
+        int stageId, StageRequest request, GreenBeltDbContext db, ResultsNotifier live, CancellationToken ct)
     {
         var entity = await db.Stages.FindAsync([stageId], ct);
         if (entity is null)
@@ -139,13 +141,21 @@ public static class StageEndpoints
         entity.Cutoff = request.Cutoff;
         entity.IsMountainStage = request.IsMountainStage;
         await db.SaveChangesAsync(ct);
+        await live.ResultsChangedAsync(entity.EventId, [stageId]); // a new cutoff changes counted times
         return TypedResults.NoContent();
     }
 
-    static async Task<Results<NoContent, NotFound>> DeleteStage(int stageId, GreenBeltDbContext db, CancellationToken ct)
+    static async Task<Results<NoContent, NotFound>> DeleteStage(int stageId, GreenBeltDbContext db, ResultsNotifier live, CancellationToken ct)
     {
-        var deleted = await db.Stages.Where(s => s.Id == stageId).ExecuteDeleteAsync(ct);
-        return deleted == 0 ? TypedResults.NotFound() : TypedResults.NoContent();
+        var eventId = await db.Stages.Where(s => s.Id == stageId).Select(s => (int?)s.EventId).FirstOrDefaultAsync(ct);
+        if (eventId is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        await db.Stages.Where(s => s.Id == stageId).ExecuteDeleteAsync(ct);
+        await live.ResultsChangedAsync(eventId.Value, [stageId]);
+        return TypedResults.NoContent();
     }
 
     /// <summary>

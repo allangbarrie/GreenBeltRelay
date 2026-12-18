@@ -1,4 +1,5 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router'
+import { useLiveResults, type LiveStatus } from '../api/live'
 import { useLogout, useMe } from '../api/queries'
 
 export function Layout() {
@@ -6,6 +7,7 @@ export function Layout() {
   const logout = useLogout()
   const navigate = useNavigate()
   const user = me.data
+  const live = useLiveResults()
 
   const signOut = () => logout.mutate(undefined, { onSuccess: () => navigate('/') })
 
@@ -24,9 +26,13 @@ export function Layout() {
             <NavLink to="/" end>
               Results
             </NavLink>
+            <NavLink to="/leaderboard">Leaderboard</NavLink>
+            <NavLink to="/mountains">Mountains</NavLink>
+            <NavLink to="/records">Records</NavLink>
             <NavLink to="/teams">Teams</NavLink>
             {user?.roles.includes('Administrator') && <NavLink to="/admin">Admin</NavLink>}
           </nav>
+          <LiveIndicator status={live} />
           <div className="account">
             {user ? (
               <>
@@ -51,5 +57,23 @@ export function Layout() {
         <Outlet />
       </main>
     </div>
+  )
+}
+
+const liveText: Record<LiveStatus, { label: string; title: string }> = {
+  connecting: { label: 'Connecting…', title: 'Connecting for live updates' },
+  live: { label: 'Live', title: 'Results update on this page as soon as they are saved' },
+  reconnecting: { label: 'Reconnecting…', title: 'Lost the live connection; trying again' },
+  offline: { label: 'Offline', title: 'No live updates right now. Reload the page to see new results.' },
+}
+
+/** Shows whether results will update by themselves. role="status" announces changes to screen readers. */
+function LiveIndicator({ status }: { status: LiveStatus }) {
+  const { label, title } = liveText[status]
+  return (
+    <span className={`live live--${status}`} role="status" title={title}>
+      <span className="live__dot" aria-hidden="true" />
+      {label}
+    </span>
   )
 }

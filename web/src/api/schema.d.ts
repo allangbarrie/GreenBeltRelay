@@ -698,6 +698,306 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/events/{eventId}/leaderboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    afterStage?: number;
+                };
+                header?: never;
+                path: {
+                    eventId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LeaderboardDto"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/events/{eventId}/mountains": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    eventId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MountainsDto"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RecordDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/records/{stageNumber}/{categoryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    stageNumber: number;
+                    categoryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RecordRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    stageNumber: number;
+                    categoryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/events/{eventId}/record-breakers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    eventId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RecordBreakerDto"][];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{teamId}/captain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetCaptainRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/events/{eventId}/teams": {
         parameters: {
             query?: never;
@@ -1739,61 +2039,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/teams/{teamId}/captain": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    teamId: number;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["SetCaptainRequest"];
-                };
-            };
-            responses: {
-                /** @description No Content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1919,11 +2164,51 @@ export interface components {
             email: string;
             isEmailConfirmed: boolean;
         };
+        LeaderboardDto: {
+            /** Format: int32 */
+            afterStage: null | number;
+            stagesWithResults: components["schemas"]["StageRefDto"][];
+            rows: components["schemas"]["LeaderboardRowDto"][];
+        };
+        LeaderboardRowDto: {
+            /** Format: int32 */
+            position: null | number;
+            /** Format: int32 */
+            previousPosition: null | number;
+            /** Format: int32 */
+            teamId: number;
+            team: string;
+            teamCategory: string;
+            /** Format: int32 */
+            categoryPosition: null | number;
+            total: string;
+            behindLeader: null | string;
+            behindCategoryLeader: null | string;
+            missingStages: number[];
+        };
         LoginRequest: {
             email: string;
             password: string;
             twoFactorCode?: null | string;
             twoFactorRecoveryCode?: null | string;
+        };
+        MountainRowDto: {
+            /** Format: int32 */
+            position: null | number;
+            /** Format: int32 */
+            teamId: number;
+            team: string;
+            teamCategory: string;
+            /** Format: int32 */
+            categoryPosition: null | number;
+            stageTimes: (null | string)[];
+            total: string;
+            behindLeader: null | string;
+            missingStages: number[];
+        };
+        MountainsDto: {
+            stages: components["schemas"]["StageRefDto"][];
+            rows: components["schemas"]["MountainRowDto"][];
         };
         MyTeamDto: {
             /** Format: int32 */
@@ -1934,6 +2219,42 @@ export interface components {
         };
         /** @enum {unknown} */
         RaceDay: "Saturday" | "Sunday";
+        RecordBreakerDto: {
+            /** Format: int32 */
+            stageNumber: number;
+            stageName: string;
+            /** Format: int32 */
+            bibNumber: number;
+            runner: string;
+            team: string;
+            /** Format: int32 */
+            categoryId: number;
+            category: string;
+            time: string;
+            recordTime: string;
+            recordHolder: null | string;
+            /** Format: int32 */
+            recordYear: null | number;
+            beatsOverall: boolean;
+        };
+        RecordDto: {
+            /** Format: int32 */
+            stageNumber: number;
+            /** Format: int32 */
+            categoryId: number;
+            category: string;
+            sex: components["schemas"]["Sex"];
+            time: string;
+            holder: null | string;
+            /** Format: int32 */
+            year: null | number;
+        };
+        RecordRequest: {
+            time: string;
+            holder: null | string;
+            /** Format: int32 */
+            year: null | number;
+        };
         RefreshRequest: {
             refreshToken: string;
         };
@@ -2007,6 +2328,8 @@ export interface components {
         SetRoleRequest: {
             role: string;
         };
+        /** @enum {unknown} */
+        Sex: "Male" | "Female";
         StageDto: {
             /** Format: int32 */
             id: number;
@@ -2016,6 +2339,11 @@ export interface components {
             day: components["schemas"]["RaceDay"];
             cutoff: string;
             isMountainStage: boolean;
+        };
+        StageRefDto: {
+            /** Format: int32 */
+            number: number;
+            name: string;
         };
         StageRequest: {
             /** Format: int32 */

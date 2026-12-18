@@ -113,6 +113,7 @@ public class GreenBeltDbContext(DbContextOptions<GreenBeltDbContext> options)
         builder.Entity<StageRecord>(e =>
         {
             e.HasIndex(x => new { x.StageNumber, x.CategoryId }).IsUnique();
+            e.Property(x => x.Holder).HasMaxLength(100);
             e.HasOne(x => x.Category).WithMany().OnDelete(DeleteBehavior.Restrict);
         });
     }

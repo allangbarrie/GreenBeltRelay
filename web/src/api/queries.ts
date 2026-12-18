@@ -14,6 +14,13 @@ export const keys = {
   stage: (stageId: number) => ['stages', stageId] as const,
   stageResults: (stageId: number) => ['stages', stageId, 'results'] as const,
   resultsSheet: (eventId: number) => ['events', eventId, 'results-sheet'] as const,
+  // Everything worked out from an event's results sits under ['events', id, 'standings'], so a results change
+  // can refresh all of it with one prefix.
+  standings: (eventId: number) => ['events', eventId, 'standings'] as const,
+  leaderboard: (eventId: number, afterStage?: number) => ['events', eventId, 'standings', 'leaderboard', afterStage ?? 'latest'] as const,
+  mountains: (eventId: number) => ['events', eventId, 'standings', 'mountains'] as const,
+  recordBreakers: (eventId: number) => ['events', eventId, 'standings', 'record-breakers'] as const,
+  records: ['records'] as const,
   teams: (eventId: number) => ['teams', 'event', eventId] as const,
   team: (teamId: number) => ['teams', teamId] as const,
   categories: ['categories'] as const,
@@ -56,8 +63,38 @@ export function useStageResults(stageId: number) {
   return useQuery({
     queryKey: keys.stageResults(stageId),
     queryFn: () => unwrap(api.GET('/api/stages/{stageId}/results', { params: { path: { stageId } } })),
-    // Results change on race day: refresh every minute while the page is open. Phase 5 replaces this with live push.
-    refetchInterval: 60_000,
+    // No polling: the live connection (api/live.ts) says when this stage's results change.
+  })
+}
+
+/** Team standings after a stage; the latest stage with results when afterStage is undefined. */
+export function useLeaderboard(eventId: number | undefined, afterStage?: number) {
+  return useQuery({
+    queryKey: keys.leaderboard(eventId ?? 0, afterStage),
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/events/{eventId}/leaderboard', {
+          params: { path: { eventId: eventId! }, query: afterStage === undefined ? {} : { afterStage } },
+        }),
+      ),
+    enabled: eventId !== undefined,
+    // While a new stage is loading, keep showing the previous one rather than flashing "Loading…".
+    placeholderData: (previous) => previous,
+  })
+}
+
+export function useMountains(eventId: number | undefined) {
+  return useQuery({
+    queryKey: keys.mountains(eventId ?? 0),
+    queryFn: () => unwrap(api.GET('/api/events/{eventId}/mountains', { params: { path: { eventId: eventId! } } })),
+    enabled: eventId !== undefined,
+  })
+}
+
+export function useRecords() {
+  return useQuery({
+    queryKey: keys.records,
+    queryFn: () => unwrap(api.GET('/api/records')),
   })
 }
 
@@ -360,10 +397,17 @@ export function usePreviewSheet(eventId: number) {
   })
 }
 
-/** Results feed every stage's results page (and, in phase 5, the leaderboards). */
+/**
+ * Results feed every stage's results page and the standings. The live connection would refresh them too, but this
+ * doesn't depend on it, so the admin who made the change always sees it straight away.
+ */
 function useInvalidateResults() {
   const queryClient = useQueryClient()
-  return () => queryClient.invalidateQueries({ queryKey: ['stages'] })
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['stages'] }),
+      queryClient.invalidateQueries({ queryKey: ['events'] }),
+    ])
 }
 
 export function useSaveResults(eventId: number) {
@@ -390,5 +434,29 @@ export function useDeleteResult(stageId: number) {
     mutationFn: (bibNumber: number) =>
       unwrap(api.DELETE('/api/stages/{stageId}/results/{bibNumber}', { params: { path: { stageId, bibNumber } } })),
     onSuccess: invalidate,
+  })
+}
+
+// ---- Records (administrators) ----
+
+export function useRecordBreakers(eventId: number | undefined) {
+  return useQuery({
+    queryKey: keys.recordBreakers(eventId ?? 0),
+    queryFn: () => unwrap(api.GET('/api/events/{eventId}/record-breakers', { params: { path: { eventId: eventId! } } })),
+    enabled: eventId !== undefined,
+  })
+}
+
+export function useSetRecord() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ stageNumber, categoryId, ...body }: { stageNumber: number; categoryId: number } & Schema<'RecordRequest'>) =>
+      unwrap(api.PUT('/api/records/{stageNumber}/{categoryId}', { params: { path: { stageNumber, categoryId } }, body })),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: keys.records }),
+        // A new record changes who counts as a record breaker.
+        queryClient.invalidateQueries({ queryKey: ['events'] }),
+      ]),
   })
 }

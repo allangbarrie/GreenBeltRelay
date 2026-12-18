@@ -131,6 +131,65 @@ public record ResultsSheetDto(string? Url, string? ServiceAccountEmail);
 
 public record ResultsSheetRequest([property: StringLength(500)] string? Url);
 
+// ---- Standings ----
+public record StageRefDto(int Number, string Name);
+
+/// <param name="Position">Null for a team still missing a stage: it can't fairly be placed yet.</param>
+/// <param name="PreviousPosition">Position after the stage before, to show who moved up or down.</param>
+public record LeaderboardRowDto(
+    int? Position,
+    int? PreviousPosition,
+    int TeamId,
+    string Team,
+    string TeamCategory,
+    int? CategoryPosition,
+    TimeSpan Total,
+    TimeSpan? BehindLeader,
+    TimeSpan? BehindCategoryLeader,
+    IReadOnlyList<int> MissingStages);
+
+/// <param name="AfterStage">The stage the totals run up to; null when there are no results yet.</param>
+/// <param name="StagesWithResults">Stages that have any results, for choosing "after stage N".</param>
+public record LeaderboardDto(int? AfterStage, IReadOnlyList<StageRefDto> StagesWithResults, IReadOnlyList<LeaderboardRowDto> Rows);
+
+/// <param name="StageTimes">The team's counted time on each mountain stage, in the same order as MountainsDto.Stages.</param>
+public record MountainRowDto(
+    int? Position,
+    int TeamId,
+    string Team,
+    string TeamCategory,
+    int? CategoryPosition,
+    IReadOnlyList<TimeSpan?> StageTimes,
+    TimeSpan Total,
+    TimeSpan? BehindLeader,
+    IReadOnlyList<int> MissingStages);
+
+/// <param name="Stages">Every mountain stage. Totals count those with results so far.</param>
+public record MountainsDto(IReadOnlyList<StageRefDto> Stages, IReadOnlyList<MountainRowDto> Rows);
+
+// ---- Records ----
+public record RecordDto(int StageNumber, int CategoryId, string Category, Sex Sex, TimeSpan Time, string? Holder, int? Year);
+
+public record RecordRequest(TimeSpan Time, [property: StringLength(100)] string? Holder, [property: Range(1950, 2100)] int? Year);
+
+/// <summary>
+/// A result this year faster than the course record for its stage and category: a candidate for the records page.
+/// BeatsOverall: also faster than every record on the stage for runners of the same sex.
+/// </summary>
+public record RecordBreakerDto(
+    int StageNumber,
+    string StageName,
+    int BibNumber,
+    string Runner,
+    string Team,
+    int CategoryId,
+    string Category,
+    TimeSpan Time,
+    TimeSpan RecordTime,
+    string? RecordHolder,
+    int? RecordYear,
+    bool BeatsOverall);
+
 // ---- Auth and users ----
 public record MyTeamDto(int Id, string Name, int EventId);
 

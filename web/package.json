@@ -14,6 +14,7 @@
     "gen:api": "npx --yes -p openapi-typescript@7.13.0 -p typescript@5 openapi-typescript openapi/GreenBelt.Api.json -o src/api/schema.d.ts"
   },
   "dependencies": {
+    "@microsoft/signalr": "^11.0.0",
     "@tanstack/react-query": "^5.108.8",
     "openapi-fetch": "^0.17.0",
     "react": "^19.3.1",

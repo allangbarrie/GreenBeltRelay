@@ -74,8 +74,24 @@ React app affected by the change. Commit both generated files with the API chang
 - **Early start:** slower runners may start their stage early and time themselves. They are flagged per day, and
   their time counts as the stage cutoff plus one second, so they place behind everyone who made the cutoff.
 - **Ties:** equal times share a position (1, 2, 2, 4).
+- **Leaderboard:** a team's total is the sum of its counted stage times. A team is only placed once it has a time for
+  every stage so far; until then it's listed below the placed teams, with the missing stages named.
+- **Mountains:** each team's total over the mountain stages (flagged per stage), counting those run so far.
+- **Records:** kept per stage number and runner category, across years. The fastest men's and women's records for a
+  stage are the fastest record in any category of that sex. The record check leaves out early starters.
 
-The rules live in `api/GreenBelt.Domain/RaceTime.cs` and `Ranking.cs`, with unit tests.
+The rules live in `api/GreenBelt.Domain/` (`RaceTime.cs`, `Ranking.cs`, `TeamStandings.cs`), with unit tests.
+Standings are computed from the results on every request, so a corrected result shows everywhere straight away.
+
+## Live updates
+
+Browsers keep a SignalR connection to `/hubs/results`, using WebSockets where possible and falling back to Server-Sent
+Events or long polling. When results change, the API sends `ResultsChanged { eventId, stageIds }`. Each open page then
+refetches its own data through the normal API, so the message carries no results itself.
+
+The header shows the connection state: Live, Reconnecting or Offline. After a reconnect the page refetches everything,
+in case it missed a message. The Vite proxy forwards `/hubs` with WebSockets enabled. In Azure, turn on WebSockets for
+the App Service (phase 6).
 
 ## Results import
 
@@ -89,6 +105,8 @@ for the sheet layout and the one-off Google service account setup.
 |---|---|---|---|
 | Events, stages, team list, results | read | read | read and change |
 | Import results (CSV or Google Sheet), correct results | - | - | yes |
+| Leaderboard, mountains, records | read | read | read |
+| Check record breakers, accept or edit records | - | - | yes |
 | A team's runners and bibs | - | own teams only | all teams |
 | Add, edit and remove runners; rename the team | - | own teams only | all teams |
 | Create and delete teams, assign captains | - | - | yes |

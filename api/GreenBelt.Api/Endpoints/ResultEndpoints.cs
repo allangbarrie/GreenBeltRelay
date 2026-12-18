@@ -1,6 +1,7 @@
 using GreenBelt.Api.Auth;
 using GreenBelt.Api.Contracts;
 using GreenBelt.Api.Import;
+using GreenBelt.Api.Live;
 using GreenBelt.Data;
 using GreenBelt.Domain;
 using GreenBelt.Domain.Entities;
@@ -79,7 +80,7 @@ public static class ResultEndpoints
     /// date (someone else saved results since) and the API can't trust what a client sends.
     /// </summary>
     static async Task<Results<Ok<SaveResultsDto>, NotFound, ValidationProblem, ProblemHttpResult>> SaveResults(
-        int eventId, SaveResultsRequest request, GreenBeltDbContext db, CancellationToken ct)
+        int eventId, SaveResultsRequest request, GreenBeltDbContext db, ResultsNotifier live, CancellationToken ct)
     {
         if (!await db.Events.AnyAsync(e => e.Id == eventId, ct))
         {
@@ -101,15 +102,23 @@ public static class ResultEndpoints
             return TypedResults.ValidationProblem(errors, detail: "Some results can't be saved. Preview the import again.");
         }
 
+        SaveResultsDto saved;
         try
         {
-            return TypedResults.Ok(await ResultChecker.SaveAsync(db, rows, ct));
+            saved = await ResultChecker.SaveAsync(db, rows, ct);
         }
         catch (DbUpdateException)
         {
             // Someone saved a result for the same stage and bib between our check and our save.
             return ApiProblems.Conflict("Results were changed while saving. Preview the import again.");
         }
+
+        var changed = rows.Where(r => r.Dto.Status is ImportStatus.New or ImportStatus.Update).Select(r => r.StageId!.Value).ToList();
+        if (changed.Count > 0)
+        {
+            await live.ResultsChangedAsync(eventId, changed);
+        }
+        return TypedResults.Ok(saved);
     }
 
     static string FormatForSheet(TimeSpan time) => time > TimeSpan.Zero ? RaceTime.Format(time) : time.ToString();
@@ -140,7 +149,7 @@ public static class ResultEndpoints
     }
 
     static async Task<Results<NoContent, NotFound, ValidationProblem>> SetResult(
-        int stageId, int bibNumber, SetResultRequest request, GreenBeltDbContext db, CancellationToken ct)
+        int stageId, int bibNumber, SetResultRequest request, GreenBeltDbContext db, ResultsNotifier live, CancellationToken ct)
     {
         var stage = await db.Stages.FindAsync([stageId], ct);
         if (stage is null)
@@ -169,14 +178,21 @@ public static class ResultEndpoints
         }
 
         await db.SaveChangesAsync(ct);
+        await live.ResultsChangedAsync(stage.EventId, [stageId]);
         return TypedResults.NoContent();
     }
 
-    static async Task<Results<NoContent, NotFound>> DeleteResult(int stageId, int bibNumber, GreenBeltDbContext db, CancellationToken ct)
+    static async Task<Results<NoContent, NotFound>> DeleteResult(int stageId, int bibNumber, GreenBeltDbContext db, ResultsNotifier live, CancellationToken ct)
     {
         var deleted = await db.Results
             .Where(r => r.StageId == stageId && r.Bib!.Number == bibNumber)
             .ExecuteDeleteAsync(ct);
-        return deleted == 0 ? TypedResults.NotFound() : TypedResults.NoContent();
+        if (deleted == 0)
+        {
+            return TypedResults.NotFound();
+        }
+
+        await live.ResultsChangedAsync(await db.Stages.Where(s => s.Id == stageId).Select(s => s.EventId).FirstAsync(ct), [stageId]);
+        return TypedResults.NoContent();
     }
 }

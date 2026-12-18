@@ -3,10 +3,14 @@ import { AdminLayout } from './components/AdminLayout'
 import { Layout } from './components/Layout'
 import { RequireAuth } from './components/RequireAuth'
 import { HomePage } from './pages/HomePage'
+import { LeaderboardPage } from './pages/LeaderboardPage'
 import { LoginPage } from './pages/LoginPage'
+import { MountainsPage } from './pages/MountainsPage'
+import { RecordsPage } from './pages/RecordsPage'
 import { AdminAccountsPage } from './pages/admin/AdminAccountsPage'
 import { AdminEventPage } from './pages/admin/AdminEventPage'
 import { AdminEventsPage } from './pages/admin/AdminEventsPage'
+import { AdminRecordsPage } from './pages/admin/AdminRecordsPage'
 import { AdminResultsPage } from './pages/admin/AdminResultsPage'
 import { AdminStageResultsPage } from './pages/admin/AdminStageResultsPage'
 import { AdminTeamsPage } from './pages/admin/AdminTeamsPage'
@@ -28,6 +32,9 @@ export const router = createBrowserRouter([
       // Public
       { index: true, element: <HomePage /> },
       { path: 'stages/:stageId', element: <StageResultsPage /> },
+      { path: 'leaderboard', element: <LeaderboardPage /> },
+      { path: 'mountains', element: <MountainsPage /> },
+      { path: 'records', element: <RecordsPage /> },
       { path: 'teams', element: <TeamsPage /> },
       { path: 'login', element: <LoginPage /> },
 
@@ -53,6 +60,7 @@ export const router = createBrowserRouter([
               { index: true, element: <Navigate to="results" replace /> },
               { path: 'results', element: <AdminResultsPage /> },
               { path: 'results/:stageId', element: <AdminStageResultsPage /> },
+              { path: 'records', element: <AdminRecordsPage /> },
               { path: 'events', element: <AdminEventsPage /> },
               { path: 'events/:eventId', element: <AdminEventPage /> },
               { path: 'events/:eventId/stages/new', element: <StageFormPage /> },

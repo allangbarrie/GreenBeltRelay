@@ -49,6 +49,7 @@ public static class DevelopmentSeeder
         var userManager = services.GetRequiredService<UserManager<AppUser>>();
 
         await SeedEventAsync(db, ct);
+        await SeedRecordsAsync(db, ct);
         await EnsureUserAsync(userManager, AdminEmail, Roles.Administrator);
         var captain = await EnsureUserAsync(userManager, CaptainEmail, Roles.Captain);
         var otherCaptain = await EnsureUserAsync(userManager, OtherCaptainEmail, Roles.Captain);
@@ -126,13 +127,20 @@ public static class DevelopmentSeeder
 
         await db.SaveChangesAsync(ct);
 
-        // Results for the first three stages: bib n of each team runs stage n.
+        // Results for the first five stages (4 and 5 are mountain stages): bib n of each team runs stage n.
         // Times range from fast to a little over the cutoff, so the cutoff rule shows up in the data.
+        // The last team has no stage 5 result yet, to show how the standings treat a team that's behind.
         var bibs = await db.Bibs.Where(b => b.EventId == ev.Id).ToListAsync(ct);
-        foreach (var stage in ev.Stages.Where(s => s.Number <= 3))
+        var lastTeamId = bibs.Max(b => b.TeamId);
+        foreach (var stage in ev.Stages.Where(s => s.Number <= 5))
         {
             foreach (var teamBibs in bibs.GroupBy(b => b.TeamId))
             {
+                if (stage.Number == 5 && teamBibs.Key == lastTeamId)
+                {
+                    continue;
+                }
+
                 var bib = teamBibs.OrderBy(b => b.Number).ElementAt(stage.Number - 1);
                 var fraction = 0.55 + random.NextDouble() * 0.5; // 55%-105% of the cutoff
                 db.Results.Add(new Result
@@ -140,6 +148,39 @@ public static class DevelopmentSeeder
                     StageId = stage.Id,
                     BibId = bib.Id,
                     RecordedTime = TimeSpan.FromSeconds(Math.Round(stage.Cutoff.TotalSeconds * fraction)),
+                });
+            }
+        }
+
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>
+    /// Invented course records for every stage and category, set so that some of the sample results beat them
+    /// and the record check has something to show.
+    /// </summary>
+    static async Task SeedRecordsAsync(GreenBeltDbContext db, CancellationToken ct)
+    {
+        if (await db.StageRecords.AnyAsync(ct))
+        {
+            return;
+        }
+
+        // Fraction of the stage cutoff for categories 1-10 (Senior Men ... V65 Women).
+        double[] pace = [0.60, 0.66, 0.62, 0.68, 0.65, 0.72, 0.70, 0.78, 0.76, 0.85];
+        var random = new Random(1987);
+        for (var stage = 1; stage <= Course.Length; stage++)
+        {
+            var cutoff = TimeSpan.Parse(Course[stage - 1].Cutoff);
+            for (var category = 1; category <= pace.Length; category++)
+            {
+                db.StageRecords.Add(new StageRecord
+                {
+                    StageNumber = stage,
+                    CategoryId = category,
+                    Time = TimeSpan.FromSeconds(Math.Round(cutoff.TotalSeconds * pace[category - 1] * (0.97 + random.NextDouble() * 0.06))),
+                    Holder = $"{FirstNames[random.Next(FirstNames.Length)]} {LastNames[random.Next(LastNames.Length)]}",
+                    Year = random.Next(2005, 2027),
                 });
             }
         }
