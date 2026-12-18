@@ -1,5 +1,6 @@
 using GreenBelt.Data;
 using GreenBelt.Domain.Entities;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace GreenBelt.Api.Development;
@@ -32,7 +33,51 @@ public static class DevelopmentSeeder
     static readonly string[] FirstNames = ["Alex", "Sam", "Jo", "Chris", "Pat", "Robin", "Jamie", "Morgan", "Taylor", "Casey", "Jordan", "Riley", "Ash", "Drew", "Charlie"];
     static readonly string[] LastNames = ["Smith", "Jones", "Taylor", "Brown", "Wilson", "Evans", "Thomas", "Roberts", "Walker", "Wright", "Green", "Hall", "Wood", "Clarke", "Hughes"];
 
-    public static async Task SeedAsync(GreenBeltDbContext db, CancellationToken ct = default)
+    /// <summary>
+    /// Development-only sign-ins. Safe to publish because they exist only in local development databases;
+    /// production accounts are created by an administrator (phase 6 covers creating the first one).
+    /// </summary>
+    public const string DevPassword = "GreenBelt-Dev1";
+    public const string AdminEmail = "admin@example.com";
+    public const string CaptainEmail = "captain@example.com";
+    public const string OtherCaptainEmail = "captain2@example.com";
+
+    public static async Task SeedAsync(IServiceProvider services, CancellationToken ct = default)
+    {
+        var db = services.GetRequiredService<GreenBeltDbContext>();
+        var userManager = services.GetRequiredService<UserManager<AppUser>>();
+
+        await SeedEventAsync(db, ct);
+        await EnsureUserAsync(userManager, AdminEmail, Roles.Administrator);
+        var captain = await EnsureUserAsync(userManager, CaptainEmail, Roles.Captain);
+        var otherCaptain = await EnsureUserAsync(userManager, OtherCaptainEmail, Roles.Captain);
+
+        // captain@example.com runs both Riverside teams; captain2@example.com runs Hilltop Harriers.
+        await db.Teams.Where(t => t.Name.StartsWith("Riverside Runners") && t.CaptainUserId == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.CaptainUserId, captain.Id), ct);
+        await db.Teams.Where(t => t.Name == "Hilltop Harriers" && t.CaptainUserId == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.CaptainUserId, otherCaptain.Id), ct);
+    }
+
+    static async Task<AppUser> EnsureUserAsync(UserManager<AppUser> userManager, string email, string role)
+    {
+        if (await userManager.FindByEmailAsync(email) is { } existing)
+        {
+            return existing;
+        }
+
+        var user = new AppUser { UserName = email, Email = email, EmailConfirmed = true };
+        var result = await userManager.CreateAsync(user, DevPassword);
+        if (!result.Succeeded)
+        {
+            throw new InvalidOperationException($"Couldn't create {email}: {string.Join(" ", result.Errors.Select(e => e.Description))}");
+        }
+
+        await userManager.AddToRoleAsync(user, role);
+        return user;
+    }
+
+    static async Task SeedEventAsync(GreenBeltDbContext db, CancellationToken ct)
     {
         if (await db.Events.AnyAsync(ct))
         {

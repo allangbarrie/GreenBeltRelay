@@ -1,0 +1,82 @@
+using GreenBelt.Data;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+
+namespace GreenBelt.Api.Auth;
+
+/// <summary>Named authorization policies, used with .RequireAuthorization(Policies.X) on endpoints.</summary>
+public static class Policies
+{
+    public const string Administrator = "Administrator";
+}
+
+public static class AuthSetup
+{
+    public static IServiceCollection AddGreenBeltAuth(this IServiceCollection services, IHostEnvironment env)
+    {
+        // AddIdentityApiEndpoints registers Identity (users, password hashing, lockout) plus two ways to sign in,
+        // both handled by the same /api/auth/login endpoint:
+        //   - a cookie        (POST /login?useCookies=true): the browser stores and sends it automatically
+        //   - a bearer token  (POST /login): the client keeps the token and sends "Authorization: Bearer ..."
+        // The React app will use the cookie (phase 3); bearer tokens suit scripts and tests.
+        services
+            .AddIdentityApiEndpoints<AppUser>(options =>
+            {
+                options.Password.RequiredLength = 8;
+                options.Password.RequireDigit = true;
+                options.Password.RequireLowercase = true;
+                options.Password.RequireUppercase = true;
+                options.Password.RequireNonAlphanumeric = false;
+                options.User.RequireUniqueEmail = true;
+                options.Lockout.MaxFailedAccessAttempts = 5;          // slows down password guessing
+                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+            })
+            .AddRoles<IdentityRole>() // puts each user's roles into their sign-in as role claims
+            .AddEntityFrameworkStores<GreenBeltDbContext>();
+
+        services.AddTransient<IPasswordValidator<AppUser>, ExtraPasswordRules>();
+
+        services.ConfigureApplicationCookie(options =>
+        {
+            options.Cookie.Name = "greenbelt.auth";
+            options.Cookie.HttpOnly = true;                         // JavaScript can't read it, so an XSS bug can't steal it
+            options.Cookie.SameSite = SameSiteMode.Strict;          // never sent with requests from other sites: blocks CSRF
+            options.Cookie.SecurePolicy = env.IsDevelopment()
+                ? CookieSecurePolicy.SameAsRequest                  // local http://localhost
+                : CookieSecurePolicy.Always;                        // HTTPS only in production
+            options.ExpireTimeSpan = TimeSpan.FromHours(8);
+            options.SlidingExpiration = true;
+
+            // An MVC site redirects to a login page; an API should just answer 401/403 and let the SPA decide what to show.
+            options.Events.OnRedirectToLogin = context =>
+            {
+                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                return Task.CompletedTask;
+            };
+            options.Events.OnRedirectToAccessDenied = context =>
+            {
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                return Task.CompletedTask;
+            };
+        });
+
+        // How often a signed-in cookie is re-checked against the database. A role change, password reset or
+        // deleted account updates the user's "security stamp"; the next check then signs the old cookie out.
+        // The default is 30 minutes; 1 minute costs one small query per user per minute, which is fine here.
+        services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.FromMinutes(1));
+
+        if (env.IsDevelopment())
+        {
+            services.AddTransient<IEmailSender<AppUser>, LoggingEmailSender>();
+        }
+
+        services.AddAuthorizationBuilder()
+            .AddPolicy(Policies.Administrator, policy => policy.RequireRole(Roles.Administrator))
+            // Secure by default: an endpoint that doesn't say otherwise requires a signed-in user.
+            // Public endpoints have to opt out explicitly with .AllowAnonymous(), so forgetting to protect
+            // a new endpoint fails safe. (The old app's [Authorize] without roles let any captain into admin pages.)
+            .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+
+        return services;
+    }
+}

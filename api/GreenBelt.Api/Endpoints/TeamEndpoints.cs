@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using GreenBelt.Api.Auth;
 using GreenBelt.Api.Contracts;
 using GreenBelt.Data;
 using GreenBelt.Domain.Entities;
@@ -11,13 +13,16 @@ public static class TeamEndpoints
     public static void MapTeamEndpoints(this IEndpointRouteBuilder app)
     {
         var byEvent = app.MapGroup("/api/events/{eventId:int}/teams").WithTags("Teams");
-        byEvent.MapGet("/", ListTeams);
-        byEvent.MapPost("/", CreateTeam);
+        // Team list is public (team names appear in results). Creating and deleting teams is for administrators.
+        // Viewing a team's runners and editing the team or its runners is for that team's captain or an administrator,
+        // checked inside each endpoint with TeamAccess because it depends on which team it is.
+        byEvent.MapGet("/", ListTeams).AllowAnonymous();
+        byEvent.MapPost("/", CreateTeam).RequireAuthorization(Policies.Administrator);
 
         var single = app.MapGroup("/api/teams/{teamId:int}").WithTags("Teams");
         single.MapGet("/", GetTeam).WithName(nameof(GetTeam));
         single.MapPut("/", UpdateTeam);
-        single.MapDelete("/", DeleteTeam);
+        single.MapDelete("/", DeleteTeam).RequireAuthorization(Policies.Administrator);
         single.MapPost("/runners", CreateRunner).WithTags("Runners");
 
         var runner = app.MapGroup("/api/runners/{runnerId:int}").WithTags("Runners");
@@ -48,8 +53,18 @@ public static class TeamEndpoints
             .ToListAsync(ct));
     }
 
-    static async Task<Results<Ok<TeamDetailDto>, NotFound>> GetTeam(int teamId, GreenBeltDbContext db, CancellationToken ct)
+    static async Task<Results<Ok<TeamDetailDto>, NotFound, ForbidHttpResult>> GetTeam(int teamId, ClaimsPrincipal user, GreenBeltDbContext db, CancellationToken ct)
     {
+        if (!await db.Teams.AnyAsync(t => t.Id == teamId, ct))
+        {
+            return TypedResults.NotFound();
+        }
+
+        if (!await user.CanManageTeamAsync(teamId, db, ct))
+        {
+            return TypedResults.Forbid();
+        }
+
         var team = await db.Teams
             .Where(t => t.Id == teamId)
             .Select(t => new
@@ -128,13 +143,18 @@ public static class TeamEndpoints
             new { teamId = team.Id });
     }
 
-    static async Task<Results<NoContent, NotFound, ValidationProblem, ProblemHttpResult>> UpdateTeam(
-        int teamId, UpdateTeamRequest request, GreenBeltDbContext db, CancellationToken ct)
+    static async Task<Results<NoContent, NotFound, ForbidHttpResult, ValidationProblem, ProblemHttpResult>> UpdateTeam(
+        int teamId, UpdateTeamRequest request, ClaimsPrincipal user, GreenBeltDbContext db, CancellationToken ct)
     {
         var team = await db.Teams.FindAsync([teamId], ct);
         if (team is null)
         {
             return TypedResults.NotFound();
+        }
+
+        if (!await user.CanManageTeamAsync(teamId, db, ct))
+        {
+            return TypedResults.Forbid();
         }
 
         if (!await db.TeamCategories.AnyAsync(c => c.Id == request.TeamCategoryId, ct))
@@ -172,12 +192,17 @@ public static class TeamEndpoints
 
     // ---- Runners ----
 
-    static async Task<Results<Created<RunnerDto>, NotFound, ValidationProblem>> CreateRunner(
-        int teamId, RunnerRequest request, GreenBeltDbContext db, CancellationToken ct)
+    static async Task<Results<Created<RunnerDto>, NotFound, ForbidHttpResult, ValidationProblem>> CreateRunner(
+        int teamId, RunnerRequest request, ClaimsPrincipal user, GreenBeltDbContext db, CancellationToken ct)
     {
         if (!await db.Teams.AnyAsync(t => t.Id == teamId, ct))
         {
             return TypedResults.NotFound();
+        }
+
+        if (!await user.CanManageTeamAsync(teamId, db, ct))
+        {
+            return TypedResults.Forbid();
         }
 
         if (await ValidateRunner(request, teamId, runnerId: null, db, ct) is { } problem)
@@ -205,13 +230,20 @@ public static class TeamEndpoints
         return TypedResults.Created($"/api/teams/{teamId}", dto);
     }
 
-    static async Task<Results<NoContent, NotFound, ValidationProblem>> UpdateRunner(
-        int runnerId, RunnerRequest request, GreenBeltDbContext db, CancellationToken ct)
+    static async Task<Results<NoContent, NotFound, ForbidHttpResult, ValidationProblem>> UpdateRunner(
+        int runnerId, RunnerRequest request, ClaimsPrincipal user, GreenBeltDbContext db, CancellationToken ct)
     {
         var runner = await db.Runners.FindAsync([runnerId], ct);
         if (runner is null)
         {
             return TypedResults.NotFound();
+        }
+
+        // The team comes from the database, never from the request, so a captain can't move a runner into
+        // (or edit a runner from) someone else's team by sending a different id.
+        if (!await user.CanManageTeamAsync(runner.TeamId, db, ct))
+        {
+            return TypedResults.Forbid();
         }
 
         if (await ValidateRunner(request, runner.TeamId, runnerId, db, ct) is { } problem)
@@ -229,10 +261,21 @@ public static class TeamEndpoints
         return TypedResults.NoContent();
     }
 
-    static async Task<Results<NoContent, NotFound>> DeleteRunner(int runnerId, GreenBeltDbContext db, CancellationToken ct)
+    static async Task<Results<NoContent, NotFound, ForbidHttpResult>> DeleteRunner(int runnerId, ClaimsPrincipal user, GreenBeltDbContext db, CancellationToken ct)
     {
-        var deleted = await db.Runners.Where(r => r.Id == runnerId).ExecuteDeleteAsync(ct);
-        return deleted == 0 ? TypedResults.NotFound() : TypedResults.NoContent();
+        var teamId = await db.Runners.Where(r => r.Id == runnerId).Select(r => (int?)r.TeamId).FirstOrDefaultAsync(ct);
+        if (teamId is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        if (!await user.CanManageTeamAsync(teamId.Value, db, ct))
+        {
+            return TypedResults.Forbid();
+        }
+
+        await db.Runners.Where(r => r.Id == runnerId).ExecuteDeleteAsync(ct);
+        return TypedResults.NoContent();
     }
 
     /// <summary>Business rules that need the database, so they can't be expressed as attributes on the DTO.</summary>

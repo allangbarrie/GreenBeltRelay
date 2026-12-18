@@ -469,6 +469,22 @@ namespace GreenBelt.Data.Migrations
                         .HasFilter("[NormalizedName] IS NOT NULL");
 
                     b.ToTable("AspNetRoles", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = "8b1e2c55-0b5f-4a43-9a4e-0d6c2f4d3a01",
+                            ConcurrencyStamp = "a3f6c1de-6a0e-4f0b-8f43-1c2b3d4e5f01",
+                            Name = "Administrator",
+                            NormalizedName = "ADMINISTRATOR"
+                        },
+                        new
+                        {
+                            Id = "8b1e2c55-0b5f-4a43-9a4e-0d6c2f4d3a02",
+                            ConcurrencyStamp = "a3f6c1de-6a0e-4f0b-8f43-1c2b3d4e5f02",
+                            Name = "Captain",
+                            NormalizedName = "CAPTAIN"
+                        });
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>

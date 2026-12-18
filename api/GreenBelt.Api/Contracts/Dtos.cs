@@ -72,3 +72,23 @@ public record StageResultRowDto(
     TimeSpan? BehindCategoryLeader);
 
 public record StageResultsDto(int StageId, int StageNumber, string StageName, IReadOnlyList<StageResultRowDto> Rows);
+
+// ---- Auth and users ----
+public record MyTeamDto(int Id, string Name, int EventId);
+
+/// <summary>Who is signed in. The React app uses this to decide which menus and pages to show.</summary>
+public record CurrentUserDto(string Id, string Email, IReadOnlyList<string> Roles, IReadOnlyList<MyTeamDto> Teams);
+
+public record UserDto(string Id, string Email, IReadOnlyList<string> Roles, IReadOnlyList<MyTeamDto> Teams, bool LockedOut);
+
+public record CreateUserRequest(
+    [property: Required, EmailAddress, StringLength(256)] string Email,
+    [property: Required] string Password,
+    [property: Required] string Role);
+
+public record SetRoleRequest([property: Required] string Role);
+
+public record SetPasswordRequest([property: Required] string NewPassword);
+
+/// <summary>Assigns a captain to a team; null removes the captain.</summary>
+public record SetCaptainRequest(string? UserId);

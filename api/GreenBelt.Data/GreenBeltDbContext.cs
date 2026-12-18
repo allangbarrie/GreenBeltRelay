@@ -1,4 +1,5 @@
 using GreenBelt.Domain.Entities;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,6 +21,12 @@ public class GreenBeltDbContext(DbContextOptions<GreenBeltDbContext> options)
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder); // Identity tables
+
+        // The two roles exist in every database, created by the migration. Fixed ids and concurrency
+        // stamps keep EF from thinking the data changed every time a new migration is generated.
+        builder.Entity<IdentityRole>().HasData(
+            new IdentityRole { Id = "8b1e2c55-0b5f-4a43-9a4e-0d6c2f4d3a01", Name = GreenBelt.Data.Roles.Administrator, NormalizedName = GreenBelt.Data.Roles.Administrator.ToUpperInvariant(), ConcurrencyStamp = "a3f6c1de-6a0e-4f0b-8f43-1c2b3d4e5f01" },
+            new IdentityRole { Id = "8b1e2c55-0b5f-4a43-9a4e-0d6c2f4d3a02", Name = GreenBelt.Data.Roles.Captain, NormalizedName = GreenBelt.Data.Roles.Captain.ToUpperInvariant(), ConcurrencyStamp = "a3f6c1de-6a0e-4f0b-8f43-1c2b3d4e5f02" });
 
         // SQL Server refuses two cascade-delete paths to the same table, so deleting an event
         // cascades along one path only (Event -> Team -> Bib/Runner, Event -> Stage -> Result)

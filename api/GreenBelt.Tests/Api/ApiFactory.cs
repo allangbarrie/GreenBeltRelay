@@ -1,0 +1,55 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using GreenBelt.Api.Development;
+using GreenBelt.Data;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+
+namespace GreenBelt.Tests.Api;
+
+/// <summary>
+/// Runs the real API in memory (no network, no IIS) against a throwaway SQL Server database.
+/// The database is dropped and recreated once per test run; Program.cs then migrates it and adds the
+/// development sample data and accounts, because the factory runs in the Development environment.
+///
+/// Connection string: GREENBELT_TEST_DB if set (CI will use this in phase 6), otherwise a local database.
+/// </summary>
+public class ApiFactory : WebApplicationFactory<Program>
+{
+    public static readonly string ConnectionString =
+        Environment.GetEnvironmentVariable("GREENBELT_TEST_DB")
+        ?? "Server=localhost;Database=GreenBeltRelay_Test;Trusted_Connection=True;TrustServerCertificate=True";
+
+    public ApiFactory()
+    {
+        using var db = new GreenBeltDbContext(new DbContextOptionsBuilder<GreenBeltDbContext>().UseSqlServer(ConnectionString).Options);
+        db.Database.EnsureDeleted();
+    }
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Development");
+        builder.UseSetting("ConnectionStrings:GreenBelt", ConnectionString);
+    }
+
+    /// <summary>A client signed in with a bearer token, as a script or mobile app would be.</summary>
+    public async Task<HttpClient> SignedInClientAsync(string email, string password = DevelopmentSeeder.DevPassword)
+    {
+        var client = CreateClient();
+        var response = await client.PostAsJsonAsync("/api/auth/login", new { email, password });
+        response.EnsureSuccessStatusCode();
+        var token = await response.Content.ReadFromJsonAsync<TokenResponse>();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token!.AccessToken);
+        return client;
+    }
+
+    public record TokenResponse(string TokenType, string AccessToken, int ExpiresIn, string RefreshToken);
+}
+
+/// <summary>All API test classes share one factory (and so one database and one running app).</summary>
+[CollectionDefinition(Name)]
+public class ApiCollection : ICollectionFixture<ApiFactory>
+{
+    public const string Name = "API";
+}

@@ -21,11 +21,35 @@ dotnet run --project GreenBelt.Api --launch-profile http
 On first run in Development the API creates the `GreenBeltRelay_Dev` database, applies migrations and adds
 **invented** sample data (one event, 22 stages, 8 teams, results for stages 1-3).
 
+Development sign-ins (local databases only), all with password `GreenBelt-Dev1`:
+
+| Email | Role | Captains |
+|---|---|---|
+| `admin@example.com` | Administrator | - |
+| `captain@example.com` | Captain | Riverside Runners 1 and 2 |
+| `captain2@example.com` | Captain | Hilltop Harriers |
+
+In development, password-reset codes are written to the console instead of being emailed.
+
 - API explorer (Scalar): http://localhost:5190/scalar
 - OpenAPI document: http://localhost:5190/openapi/v1.json
 - Sample requests: `api/GreenBelt.Api/GreenBelt.Api.http`
 
-Run the tests with `dotnet test` from `api/`.
+Run the tests with `dotnet test` from `api/`. The API tests create and drop a `GreenBeltRelay_Test` database on the
+local SQL Server (override with the `GREENBELT_TEST_DB` environment variable).
+
+## Who can do what
+
+| | Public | Captain | Administrator |
+|---|---|---|---|
+| Events, stages, team list, results | read | read | read and change |
+| A team's runners and bibs | - | own teams only | all teams |
+| Add, edit and remove runners | - | own teams only | all teams |
+| Create and delete teams, assign captains | - | - | yes |
+| Manage accounts and roles | - | - | yes |
+
+Every endpoint requires sign-in unless it is explicitly marked public (`.AllowAnonymous()`), so a new endpoint is
+protected by default.
 
 ## Project layout
 
@@ -33,8 +57,8 @@ Run the tests with `dotnet test` from `api/`.
 |---|---|
 | `GreenBelt.Domain` | Entities and pure rules (cutoffs, time parsing, ranking). No database or web code. |
 | `GreenBelt.Data` | EF Core `DbContext`, Identity tables, migrations. |
-| `GreenBelt.Api` | Minimal API endpoints, request/response DTOs, OpenAPI. |
-| `GreenBelt.Tests` | xUnit tests for the domain rules. |
+| `GreenBelt.Api` | Minimal API endpoints, request/response DTOs, sign-in and authorization, OpenAPI. |
+| `GreenBelt.Tests` | xUnit tests: domain rules, plus API tests that run the real app in memory (who can do what). |
 
 ## Database changes
 
