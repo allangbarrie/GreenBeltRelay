@@ -1,10 +1,12 @@
 using System.Security.Claims;
 using GreenBelt.Api.Auth;
 using GreenBelt.Api.Contracts;
+using GreenBelt.Api.Import;
 using GreenBelt.Api.Live;
 using GreenBelt.Data;
 using GreenBelt.Domain;
 using GreenBelt.Domain.Entities;
+using GreenBelt.Domain.Import;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,6 +22,8 @@ public static class TeamEndpoints
         // checked inside each endpoint with TeamAccess because it depends on which team it is.
         byEvent.MapGet("/", ListTeams).AllowAnonymous();
         byEvent.MapPost("/", CreateTeam).RequireAuthorization(Policies.Administrator);
+        byEvent.MapPost("/import/preview", PreviewTeamList).RequireAuthorization(Policies.Administrator);
+        byEvent.MapPost("/import", ImportTeamList).RequireAuthorization(Policies.Administrator);
 
         var single = app.MapGroup("/api/teams/{teamId:int}").WithTags("Teams");
         single.MapGet("/", GetTeam).WithName(nameof(GetTeam));
@@ -97,6 +101,54 @@ public static class TeamEndpoints
         var warnings = TeamRules.Check(team.TeamCategory, team.Members);
         return TypedResults.Ok(new TeamDetailDto(team.Id, team.EventId, team.Name, team.TeamCategoryId, team.TeamCategory.Name, bibs, team.Runners, warnings));
     }
+
+    /// <summary>Checks a list of teams and captains (CSV) without saving anything.</summary>
+    static async Task<Results<Ok<TeamImportPreviewDto>, NotFound, ValidationProblem>> PreviewTeamList(
+        int eventId, TeamListRequest request, TeamImporter importer, GreenBeltDbContext db, CancellationToken ct)
+    {
+        if (!await db.Events.AnyAsync(e => e.Id == eventId, ct))
+        {
+            return TypedResults.NotFound();
+        }
+
+        if (TooManyRows(request) is { } tooMany)
+        {
+            return tooMany;
+        }
+
+        return TypedResults.Ok(await importer.PreviewAsync(eventId, request.Text, ct));
+    }
+
+    /// <summary>
+    /// Adds the new teams in a list, with their race numbers, and creates accounts for captains who don't have one.
+    /// Rows with problems, and teams already in the event, are left out. No emails are sent: see POST /api/users/invites.
+    /// </summary>
+    static async Task<Results<Ok<TeamImportResultDto>, NotFound, ValidationProblem>> ImportTeamList(
+        int eventId, TeamListRequest request, TeamImporter importer, GreenBeltDbContext db, ResultsNotifier live, CancellationToken ct)
+    {
+        if (!await db.Events.AnyAsync(e => e.Id == eventId, ct))
+        {
+            return TypedResults.NotFound();
+        }
+
+        if (TooManyRows(request) is { } tooMany)
+        {
+            return tooMany;
+        }
+
+        var result = await importer.SaveAsync(eventId, request.Text, ct);
+        if (result.TeamsAdded > 0)
+        {
+            await live.ResultsChangedAsync(eventId); // the leaderboard lists every team
+        }
+
+        return TypedResults.Ok(result);
+    }
+
+    static ValidationProblem? TooManyRows(TeamListRequest request) =>
+        TeamList.Parse(request.Text).Count > TeamImporter.MaxRows
+            ? ApiProblems.Invalid(nameof(request.Text), $"That's more than {TeamImporter.MaxRows} teams. Check it's the right file.")
+            : null;
 
     /// <summary>Creates a team and its block of bib numbers together (the old app did this in a seeding script).</summary>
     static async Task<Results<CreatedAtRoute<TeamSummaryDto>, NotFound, ValidationProblem, ProblemHttpResult>> CreateTeam(

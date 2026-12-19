@@ -39,6 +39,21 @@ public class AccountEmails(IOptions<AppOptions> app)
             ResetLink(email, code),
             "The link works once, for a limited time. If it has expired, use \"Forgot your password?\" on the sign-in page.");
 
+    /// <summary>Sent when an administrator invites a captain whose account was added from a team list.</summary>
+    public EmailContent CaptainInvite(string email, string code, IReadOnlyList<string> teams) =>
+        Build(
+            "Your Green Belt Relay captain's account",
+            teams.Count == 0
+                ? "A team captain's account has been created for you on the Green Belt Relay site."
+                : $"A team captain's account has been created for you on the Green Belt Relay site, for {JoinNames(teams)}. "
+                  + "Once you've chosen a password you can add your runners and their race numbers.",
+            "Choose your password",
+            ResetLink(email, code),
+            "The link works once, for a limited time. If it has expired, use \"Forgot your password?\" on the sign-in page.");
+
+    static string JoinNames(IReadOnlyList<string> names) =>
+        names.Count == 1 ? names[0] : $"{string.Join(", ", names.Take(names.Count - 1))} and {names[^1]}";
+
     static EmailContent Build(string subject, string intro, string action, string link, string footer)
     {
         // Everything put into the HTML is encoded, so nothing in an address or code can change the markup.

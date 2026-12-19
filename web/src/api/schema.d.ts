@@ -1317,6 +1317,120 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/events/{eventId}/teams/import/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    eventId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TeamListRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeamImportPreviewDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/events/{eventId}/teams/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    eventId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TeamListRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeamImportResultDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/teams/{teamId}": {
         parameters: {
             query?: never;
@@ -2273,6 +2387,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/users/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SendInvitesRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SendInvitesDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/usage/views": {
         parameters: {
             query?: never;
@@ -2689,6 +2842,16 @@ export interface components {
         SaveResultsRequest: {
             results: components["schemas"]["ResultEntry"][];
         };
+        SendInvitesDto: {
+            /** Format: int32 */
+            sent: number;
+            /** Format: int32 */
+            alreadyActive: number;
+            emailWorking: boolean;
+        };
+        SendInvitesRequest: {
+            userIds: null | string[];
+        };
         SetCaptainRequest: {
             userId: null | string;
         };
@@ -2785,6 +2948,47 @@ export interface components {
             runners: components["schemas"]["RunnerDto"][];
             warnings: string[];
         };
+        TeamImportPreviewDto: {
+            rows: components["schemas"]["TeamImportRowDto"][];
+            /** Format: int32 */
+            new: number;
+            /** Format: int32 */
+            skipped: number;
+            /** Format: int32 */
+            errors: number;
+            /** Format: int32 */
+            newCaptains: number;
+        };
+        TeamImportResultDto: {
+            /** Format: int32 */
+            teamsAdded: number;
+            /** Format: int32 */
+            captainsCreated: number;
+            /** Format: int32 */
+            skipped: number;
+            /** Format: int32 */
+            errors: number;
+        };
+        TeamImportRowDto: {
+            /** Format: int32 */
+            line: number;
+            team: string;
+            category: string;
+            captainEmail: string;
+            status: components["schemas"]["TeamImportStatus"];
+            /** Format: int32 */
+            firstBib: null | number;
+            /** Format: int32 */
+            lastBib: null | number;
+            newCaptain: boolean;
+            error: null | string;
+            notes: string[];
+        };
+        /** @enum {unknown} */
+        TeamImportStatus: "New" | "Skipped" | "Error";
+        TeamListRequest: {
+            text: string;
+        };
         TeamSummaryDto: {
             /** Format: int32 */
             id: number;
@@ -2841,6 +3045,9 @@ export interface components {
             roles: string[];
             teams: components["schemas"]["MyTeamDto"][];
             lockedOut: boolean;
+            hasPassword: boolean;
+            /** Format: date-time */
+            invitedAt: null | string;
         };
     };
     responses: never;

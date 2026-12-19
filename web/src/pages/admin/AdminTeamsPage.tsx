@@ -13,6 +13,7 @@ import {
 import { FormAlert, SelectField, TextField } from '../../components/Fields'
 import { ErrorMessage, Loading } from '../../components/Status'
 import { fieldErrors, formError } from '../../lib/forms'
+import { TeamListImport } from './TeamListImport'
 
 const BIBS_PER_TEAM = 15
 
@@ -52,6 +53,7 @@ export function AdminTeamsPage() {
       <p className="lede">{event.data.name}</p>
 
       <CreateTeamForm eventId={event.data.id} teamCategories={teamCategories.data} suggestedFirstBib={nextBib} />
+      <TeamListImport eventId={event.data.id} />
 
       <h2>Teams ({teams.data.length})</h2>
       <FormAlert message={formError(setCaptain.error ?? deleteTeam.error)} />
@@ -115,7 +117,7 @@ export function AdminTeamsPage() {
       </div>
       {captains.length === 0 && (
         <p className="muted small">
-          No captain accounts yet. Create them on the <Link to="/admin/accounts">Accounts</Link> page.
+          No captain accounts yet. Create them on the <Link to="/admin/accounts">Accounts</Link> page, or add them with a list of teams.
         </p>
       )}
     </>

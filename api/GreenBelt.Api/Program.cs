@@ -54,6 +54,7 @@ builder.Services.AddSingleton<ResultsNotifier>();
 // Spectator counts: kept in memory and saved once a minute. No cookies; see Usage/UsageTracker.cs.
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<UsageTracker>();
+builder.Services.AddScoped<TeamImporter>(); // adding teams and captains from a list
 builder.Services.AddHostedService<UsageFlusher>();
 
 // Errors are returned as RFC 9457 "problem details" JSON rather than HTML error pages, which suits an API.

@@ -41,8 +41,7 @@ public static class DevelopmentSeeder
 
     public static int TeamCount => SampleTeams.Length;
 
-    /// <summary>Each team gets a block of 15 race numbers, more than its 11 runners need, so there are spares.</summary>
-    const int BibsPerTeam = 15;
+    /// <summary>Each team gets a block of 15 race numbers (see <see cref="BibBlocks"/>), so there are spares.</summary>
     const int RunnersPerTeam = 11;
 
     /// <summary>
@@ -56,12 +55,6 @@ public static class DevelopmentSeeder
         5 => [7, 8, 9, 10],            // Super Vets: V55 or older
         _ => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
     };
-
-    /// <summary>
-    /// Team 1 has 1-14 (there's no number 0), team 2 has 15-29, team 3 has 30-44, and so on: team n ends at 15n - 1.
-    /// </summary>
-    public static IEnumerable<int> BibNumbersForTeam(int teamNumber) =>
-        Enumerable.Range(teamNumber * BibsPerTeam - BibsPerTeam, BibsPerTeam).Where(n => n > 0);
 
     static readonly string[] FirstNames = ["Alex", "Sam", "Jo", "Chris", "Pat", "Robin", "Jamie", "Morgan", "Taylor", "Casey", "Jordan", "Riley", "Ash", "Drew", "Charlie"];
     static readonly string[] LastNames = ["Smith", "Jones", "Taylor", "Brown", "Wilson", "Evans", "Thomas", "Roberts", "Walker", "Wright", "Green", "Hall", "Wood", "Clarke", "Hughes"];
@@ -138,7 +131,7 @@ public static class DevelopmentSeeder
         {
             var team = new Team { EventId = ev.Id, Name = SampleTeams[t].Name, TeamCategoryId = SampleTeams[t].TeamCategoryId };
             var fitting = CategoriesFitting(team.TeamCategoryId);
-            foreach (var number in BibNumbersForTeam(t + 1))
+            foreach (var number in BibBlocks.Block(t + 1))
             {
                 var bib = new Bib { EventId = ev.Id, Number = number };
                 team.Bibs.Add(bib);
