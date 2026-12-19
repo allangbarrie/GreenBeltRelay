@@ -28,7 +28,7 @@ public class AccountEmails(IOptions<AppOptions> app)
             "Someone asked to reset the password for your Green Belt Relay account.",
             "Choose a new password",
             ResetLink(email, code),
-            "If that wasn't you, ignore this email: your password hasn't changed. The link works once, for a limited time.");
+            "If that wasn't you, ignore this email: your password hasn't changed. The link works once, for 48 hours.");
 
     /// <summary>Sent to the first administrator, whose account is created without a password.</summary>
     public EmailContent SetFirstPassword(string email, string code) =>
@@ -37,7 +37,7 @@ public class AccountEmails(IOptions<AppOptions> app)
             "An administrator account has been created for you on the Green Belt Relay site.",
             "Choose your password",
             ResetLink(email, code),
-            "The link works once, for a limited time. If it has expired, use \"Forgot your password?\" on the sign-in page.");
+            "The link works once, for 48 hours. If it has expired, use \"Forgot your password?\" on the sign-in page.");
 
     /// <summary>Sent when an administrator invites a captain whose account was added from a team list.</summary>
     public EmailContent CaptainInvite(string email, string code, IReadOnlyList<string> teams) =>
@@ -49,7 +49,7 @@ public class AccountEmails(IOptions<AppOptions> app)
                   + "Once you've chosen a password you can add your runners and their race numbers.",
             "Choose your password",
             ResetLink(email, code),
-            "The link works once, for a limited time. If it has expired, use \"Forgot your password?\" on the sign-in page.");
+            "The link works once, for 48 hours. If it has expired, use \"Forgot your password?\" on the sign-in page.");
 
     static string JoinNames(IReadOnlyList<string> names) =>
         names.Count == 1 ? names[0] : $"{string.Join(", ", names.Take(names.Count - 1))} and {names[^1]}";

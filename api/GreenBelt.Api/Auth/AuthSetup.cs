@@ -14,6 +14,12 @@ public static class Policies
 
 public static class AuthSetup
 {
+    /// <summary>
+    /// How long a "choose your password" link works: captains' invites, the first admin's email and "Forgot your
+    /// password?" all use the same Identity reset code. Long enough for a captain to get round to an invite.
+    /// </summary>
+    public static readonly TimeSpan PasswordLinkLifetime = TimeSpan.FromHours(48);
+
     public static IServiceCollection AddGreenBeltAuth(this IServiceCollection services, IHostEnvironment env, IConfiguration config)
     {
         // AddIdentityApiEndpoints registers Identity (users, password hashing, lockout) plus two ways to sign in,
@@ -37,6 +43,7 @@ public static class AuthSetup
             .AddEntityFrameworkStores<GreenBeltDbContext>();
 
         services.AddTransient<IPasswordValidator<AppUser>, ExtraPasswordRules>();
+        services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = PasswordLinkLifetime);
 
         services.ConfigureApplicationCookie(options =>
         {

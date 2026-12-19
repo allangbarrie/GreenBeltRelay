@@ -2,6 +2,9 @@ using System.Net;
 using System.Net.Http.Json;
 using GreenBelt.Api.Contracts;
 using GreenBelt.Api.Development;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace GreenBelt.Tests.Api;
 
@@ -126,6 +129,7 @@ public class TeamListImportTests(ApiFactory factory)
             Assert.Equal(email, to);
             Assert.Contains($"Invite Harriers {Run}", content.Text);
             Assert.Contains("/reset-password?email=", content.Text);
+            Assert.Contains("The link works once, for 48 hours.", content.Text);
             Assert.NotNull((await admin.GetFromJsonAsync<List<UserDto>>("/api/users"))!.Single(u => u.Id == userId).InvitedAt);
 
             // "Send all" doesn't repeat invites, and accounts that have a password are left alone...
@@ -164,5 +168,12 @@ public class TeamListImportTests(ApiFactory factory)
 
         var tooMany = string.Join("\n", Enumerable.Range(1, 301).Select(i => $"Team {i},Open"));
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync("/api/events/1/teams/import/preview", new { text = tooMany })).StatusCode);
+    }
+
+    [Fact]
+    public void Password_links_including_invites_last_48_hours()
+    {
+        var options = factory.Services.GetRequiredService<IOptions<DataProtectionTokenProviderOptions>>().Value;
+        Assert.Equal(TimeSpan.FromHours(48), options.TokenLifespan);
     }
 }
