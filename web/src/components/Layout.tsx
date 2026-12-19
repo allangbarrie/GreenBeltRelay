@@ -68,11 +68,15 @@ export function Layout() {
         <Outlet />
       </main>
       <footer className="site-footer">
+        <span>© {copyrightYear} Green Belt Relay. All rights reserved.</span>
         <Link to="/privacy">Privacy and cookies</Link>
       </footer>
     </div>
   )
 }
+
+// Worked out once when the app loads, which is plenty for a year in a footer.
+const copyrightYear = new Date().getFullYear()
 
 const liveText: Record<LiveStatus, { label: string; title: string }> = {
   connecting: { label: 'Connecting…', title: 'Connecting for live updates' },
