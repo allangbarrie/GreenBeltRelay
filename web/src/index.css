@@ -159,6 +159,42 @@ a:hover {
   color: #fff;
 }
 
+/* The official logo has its own white, watercolour background, so it sits on the header as a small rounded tile. */
+.brand__logo {
+  border-radius: 8px;
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 15%);
+}
+
+/* The home page: the logo beside the event's name. 88px is as large as the 180px logo stays sharp on a phone. */
+.event-heading {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.event-heading__logo {
+  flex: none;
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+
+.event-heading .lede {
+  margin-bottom: 0;
+}
+
+@media (max-width: 40rem) {
+  .brand__logo {
+    width: 36px;
+    height: 36px;
+  }
+
+  .event-heading__logo {
+    width: 64px;
+    height: 64px;
+  }
+}
+
 .site-header nav {
   display: flex;
   flex-wrap: wrap;
@@ -221,7 +257,18 @@ a:hover {
   }
 
   .brand {
-    font-size: 1.2rem;
+    font-size: 1.05rem;
+    letter-spacing: 0.03em;
+    gap: 0.45rem;
+  }
+
+  .site-header .button--quiet {
+    padding: 0.25rem 0.6rem;
+    font-size: 0.9rem;
+  }
+
+  .live {
+    font-size: 0.85rem;
   }
 
   .site-header nav {
@@ -241,6 +288,18 @@ a:hover {
 
   .account__email {
     display: none;
+  }
+}
+
+/* The narrowest phones: the logo alone, with the name kept for screen readers so the link still has one. */
+@media (max-width: 24rem) {
+  .brand__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
