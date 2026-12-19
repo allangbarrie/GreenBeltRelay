@@ -71,12 +71,25 @@ public static partial class UsageEndpoints
             .Select(s => new { s.Id, s.Number, s.Name, s.Event!.Year })
             .ToDictionaryAsync(s => s.Id, ct);
 
+        // Likewise team pages: "Team: Hilltop Harriers" rather than "/teams/3/results".
+        var teamIds = pages.Select(p => TeamPage().Match(p.Path)).Where(m => m.Success).Select(m => int.Parse(m.Groups[1].Value)).Distinct().ToList();
+        var teams = await db.Teams
+            .Where(t => teamIds.Contains(t.Id))
+            .Select(t => new { t.Id, t.Name, t.Event!.Year })
+            .ToDictionaryAsync(t => t.Id, ct);
+
         string Label(string path)
         {
             var stage = StagePage().Match(path);
             if (stage.Success)
             {
                 return stages.TryGetValue(int.Parse(stage.Groups[1].Value), out var s) ? $"Stage {s.Number}: {s.Name} ({s.Year})" : "A deleted stage";
+            }
+
+            var team = TeamPage().Match(path);
+            if (team.Success)
+            {
+                return teams.TryGetValue(int.Parse(team.Groups[1].Value), out var t) ? $"Team: {t.Name} ({t.Year})" : "A deleted team";
             }
             return path switch
             {
@@ -104,9 +117,12 @@ public static partial class UsageEndpoints
     }
 
     /// <summary>The public pages: these are counted, and nothing else is.</summary>
-    [GeneratedRegex(@"^/(stages/\d{1,9}|leaderboard|mountains|records|teams)?$")]
+    [GeneratedRegex(@"^/(stages/\d{1,9}|teams/\d{1,9}/results|leaderboard|mountains|records|teams)?$")]
     private static partial Regex PublicPage();
 
     [GeneratedRegex(@"^/stages/(\d{1,9})$")]
     private static partial Regex StagePage();
+
+    [GeneratedRegex(@"^/teams/(\d{1,9})/results$")]
+    private static partial Regex TeamPage();
 }

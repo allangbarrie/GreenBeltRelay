@@ -60,6 +60,11 @@ public class UsageTests(ApiFactory factory)
         Assert.Equal($"Stage {stage.Number}: {stage.Name}", after.Pages.Single(p => p.Path == stagePath).Label.Split(" (")[0]);
         Assert.Equal("Leaderboard", after.Pages.Single(p => p.Path == "/leaderboard").Label);
 
+        // A team's results page counts too, named after the team.
+        var team = (await factory.CreateClient().GetFromJsonAsync<List<TeamSummaryDto>>("/api/events/1/teams", ApiFactory.Json))!.First();
+        Assert.Equal(HttpStatusCode.NoContent, await ViewAsync(spectator, $"/teams/{team.Id}/results"));
+        Assert.StartsWith($"Team: {team.Name} (", Today(await UsageAsync()).Pages.Single(p => p.Path == $"/teams/{team.Id}/results").Label);
+
         // No cookie is set to recognise the visitor.
         var response = await spectator.PostAsJsonAsync("/api/usage/views", new { path = "/" });
         Assert.False(response.Headers.Contains("Set-Cookie"));
