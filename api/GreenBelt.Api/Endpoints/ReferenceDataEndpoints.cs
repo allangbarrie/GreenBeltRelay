@@ -1,5 +1,6 @@
 using GreenBelt.Api.Contracts;
 using GreenBelt.Data;
+using GreenBelt.Domain;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,9 +20,10 @@ public static class ReferenceDataEndpoints
                 .ToListAsync(ct)));
 
         group.MapGet("/team-categories", async Task<Ok<List<TeamCategoryDto>>> (GreenBeltDbContext db, CancellationToken ct) =>
-            TypedResults.Ok(await db.TeamCategories
+            TypedResults.Ok((await db.TeamCategories
                 .OrderBy(c => c.Id)
-                .Select(c => new TeamCategoryDto(c.Id, c.Name))
-                .ToListAsync(ct)));
+                .ToListAsync(ct))
+                .Select(c => new TeamCategoryDto(c.Id, c.Name, TeamRules.Describe(c)))
+                .ToList()));
     }
 }

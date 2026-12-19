@@ -53,6 +53,7 @@ function TeamForm({ team, teamCategories }: { team: Schema<'TeamDetailDto'>; tea
           value={teamCategoryId}
           onChange={(e) => setTeamCategoryId(e.target.value)}
           error={errors.teamCategoryId}
+          hint={teamCategories.find((c) => c.id.toString() === teamCategoryId)?.rules}
         >
           {teamCategories.map((c) => (
             <option key={c.id} value={c.id}>

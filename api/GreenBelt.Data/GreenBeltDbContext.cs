@@ -58,14 +58,14 @@ public class GreenBeltDbContext(DbContextOptions<GreenBeltDbContext> options)
             e.HasData(
                 new Category { Id = 1, Name = "Senior Men", Sex = Sex.Male },
                 new Category { Id = 2, Name = "Senior Women", Sex = Sex.Female },
-                new Category { Id = 3, Name = "V35 Men", Sex = Sex.Male },
-                new Category { Id = 4, Name = "V35 Women", Sex = Sex.Female },
-                new Category { Id = 5, Name = "V45 Men", Sex = Sex.Male },
-                new Category { Id = 6, Name = "V45 Women", Sex = Sex.Female },
-                new Category { Id = 7, Name = "V55 Men", Sex = Sex.Male },
-                new Category { Id = 8, Name = "V55 Women", Sex = Sex.Female },
-                new Category { Id = 9, Name = "V65 Men", Sex = Sex.Male },
-                new Category { Id = 10, Name = "V65 Women", Sex = Sex.Female });
+                new Category { Id = 3, Name = "V35 Men", Sex = Sex.Male, MinimumAge = 35 },
+                new Category { Id = 4, Name = "V35 Women", Sex = Sex.Female, MinimumAge = 35 },
+                new Category { Id = 5, Name = "V45 Men", Sex = Sex.Male, MinimumAge = 45 },
+                new Category { Id = 6, Name = "V45 Women", Sex = Sex.Female, MinimumAge = 45 },
+                new Category { Id = 7, Name = "V55 Men", Sex = Sex.Male, MinimumAge = 55 },
+                new Category { Id = 8, Name = "V55 Women", Sex = Sex.Female, MinimumAge = 55 },
+                new Category { Id = 9, Name = "V65 Men", Sex = Sex.Male, MinimumAge = 65 },
+                new Category { Id = 10, Name = "V65 Women", Sex = Sex.Female, MinimumAge = 65 });
         });
 
         builder.Entity<TeamCategory>(e =>
@@ -73,11 +73,11 @@ public class GreenBeltDbContext(DbContextOptions<GreenBeltDbContext> options)
             e.Property(x => x.Name).HasMaxLength(50);
             e.HasIndex(x => x.Name).IsUnique();
             e.HasData(
-                new TeamCategory { Id = 1, Name = "Open Men" },
-                new TeamCategory { Id = 2, Name = "Open Women" },
-                new TeamCategory { Id = 3, Name = "Open Mixed" },
-                new TeamCategory { Id = 4, Name = "Veterans" },
-                new TeamCategory { Id = 5, Name = "Super Vets" });
+                new TeamCategory { Id = 1, Name = "Open" },                            // any sex, any age
+                new TeamCategory { Id = 2, Name = "Women", WomenOnly = true },         // women only, any age
+                new TeamCategory { Id = 3, Name = "Mixed", MinimumWomen = 2 },         // any age, at least 2 women
+                new TeamCategory { Id = 4, Name = "Veterans", MinimumAge = 35 },       // any sex, all in a V category
+                new TeamCategory { Id = 5, Name = "Super Vets", MinimumAge = 55 });    // any sex, all V55 or older
         });
 
         builder.Entity<Team>(e =>

@@ -13,7 +13,7 @@ const row = (overrides: Partial<Schema<'LeaderboardRowDto'>>): Schema<'Leaderboa
   previousPosition: 1,
   teamId: 1,
   team: 'Team',
-  teamCategory: 'Open Mixed',
+  teamCategory: 'Mixed',
   categoryPosition: 1,
   total: '05:00:00',
   behindLeader: '00:00:00',

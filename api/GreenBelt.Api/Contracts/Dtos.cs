@@ -42,12 +42,14 @@ public record CopyStagesRequest(int SourceEventId);
 
 // ---- Reference data ----
 public record CategoryDto(int Id, string Name, string Sex);
-public record TeamCategoryDto(int Id, string Name);
+/// <param name="Rules">Who may run in it, in words, e.g. "At least 2 women, any age."</param>
+public record TeamCategoryDto(int Id, string Name, string Rules);
 
 // ---- Teams ----
 public record TeamSummaryDto(int Id, string Name, int TeamCategoryId, string TeamCategory, int? FirstBib, int? LastBib, int RunnerCount);
 
-public record TeamDetailDto(int Id, int EventId, string Name, int TeamCategoryId, string TeamCategory, IReadOnlyList<BibDto> Bibs, IReadOnlyList<RunnerDto> Runners);
+/// <param name="Warnings">Where the runners don't fit the team category's rules. Only a warning: nothing is enforced.</param>
+public record TeamDetailDto(int Id, int EventId, string Name, int TeamCategoryId, string TeamCategory, IReadOnlyList<BibDto> Bibs, IReadOnlyList<RunnerDto> Runners, IReadOnlyList<string> Warnings);
 
 public record CreateTeamRequest(
     [property: Required, StringLength(60)] string Name,

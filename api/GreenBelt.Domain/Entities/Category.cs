@@ -17,4 +17,7 @@ public class Category
     /// category id (1, 3, 5 = male), which wrongly treated V55 and V65 men as women.
     /// </summary>
     public Sex Sex { get; set; }
+
+    /// <summary>The youngest age the category is for: 0 for Senior, 35 for V35, and so on. Used by team rules.</summary>
+    public int MinimumAge { get; set; }
 }

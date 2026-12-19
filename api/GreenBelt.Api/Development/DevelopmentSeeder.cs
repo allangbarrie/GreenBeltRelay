@@ -46,6 +46,18 @@ public static class DevelopmentSeeder
     const int RunnersPerTeam = 11;
 
     /// <summary>
+    /// Runner categories (1-10: Senior Men, Senior Women, V35 Men ... V65 Women) that fit a team category's rules, so
+    /// the sample teams show no warnings. A random mix has about half women, which covers Mixed's two.
+    /// </summary>
+    static int[] CategoriesFitting(int teamCategoryId) => teamCategoryId switch
+    {
+        2 => [2, 4, 6, 8, 10],        // Women
+        4 => [3, 4, 5, 6, 7, 8, 9, 10], // Veterans: V35 or older
+        5 => [7, 8, 9, 10],            // Super Vets: V55 or older
+        _ => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    };
+
+    /// <summary>
     /// Team 1 has 1-14 (there's no number 0), team 2 has 15-29, team 3 has 30-44, and so on: team n ends at 15n - 1.
     /// </summary>
     public static IEnumerable<int> BibNumbersForTeam(int teamNumber) =>
@@ -125,6 +137,7 @@ public static class DevelopmentSeeder
         for (var t = 0; t < SampleTeams.Length; t++)
         {
             var team = new Team { EventId = ev.Id, Name = SampleTeams[t].Name, TeamCategoryId = SampleTeams[t].TeamCategoryId };
+            var fitting = CategoriesFitting(team.TeamCategoryId);
             foreach (var number in BibNumbersForTeam(t + 1))
             {
                 var bib = new Bib { EventId = ev.Id, Number = number };
@@ -138,7 +151,7 @@ public static class DevelopmentSeeder
                 {
                     FirstName = FirstNames[random.Next(FirstNames.Length)],
                     LastName = LastNames[random.Next(LastNames.Length)],
-                    CategoryId = random.Next(1, 11),
+                    CategoryId = fitting[random.Next(fitting.Length)],
                     Bib = bib,
                     // A few runners start early, as slower runners may do, on the stages they run: the team's
                     // nth runner runs stage n on Saturday and stage n + 11 on Sunday.

@@ -13,7 +13,7 @@ export function TeamPage() {
   if (team.isPending) return <Loading />
   if (team.isError) return <ErrorMessage error={team.error} />
 
-  const { name, teamCategory, runners, bibs } = team.data
+  const { name, teamCategory, runners, bibs, warnings } = team.data
   const freeBibs = bibs.filter((b) => b.runnerId === null)
 
   const remove = (runner: (typeof runners)[number]) => {
@@ -36,6 +36,15 @@ export function TeamPage() {
           Edit team
         </Link>
       </div>
+
+      {/* The rules aren't enforced (a line-up changes up to race day), so this is a gentle note, not an error. */}
+      {warnings.length > 0 && (
+        <div className="note note--warn">
+          {warnings.map((w) => (
+            <p key={w}>{w}</p>
+          ))}
+        </div>
+      )}
 
       <div className="section-heading">
         <h2>Runners ({runners.length})</h2>

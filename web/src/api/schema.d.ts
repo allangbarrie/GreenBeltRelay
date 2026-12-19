@@ -2770,6 +2770,7 @@ export interface components {
             /** Format: int32 */
             id: number;
             name: string;
+            rules: string;
         };
         TeamDetailDto: {
             /** Format: int32 */
@@ -2782,6 +2783,7 @@ export interface components {
             teamCategory: string;
             bibs: components["schemas"]["BibDto"][];
             runners: components["schemas"]["RunnerDto"][];
+            warnings: string[];
         };
         TeamSummaryDto: {
             /** Format: int32 */

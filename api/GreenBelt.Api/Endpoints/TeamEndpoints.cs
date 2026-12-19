@@ -3,6 +3,7 @@ using GreenBelt.Api.Auth;
 using GreenBelt.Api.Contracts;
 using GreenBelt.Api.Live;
 using GreenBelt.Data;
+using GreenBelt.Domain;
 using GreenBelt.Domain.Entities;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
@@ -74,7 +75,8 @@ public static class TeamEndpoints
                 t.EventId,
                 t.Name,
                 t.TeamCategoryId,
-                TeamCategory = t.TeamCategory!.Name,
+                TeamCategory = t.TeamCategory!,
+                Members = t.Runners.Select(r => new TeamRules.Member(r.FirstName + " " + r.LastName, r.Category!.Name, r.Category.Sex, r.Category.MinimumAge)).ToList(),
                 Bibs = t.Bibs.OrderBy(b => b.Number).Select(b => new { b.Id, b.Number }).ToList(),
                 Runners = t.Runners
                     .OrderBy(r => r.LastName).ThenBy(r => r.FirstName)
@@ -92,7 +94,8 @@ public static class TeamEndpoints
         var runnerByBib = team.Runners.Where(r => r.BibId is not null).ToDictionary(r => r.BibId!.Value, r => r.Id);
         var bibs = team.Bibs.Select(b => new BibDto(b.Id, b.Number, runnerByBib.TryGetValue(b.Id, out var rid) ? rid : null)).ToList();
 
-        return TypedResults.Ok(new TeamDetailDto(team.Id, team.EventId, team.Name, team.TeamCategoryId, team.TeamCategory, bibs, team.Runners));
+        var warnings = TeamRules.Check(team.TeamCategory, team.Members);
+        return TypedResults.Ok(new TeamDetailDto(team.Id, team.EventId, team.Name, team.TeamCategoryId, team.TeamCategory.Name, bibs, team.Runners, warnings));
     }
 
     /// <summary>Creates a team and its block of bib numbers together (the old app did this in a seeding script).</summary>

@@ -286,6 +286,28 @@ tbody tr:nth-child(even) {
   vertical-align: 0.1em;
 }
 
+/* A gentle warning: something worth checking that doesn't stop anything. */
+.note {
+  border-left: 3px solid currentColor;
+  border-radius: 4px;
+  padding: 0.5rem 0.75rem;
+  margin: 0 0 1rem;
+  font-size: 0.9rem;
+}
+
+.note p {
+  margin: 0;
+}
+
+.note p + p {
+  margin-top: 0.25rem;
+}
+
+.note--warn {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+
 .badge--warn {
   background: var(--warn-bg);
   color: var(--warn-text);
