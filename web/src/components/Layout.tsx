@@ -41,7 +41,13 @@ export function Layout() {
                 <span className="account__email" title={user.roles.join(', ')}>
                   {user.email}
                 </span>
-                <button type="button" className="button button--quiet" onClick={signOut} disabled={logout.isPending}>
+                <button
+                  type="button"
+                  className="button button--quiet"
+                  onClick={signOut}
+                  disabled={logout.isPending}
+                  title={`Signed in as ${user.email}`}
+                >
                   Sign out
                 </button>
               </>
