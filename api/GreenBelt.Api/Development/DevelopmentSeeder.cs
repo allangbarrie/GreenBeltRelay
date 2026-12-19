@@ -120,7 +120,7 @@ public static class DevelopmentSeeder
 
         var random = new Random(2027); // fixed seed: the same sample data every time
 
-        var ev = new Event { Name = "Green Belt Relay 2027 (sample)", Year = 2027, StartDate = new DateOnly(2027, 5, 15) };
+        var ev = new Event { Name = "Green Belt Relay 2027", Year = 2027, StartDate = new DateOnly(2027, 5, 15) };
         ev.Stages = Course
             .Select((s, i) => new Stage
             {
