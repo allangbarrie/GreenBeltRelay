@@ -99,7 +99,10 @@ React app affected by the change. Commit both generated files with the API chang
   tick box when entering a result. An early starter who doesn't finish counts as a DNF (cutoff + 2 seconds).
 - **No runner:** a team with nobody on a stage is given a "no runner" entry. An administrator adds these from the
   Missing results list. A real time entered or imported later replaces the entry.
-- **Early start:** slower runners may start their stage early and time themselves. They are flagged per day.
+- **Early start:** slower runners may start their stage early and time themselves. Each runner runs one stage a day,
+  so the runner's details name the stage for each day (captains set these). Only a result on that stage counts as an
+  early start. Admin → Early starters lists them by stage, so each stage's timekeepers know not to wait for them at
+  the start: they've already gone.
 - **No time:** timekeepers can't wait for the slowest runners, so a time may be left blank. It doesn't change what
   counts, and can be added later (for example when a captain texts it in).
 - **Ties:** equal times share a position (1, 2, 2, 4).
@@ -139,6 +142,7 @@ for the sheet layout and the one-off Google service account setup.
 | Check record breakers, accept or edit records | - | - | yes |
 | A team's runners and bibs | - | own teams only | all teams |
 | Add, edit and remove runners; rename the team | - | own teams only | all teams |
+| Early starters list (for timekeepers) | - | - | yes |
 | Create and delete teams, assign captains | - | - | yes |
 | Manage accounts and roles | - | - | yes |
 

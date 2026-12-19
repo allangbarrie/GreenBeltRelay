@@ -313,6 +313,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/events/{eventId}/stages/early-starters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    eventId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StageEarlyStartersDto"][];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stages/{stageId}": {
         parameters: {
             query?: never;
@@ -2284,6 +2328,12 @@ export interface components {
             roles: string[];
             teams: components["schemas"]["MyTeamDto"][];
         };
+        EarlyStarterDto: {
+            /** Format: int32 */
+            bibNumber: null | number;
+            runner: string;
+            team: string;
+        };
         EventDto: {
             /** Format: int32 */
             id: number;
@@ -2519,8 +2569,10 @@ export interface components {
             bibId: null | number;
             /** Format: int32 */
             bibNumber: null | number;
-            earlyStartSaturday: boolean;
-            earlyStartSunday: boolean;
+            /** Format: int32 */
+            earlyStartSaturdayStage: null | number;
+            /** Format: int32 */
+            earlyStartSundayStage: null | number;
         };
         RunnerRequest: {
             firstName: string;
@@ -2529,8 +2581,10 @@ export interface components {
             categoryId: number;
             /** Format: int32 */
             bibId: null | number;
-            earlyStartSaturday: boolean;
-            earlyStartSunday: boolean;
+            /** Format: int32 */
+            earlyStartSaturdayStage: null | number;
+            /** Format: int32 */
+            earlyStartSundayStage: null | number;
         };
         SaveResultsDto: {
             /** Format: int32 */
@@ -2568,6 +2622,15 @@ export interface components {
             day: components["schemas"]["RaceDay"];
             cutoff: string;
             isMountainStage: boolean;
+        };
+        StageEarlyStartersDto: {
+            /** Format: int32 */
+            stageId: number;
+            /** Format: int32 */
+            stageNumber: number;
+            stageName: string;
+            day: components["schemas"]["RaceDay"];
+            starters: components["schemas"]["EarlyStarterDto"][];
         };
         StageRefDto: {
             /** Format: int32 */

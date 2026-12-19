@@ -71,7 +71,7 @@ export function TeamPage() {
                   </td>
                   <td>{runner.category}</td>
                   <td className="num">{runner.bibNumber ?? '—'}</td>
-                  <td>{earlyStartText(runner.earlyStartSaturday, runner.earlyStartSunday)}</td>
+                  <td>{earlyStartText(runner.earlyStartSaturdayStage, runner.earlyStartSundayStage)}</td>
                   <td className="actions">
                     <Link to={`/teams/${teamId}/runners/${runner.id}`}>Edit</Link>
                     <button
@@ -100,9 +100,9 @@ export function TeamPage() {
   )
 }
 
-function earlyStartText(saturday: boolean, sunday: boolean) {
-  if (saturday && sunday) return 'Both days'
-  if (saturday) return 'Saturday'
-  if (sunday) return 'Sunday'
-  return '—'
+/** "Stage 4", "Stages 4 and 15" or a dash: the stages the runner starts early on. */
+function earlyStartText(saturdayStage: number | null, sundayStage: number | null) {
+  const stages = [saturdayStage, sundayStage].filter((s) => s !== null)
+  if (stages.length === 0) return '—'
+  return stages.length === 1 ? `Stage ${stages[0]}` : `Stages ${stages[0]} and ${stages[1]}`
 }

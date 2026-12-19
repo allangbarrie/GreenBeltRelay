@@ -3,10 +3,10 @@ import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, type Schema } from '../api/client'
-import { useCategories, useSaveRunner, useTeam } from '../api/queries'
+import { useCategories, useSaveRunner, useStages, useTeam } from '../api/queries'
 import { RunnerFormPage } from './RunnerFormPage'
 
-vi.mock('../api/queries', () => ({ useTeam: vi.fn(), useCategories: vi.fn(), useSaveRunner: vi.fn() }))
+vi.mock('../api/queries', () => ({ useTeam: vi.fn(), useCategories: vi.fn(), useStages: vi.fn(), useSaveRunner: vi.fn() }))
 
 const team: Schema<'TeamDetailDto'> = {
   id: 7,
@@ -28,11 +28,20 @@ const team: Schema<'TeamDetailDto'> = {
       category: 'Senior Men',
       bibId: 101,
       bibNumber: 1,
-      earlyStartSaturday: false,
-      earlyStartSunday: true,
+      earlyStartSaturdayStage: null,
+      earlyStartSundayStage: 13,
     },
   ],
 }
+
+const stage = (id: number, number: number, name: string, day: 'Saturday' | 'Sunday'): Schema<'StageDto'> => ({
+  id,
+  number,
+  name,
+  day,
+  cutoff: '01:30:00',
+  isMountainStage: false,
+})
 
 const mutate = vi.fn()
 
@@ -42,6 +51,16 @@ function setup(path: string, saveError: unknown = null) {
     data: [
       { id: 1, name: 'Senior Men', sex: 'Male' },
       { id: 2, name: 'Senior Women', sex: 'Female' },
+    ],
+    isPending: false,
+    isError: false,
+  } as never)
+  vi.mocked(useStages).mockReturnValue({
+    data: [
+      stage(41, 1, 'Start', 'Saturday'),
+      stage(42, 2, 'Lock Gate', 'Saturday'),
+      stage(52, 12, 'Old Mill', 'Sunday'),
+      stage(53, 13, 'Finish', 'Sunday'),
     ],
     isPending: false,
     isError: false,
@@ -72,7 +91,22 @@ describe('RunnerFormPage', () => {
     setup('/teams/7/runners/900')
     expect(screen.getByRole('heading', { name: 'Edit Alex Smith' })).toBeInTheDocument()
     expect(optionLabels(screen.getByLabelText('Bib'))).toEqual(['Not assigned yet', '1', '3'])
-    expect(screen.getByLabelText('Starts early on Sunday')).toBeChecked()
+    expect(screen.getByLabelText('Saturday')).toHaveValue('')
+    expect(screen.getByLabelText('Sunday')).toHaveValue('13')
+  })
+
+  it('offers each day’s own stages for an early start', () => {
+    setup('/teams/7/runners/new')
+    expect(optionLabels(screen.getByLabelText('Saturday'))).toEqual([
+      'Normal start',
+      'Starts early on stage 1: Start',
+      'Starts early on stage 2: Lock Gate',
+    ])
+    expect(optionLabels(screen.getByLabelText('Sunday'))).toEqual([
+      'Normal start',
+      'Starts early on stage 12: Old Mill',
+      'Starts early on stage 13: Finish',
+    ])
   })
 
   it('sends the form as the API expects', async () => {
@@ -82,7 +116,7 @@ describe('RunnerFormPage', () => {
     await user.type(screen.getByLabelText('Last name'), 'Jones')
     await user.selectOptions(screen.getByLabelText('Category'), 'Senior Women')
     await user.selectOptions(screen.getByLabelText('Bib'), '3')
-    await user.click(screen.getByLabelText('Starts early on Saturday'))
+    await user.selectOptions(screen.getByLabelText('Saturday'), 'Starts early on stage 2: Lock Gate')
     await user.click(screen.getByRole('button', { name: 'Add runner' }))
 
     expect(mutate).toHaveBeenCalledWith(
@@ -91,8 +125,8 @@ describe('RunnerFormPage', () => {
         lastName: 'Jones',
         categoryId: 2,
         bibId: 103,
-        earlyStartSaturday: true,
-        earlyStartSunday: false,
+        earlyStartSaturdayStage: 2,
+        earlyStartSundayStage: null,
       },
       expect.anything(),
     )

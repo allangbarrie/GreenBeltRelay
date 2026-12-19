@@ -20,6 +20,8 @@ public static class StageEndpoints
         byEvent.MapGet("/", ListStages).AllowAnonymous();
         byEvent.MapPost("/", CreateStage).RequireAuthorization(Policies.Administrator);
         byEvent.MapPost("/copy", CopyStages).RequireAuthorization(Policies.Administrator);
+        // Runners' names aren't public (only captains and administrators see a team's runners), so neither is this.
+        byEvent.MapGet("/early-starters", ListEarlyStarters).RequireAuthorization(Policies.Administrator);
 
         var single = app.MapGroup("/api/stages/{stageId:int}").WithTags("Stages");
         single.MapGet("/", GetStage).WithName(nameof(GetStage)).AllowAnonymous();
@@ -40,6 +42,39 @@ public static class StageEndpoints
             .OrderBy(s => s.Number)
             .Select(s => new StageDto(s.Id, s.Number, s.Name, s.Day, s.Cutoff, s.IsMountainStage))
             .ToListAsync(ct));
+    }
+
+    /// <summary>Every stage of the event, each with the runners who declared an early start on it, by bib.</summary>
+    static async Task<Results<Ok<List<StageEarlyStartersDto>>, NotFound>> ListEarlyStarters(int eventId, GreenBeltDbContext db, CancellationToken ct)
+    {
+        if (!await db.Events.AnyAsync(e => e.Id == eventId, ct))
+        {
+            return TypedResults.NotFound();
+        }
+
+        var stages = await db.Stages.Where(s => s.EventId == eventId).OrderBy(s => s.Number).ToListAsync(ct);
+        var starters = await db.Runners
+            .Where(r => r.Team!.EventId == eventId && (r.EarlyStartSaturdayStage != null || r.EarlyStartSundayStage != null))
+            .Select(r => new
+            {
+                r.EarlyStartSaturdayStage,
+                r.EarlyStartSundayStage,
+                Starter = new EarlyStarterDto(r.Bib != null ? r.Bib.Number : null, r.FirstName + " " + r.LastName, r.Team!.Name),
+            })
+            .ToListAsync(ct);
+
+        return TypedResults.Ok(stages
+            .Select(s => new StageEarlyStartersDto(
+                s.Id,
+                s.Number,
+                s.Name,
+                s.Day,
+                starters
+                    .Where(x => x.EarlyStartSaturdayStage == s.Number || x.EarlyStartSundayStage == s.Number)
+                    .Select(x => x.Starter)
+                    .OrderBy(x => x.BibNumber ?? int.MaxValue)
+                    .ToList()))
+            .ToList());
     }
 
     static async Task<Results<Ok<StageDto>, NotFound>> GetStage(int stageId, GreenBeltDbContext db, CancellationToken ct) =>
@@ -182,20 +217,19 @@ public static class StageEndpoints
                 Team = r.Team!.Name,
                 Runner = db.Runners
                     .Where(x => r.BibId != null && x.BibId == r.BibId)
-                    .Select(x => new { x.FirstName, x.LastName, x.CategoryId, Category = x.Category!.Name, x.EarlyStartSaturday, x.EarlyStartSunday })
+                    .Select(x => new { x.FirstName, x.LastName, x.CategoryId, Category = x.Category!.Name, EarlyStart = x.EarlyStartSaturdayStage == stage.Number || x.EarlyStartSundayStage == stage.Number })
                     .FirstOrDefault(),
             })
             .ToListAsync(ct);
 
         var penalties = await RaceQueries.PenaltiesAsync(db, stage.EventId, ct);
 
-        // Early-start flags are per day; this stage's day says which flag applies.
         // One entry per team, so the team identifies a row. A "no runner" entry counts as the cutoff + the event's penalty.
         var counted = rows.ToDictionary(
             r => r.TeamId,
             r =>
             {
-                var early = r.Runner is { } x && (stage.Day == RaceDay.Saturday ? x.EarlyStartSaturday : x.EarlyStartSunday);
+                var early = r.Runner?.EarlyStart ?? false; // declared an early start on this stage
                 return (Time: RaceTime.CountedTime(r.RecordedTime, stage.Cutoff, early, r.NoRunner, r.DidNotFinish, penalties), Early: early);
             });
 

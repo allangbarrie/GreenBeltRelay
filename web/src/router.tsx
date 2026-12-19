@@ -9,6 +9,7 @@ import { LoginPage } from './pages/LoginPage'
 import { MountainsPage } from './pages/MountainsPage'
 import { RecordsPage } from './pages/RecordsPage'
 import { AdminAccountsPage } from './pages/admin/AdminAccountsPage'
+import { AdminEarlyStartersPage } from './pages/admin/AdminEarlyStartersPage'
 import { AdminEventPage } from './pages/admin/AdminEventPage'
 import { AdminEventsPage } from './pages/admin/AdminEventsPage'
 import { AdminRecordsPage } from './pages/admin/AdminRecordsPage'
@@ -63,6 +64,7 @@ export const router = createBrowserRouter([
               { index: true, element: <Navigate to="results" replace /> },
               { path: 'results', element: <AdminResultsPage /> },
               { path: 'results/:stageId', element: <AdminStageResultsPage /> },
+              { path: 'early-starters', element: <AdminEarlyStartersPage /> },
               { path: 'records', element: <AdminRecordsPage /> },
               { path: 'events', element: <AdminEventsPage /> },
               { path: 'events/:eventId', element: <AdminEventPage /> },

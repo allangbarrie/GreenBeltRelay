@@ -9,12 +9,12 @@ namespace GreenBelt.Tests.Api;
 public class StageResultsTests(ApiFactory factory)
 {
     [Fact]
-    public async Task Early_starters_get_the_cutoff_plus_one_second_on_their_day_only()
+    public async Task Early_starters_get_the_cutoff_plus_one_second_on_the_stage_they_declared_only()
     {
         var admin = await factory.SignedInClientAsync(DevelopmentSeeder.AdminEmail);
         var anonymous = factory.CreateClient();
 
-        // In the sample data, bib n of each team runs stage n. Take Ridge Racers' first bib: it ran stage 1 (Saturday).
+        // In the sample data, each team's nth number runs stage n. Take Ridge Racers' first: it ran stage 1 (Saturday).
         var teams = await anonymous.GetFromJsonAsync<List<TeamSummaryDto>>("/api/events/1/teams");
         var team = await admin.GetFromJsonAsync<TeamDetailDto>($"/api/teams/{teams!.Single(t => t.Name == "Ridge Racers").Id}");
         var runner = team!.Runners.Single(r => r.BibNumber == team.Bibs[0].Number);
@@ -25,35 +25,89 @@ public class StageResultsTests(ApiFactory factory)
             (await anonymous.GetFromJsonAsync<StageResultsDto>($"/api/stages/{stage1.Id}/results"))!
                 .Rows.Single(r => r.BibNumber == runner.BibNumber);
 
-        async Task SetEarlyStartAsync(bool saturday, bool sunday)
-        {
-            var response = await admin.PutAsJsonAsync($"/api/runners/{runner.Id}", new
+        async Task<HttpStatusCode> SetEarlyStartAsync(int? saturday, int? sunday) =>
+            (await admin.PutAsJsonAsync($"/api/runners/{runner.Id}", new
             {
                 runner.FirstName,
                 runner.LastName,
                 runner.CategoryId,
                 runner.BibId,
-                EarlyStartSaturday = saturday,
-                EarlyStartSunday = sunday,
-            });
-            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+                EarlyStartSaturdayStage = saturday,
+                EarlyStartSundayStage = sunday,
+            })).StatusCode;
+
+        async Task<ImportRowDto> PreviewAsync()
+        {
+            var response = await admin.PostAsJsonAsync("/api/events/1/results/import/csv", new { text = $"1,{runner.BibNumber},1:00:00" });
+            return Assert.Single((await response.Content.ReadFromJsonAsync<ImportPreviewDto>(ApiFactory.Json))!.Rows);
         }
 
-        // Flagged for Sunday only: the Saturday stage result is unaffected.
-        await SetEarlyStartAsync(saturday: false, sunday: true);
-        Assert.False((await RowAsync()).EarlyStart);
+        try
+        {
+            // An early start on Sunday's stage 12 only: the Saturday result is unaffected.
+            Assert.Equal(HttpStatusCode.NoContent, await SetEarlyStartAsync(saturday: null, sunday: 12));
+            Assert.False((await RowAsync()).EarlyStart);
 
-        // Flagged for Saturday: counted as cutoff + 1s, behind everyone who made the cutoff.
-        await SetEarlyStartAsync(saturday: true, sunday: false);
-        var row = await RowAsync();
-        Assert.True(row.EarlyStart);
-        Assert.False(row.CutoffApplied);
-        Assert.Equal(stage1.Cutoff + TimeSpan.FromSeconds(1), row.CountedTime);
+            // Declared for a different Saturday stage: still a normal start here, and an import points it out.
+            Assert.Equal(HttpStatusCode.NoContent, await SetEarlyStartAsync(saturday: 2, sunday: null));
+            Assert.False((await RowAsync()).EarlyStart);
+            Assert.Contains("Declared an early start on stage 2, not this one, so this counts as a normal start.", (await PreviewAsync()).Notes);
 
-        var all = (await anonymous.GetFromJsonAsync<StageResultsDto>($"/api/stages/{stage1.Id}/results"))!.Rows;
-        Assert.All(all.Where(r => !r.EarlyStart), r => Assert.True(r.Position < row.Position));
+            // Declared for stage 1: counted as cutoff + 1s, behind everyone who made the cutoff.
+            Assert.Equal(HttpStatusCode.NoContent, await SetEarlyStartAsync(saturday: 1, sunday: null));
+            var row = await RowAsync();
+            Assert.True(row.EarlyStart);
+            Assert.False(row.CutoffApplied);
+            Assert.Equal(stage1.Cutoff + TimeSpan.FromSeconds(1), row.CountedTime);
+            Assert.Contains((await PreviewAsync()).Notes, n => n.StartsWith("Early starter:"));
 
-        await SetEarlyStartAsync(saturday: false, sunday: false); // leave the shared test data as it was
+            var all = (await anonymous.GetFromJsonAsync<StageResultsDto>($"/api/stages/{stage1.Id}/results"))!.Rows;
+            Assert.All(all.Where(r => !r.EarlyStart), r => Assert.True(r.Position < row.Position));
+
+            // The stage's timekeepers see them on the early starters list.
+            var lists = (await admin.GetFromJsonAsync<List<StageEarlyStartersDto>>("/api/events/1/stages/early-starters", ApiFactory.Json))!;
+            Assert.Equal(22, lists.Count);
+            Assert.Contains(new EarlyStarterDto(runner.BibNumber, $"{runner.FirstName} {runner.LastName}", "Ridge Racers"), lists.Single(l => l.StageNumber == 1).Starters);
+            Assert.DoesNotContain(lists.Where(l => l.StageNumber != 1), l => l.Starters.Any(x => x.BibNumber == runner.BibNumber));
+        }
+        finally
+        {
+            // Leave the shared test data as it was.
+            await SetEarlyStartAsync(runner.EarlyStartSaturdayStage, runner.EarlyStartSundayStage);
+        }
+    }
+
+    [Fact]
+    public async Task An_early_start_must_name_a_stage_on_the_right_day()
+    {
+        var admin = await factory.SignedInClientAsync(DevelopmentSeeder.AdminEmail);
+        var teams = await admin.GetFromJsonAsync<List<TeamSummaryDto>>("/api/events/1/teams");
+        var team = await admin.GetFromJsonAsync<TeamDetailDto>($"/api/teams/{teams!.Single(t => t.Name == "Meadow Milers").Id}");
+        var runner = team!.Runners[0];
+
+        async Task<HttpStatusCode> SetAsync(int? saturday, int? sunday) =>
+            (await admin.PutAsJsonAsync($"/api/runners/{runner.Id}", new
+            {
+                runner.FirstName,
+                runner.LastName,
+                runner.CategoryId,
+                runner.BibId,
+                EarlyStartSaturdayStage = saturday,
+                EarlyStartSundayStage = sunday,
+            })).StatusCode;
+
+        Assert.Equal(HttpStatusCode.BadRequest, await SetAsync(saturday: 12, sunday: null)); // a Sunday stage
+        Assert.Equal(HttpStatusCode.BadRequest, await SetAsync(saturday: null, sunday: 3)); // a Saturday stage
+        Assert.Equal(HttpStatusCode.BadRequest, await SetAsync(saturday: 99, sunday: null)); // no such stage
+    }
+
+    [Fact]
+    public async Task Only_administrators_see_the_early_starters_list()
+    {
+        const string url = "/api/events/1/stages/early-starters";
+        Assert.Equal(HttpStatusCode.Unauthorized, (await factory.CreateClient().GetAsync(url)).StatusCode);
+        var captain = await factory.SignedInClientAsync(DevelopmentSeeder.CaptainEmail);
+        Assert.Equal(HttpStatusCode.Forbidden, (await captain.GetAsync(url)).StatusCode);
     }
 
     [Fact]

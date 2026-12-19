@@ -32,7 +32,7 @@ public static class ResultChecker
         var bibById = bibs.Values.ToDictionary(b => b.Id);
         var runners = await db.Runners
             .Where(r => r.BibId != null && r.Team!.EventId == eventId)
-            .Select(r => new { BibId = r.BibId!.Value, Name = r.FirstName + " " + r.LastName, r.EarlyStartSaturday, r.EarlyStartSunday })
+            .Select(r => new { BibId = r.BibId!.Value, Name = r.FirstName + " " + r.LastName, r.EarlyStartSaturdayStage, r.EarlyStartSundayStage })
             .ToDictionaryAsync(r => r.BibId, ct);
         var saved = await db.Results
             .Where(r => r.Stage!.EventId == eventId)
@@ -109,10 +109,16 @@ public static class ResultChecker
                     }
                 }
 
-                var early = runner is not null && (stage.Day == RaceDay.Saturday ? runner.EarlyStartSaturday : runner.EarlyStartSunday);
+                var earlyStage = runner is null ? null : stage.Day == RaceDay.Saturday ? runner.EarlyStartSaturdayStage : runner.EarlyStartSundayStage;
+                var early = earlyStage == stage.Number;
                 if (runner is null)
                 {
                     notes.Add("No runner has this bib yet.");
+                }
+                else if (earlyStage is { } declared && !early)
+                {
+                    // Probably a typo in the bib or stage, or the runner moved stage: either way, worth a look.
+                    notes.Add($"Declared an early start on stage {declared}, not this one, so this counts as a normal start.");
                 }
                 if (dnf)
                 {

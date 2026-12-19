@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import type { Schema } from '../api/client'
-import { useCategories, useSaveRunner, useTeam } from '../api/queries'
-import { Checkbox, FormAlert, SelectField, TextField } from '../components/Fields'
+import { useCategories, useSaveRunner, useStages, useTeam } from '../api/queries'
+import { FormAlert, SelectField, TextField } from '../components/Fields'
 import { ErrorMessage, Loading } from '../components/Status'
 import { fieldErrors, formError } from '../lib/forms'
 
@@ -13,25 +13,28 @@ export function RunnerFormPage() {
   const runnerId = params.runnerId ? Number(params.runnerId) : undefined
   const team = useTeam(teamId)
   const categories = useCategories()
+  const stages = useStages(team.data?.eventId)
 
-  if (team.isPending || categories.isPending) return <Loading />
+  if (team.isPending || categories.isPending || stages.isPending) return <Loading />
   if (team.isError) return <ErrorMessage error={team.error} />
   if (categories.isError) return <ErrorMessage error={categories.error} />
+  if (stages.isError) return <ErrorMessage error={stages.error} />
 
   const runner = runnerId === undefined ? undefined : team.data.runners.find((r) => r.id === runnerId)
   if (runnerId !== undefined && !runner) return <ErrorMessage error={new Error('Runner not found')} />
 
   // The form is a separate component so its state starts from the loaded data, with no effect needed to copy it in.
-  return <RunnerForm team={team.data} categories={categories.data} runner={runner} />
+  return <RunnerForm team={team.data} categories={categories.data} stages={stages.data} runner={runner} />
 }
 
 interface RunnerFormProps {
   team: Schema<'TeamDetailDto'>
   categories: Schema<'CategoryDto'>[]
+  stages: Schema<'StageDto'>[]
   runner?: Schema<'RunnerDto'>
 }
 
-function RunnerForm({ team, categories, runner }: RunnerFormProps) {
+function RunnerForm({ team, categories, stages, runner }: RunnerFormProps) {
   const navigate = useNavigate()
   const save = useSaveRunner(team.id, runner?.id)
   const [values, setValues] = useState({
@@ -39,8 +42,8 @@ function RunnerForm({ team, categories, runner }: RunnerFormProps) {
     lastName: runner?.lastName ?? '',
     categoryId: runner?.categoryId.toString() ?? '',
     bibId: runner?.bibId?.toString() ?? '',
-    earlyStartSaturday: runner?.earlyStartSaturday ?? false,
-    earlyStartSunday: runner?.earlyStartSunday ?? false,
+    earlyStartSaturdayStage: runner?.earlyStartSaturdayStage?.toString() ?? '',
+    earlyStartSundayStage: runner?.earlyStartSundayStage?.toString() ?? '',
   })
   const set = <K extends keyof typeof values>(key: K, value: (typeof values)[K]) =>
     setValues((v) => ({ ...v, [key]: value }))
@@ -58,8 +61,8 @@ function RunnerForm({ team, categories, runner }: RunnerFormProps) {
         lastName: values.lastName.trim(),
         categoryId: Number(values.categoryId),
         bibId: values.bibId ? Number(values.bibId) : null,
-        earlyStartSaturday: values.earlyStartSaturday,
-        earlyStartSunday: values.earlyStartSunday,
+        earlyStartSaturdayStage: values.earlyStartSaturdayStage ? Number(values.earlyStartSaturdayStage) : null,
+        earlyStartSundayStage: values.earlyStartSundayStage ? Number(values.earlyStartSundayStage) : null,
       },
       { onSuccess: () => navigate(teamPage) },
     )
@@ -127,17 +130,29 @@ function RunnerForm({ team, categories, runner }: RunnerFormProps) {
           <legend>Early start</legend>
           <p className="field__hint">
             Runners who start early time themselves. Their time counts as the stage cutoff plus the early-start penalty (normally 1 second), whatever time they run.
+            Choose the stage, so its timekeepers know not to wait for them at the start.
           </p>
-          <Checkbox
-            label="Starts early on Saturday"
-            checked={values.earlyStartSaturday}
-            onChange={(e) => set('earlyStartSaturday', e.target.checked)}
-          />
-          <Checkbox
-            label="Starts early on Sunday"
-            checked={values.earlyStartSunday}
-            onChange={(e) => set('earlyStartSunday', e.target.checked)}
-          />
+          {(['Saturday', 'Sunday'] as const).map((day) => {
+            const key = day === 'Saturday' ? 'earlyStartSaturdayStage' : 'earlyStartSundayStage'
+            return (
+              <SelectField
+                key={day}
+                label={day}
+                value={values[key]}
+                onChange={(e) => set(key, e.target.value)}
+                error={errors[key]}
+              >
+                <option value="">Normal start</option>
+                {stages
+                  .filter((s) => s.day === day)
+                  .map((s) => (
+                    <option key={s.id} value={s.number}>
+                      Starts early on stage {s.number}: {s.name}
+                    </option>
+                  ))}
+              </SelectField>
+            )
+          })}
         </fieldset>
 
         <div className="form__actions">

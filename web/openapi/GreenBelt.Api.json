@@ -315,6 +315,42 @@
         }
       }
     },
+    "/api/events/{eventId}/stages/early-starters": {
+      "get": {
+        "tags": [
+          "Stages"
+        ],
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StageEarlyStartersDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
     "/api/stages/{stageId}": {
       "get": {
         "tags": [
@@ -2185,6 +2221,29 @@
           }
         }
       },
+      "EarlyStarterDto": {
+        "required": [
+          "bibNumber",
+          "runner",
+          "team"
+        ],
+        "type": "object",
+        "properties": {
+          "bibNumber": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "runner": {
+            "type": "string"
+          },
+          "team": {
+            "type": "string"
+          }
+        }
+      },
       "EventDto": {
         "required": [
           "id",
@@ -3095,8 +3154,8 @@
           "category",
           "bibId",
           "bibNumber",
-          "earlyStartSaturday",
-          "earlyStartSunday"
+          "earlyStartSaturdayStage",
+          "earlyStartSundayStage"
         ],
         "type": "object",
         "properties": {
@@ -3131,11 +3190,19 @@
             ],
             "format": "int32"
           },
-          "earlyStartSaturday": {
-            "type": "boolean"
+          "earlyStartSaturdayStage": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           },
-          "earlyStartSunday": {
-            "type": "boolean"
+          "earlyStartSundayStage": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -3145,8 +3212,8 @@
           "lastName",
           "categoryId",
           "bibId",
-          "earlyStartSaturday",
-          "earlyStartSunday"
+          "earlyStartSaturdayStage",
+          "earlyStartSundayStage"
         ],
         "type": "object",
         "properties": {
@@ -3171,11 +3238,19 @@
             ],
             "format": "int32"
           },
-          "earlyStartSaturday": {
-            "type": "boolean"
+          "earlyStartSaturdayStage": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           },
-          "earlyStartSunday": {
-            "type": "boolean"
+          "earlyStartSundayStage": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -3309,6 +3384,38 @@
           },
           "isMountainStage": {
             "type": "boolean"
+          }
+        }
+      },
+      "StageEarlyStartersDto": {
+        "required": [
+          "stageId",
+          "stageNumber",
+          "stageName",
+          "day",
+          "starters"
+        ],
+        "type": "object",
+        "properties": {
+          "stageId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stageNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stageName": {
+            "type": "string"
+          },
+          "day": {
+            "$ref": "#/components/schemas/RaceDay"
+          },
+          "starters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EarlyStarterDto"
+            }
           }
         }
       },
