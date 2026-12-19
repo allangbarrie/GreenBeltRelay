@@ -243,3 +243,18 @@ public record SetPasswordRequest([property: Required] string NewPassword);
 
 /// <summary>Assigns a captain to a team; null removes the captain.</summary>
 public record SetCaptainRequest(string? UserId);
+
+// ---- Usage ----
+
+/// <summary>A spectator opened a public page: its address, such as /leaderboard or /stages/12.</summary>
+public record PageViewRequest([property: Required, MaxLength(100)] string Path);
+
+/// <summary>Spectator numbers for the admin Usage page.</summary>
+/// <param name="WatchingNow">Pages open with live results right now.</param>
+/// <param name="Days">The most recent days with any use, newest first.</param>
+public record UsageDto(int WatchingNow, IReadOnlyList<UsageDayDto> Days);
+
+public record UsageDayDto(DateOnly Date, int Visitors, int PageViews, int PeakWatching, IReadOnlyList<PageViewsDto> Pages);
+
+/// <param name="Label">The page as a person would name it, such as "Leaderboard" or "Stage 4: Hilly Bit".</param>
+public record PageViewsDto(string Path, string Label, int Views);

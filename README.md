@@ -114,7 +114,25 @@ The header shows the connection state: Live, Reconnecting or Offline. After a re
 in case it missed a message. The Vite proxy forwards `/hubs` with WebSockets enabled. In Azure, turn on WebSockets for
 the App Service (phase 6).
 
-## Results import
+## Spectator counts
+
+Admin → Usage shows how many people follow the results: who is watching live right now, and for each UK day the
+visitors, page views (per page) and the most watching at once. Only the public results pages count. Spectators and
+signed-in captains are counted; administrators are left out, so organisers checking results don't skew the numbers.
+
+No cookies are used and nothing personal is stored:
+
+- **Page views.** The app moves between pages in the browser, so the server only sees the first load. The web app
+  therefore posts each public page it opens to `POST /api/usage/views` (`usePageViews` in `web/src/api/usage.ts`).
+- **Visitors.** The API scrambles the network address and browser name with a random key that changes every day
+  (SHA-256), and counts how many different results it sees that day. The key and the scrambled values are kept in
+  memory only and dropped at midnight, so visits can't be traced back or linked across days. It's an estimate: people
+  sharing a network and browser count once, and a phone moving from Wi-Fi to mobile data counts twice.
+- **Watching now.** The number of open SignalR connections, apart from administrators'.
+
+Counts build up in memory (`Usage/UsageTracker.cs`) and are written to the `UsageDays` and `PageViewCounts` tables
+once a minute, and on shutdown. A crash can lose up to a minute of counts, and an App Service restart clears that
+day's visitor list, so someone might be counted again.
 
 Admin → Results previews a CSV file or the event's Google Sheet, checks every row, then saves new and changed
 results. Importing again updates times rather than duplicating them. See [docs/results-import.md](docs/results-import.md)
@@ -132,6 +150,7 @@ for the sheet layout and the one-off Google service account setup.
 | Add, edit and remove runners; rename the team | - | own teams only | all teams |
 | Create and delete teams, assign captains | - | - | yes |
 | Manage accounts and roles | - | - | yes |
+| Spectator counts (Usage) | - | - | yes |
 
 Every endpoint requires sign-in unless it is explicitly marked public (`.AllowAnonymous()`), so a new endpoint is
 protected by default.

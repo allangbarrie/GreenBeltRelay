@@ -242,6 +242,23 @@ namespace GreenBelt.Data.Migrations
                     b.ToTable("Events");
                 });
 
+            modelBuilder.Entity("GreenBelt.Domain.Entities.PageViewCount", b =>
+                {
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Path")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("Views")
+                        .HasColumnType("int");
+
+                    b.HasKey("Date", "Path");
+
+                    b.ToTable("PageViewCounts");
+                });
+
             modelBuilder.Entity("GreenBelt.Domain.Entities.Result", b =>
                 {
                     b.Property<int>("Id")
@@ -475,6 +492,25 @@ namespace GreenBelt.Data.Migrations
                             Id = 5,
                             Name = "Super Vets"
                         });
+                });
+
+            modelBuilder.Entity("GreenBelt.Domain.Entities.UsageDay", b =>
+                {
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<int>("PageViews")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PeakWatching")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Visitors")
+                        .HasColumnType("int");
+
+                    b.HasKey("Date");
+
+                    b.ToTable("UsageDays");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>

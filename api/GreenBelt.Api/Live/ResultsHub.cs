@@ -1,3 +1,5 @@
+using GreenBelt.Api.Usage;
+using GreenBelt.Data;
 using Microsoft.AspNetCore.SignalR;
 
 namespace GreenBelt.Api.Live;
@@ -21,8 +23,32 @@ public interface IResultsClient
 /// The message says *what* changed, not the new data: each page then refetches what it shows through the normal
 /// API. The API stays the single source of truth, and the message is the same whatever page is open.
 /// Browsers only listen, so the hub has no methods for them to call.
+///
+/// Each connection from anyone but an administrator is someone watching, for the usage counts (Usage/UsageTracker.cs).
 /// </summary>
-public class ResultsHub : Hub<IResultsClient>;
+public class ResultsHub(UsageTracker usage) : Hub<IResultsClient>
+{
+    const string CountedKey = "usage:counted";
+
+    public override Task OnConnectedAsync()
+    {
+        if (Context.User?.IsInRole(Roles.Administrator) != true)
+        {
+            usage.StartedWatching();
+            Context.Items[CountedKey] = true; // so the disconnect is only counted for connections that were
+        }
+        return base.OnConnectedAsync();
+    }
+
+    public override Task OnDisconnectedAsync(Exception? exception)
+    {
+        if (Context.Items.ContainsKey(CountedKey))
+        {
+            usage.StoppedWatching();
+        }
+        return base.OnDisconnectedAsync(exception);
+    }
+}
 
 /// <summary>Lets endpoints announce changes without knowing about SignalR.</summary>
 public class ResultsNotifier(IHubContext<ResultsHub, IResultsClient> hub, ILogger<ResultsNotifier> logger)

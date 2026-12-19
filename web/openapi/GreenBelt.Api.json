@@ -2003,6 +2003,68 @@
           }
         }
       }
+    },
+    "/api/usage/views": {
+      "post": {
+        "tags": [
+          "Usage"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PageViewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/usage": {
+      "get": {
+        "tags": [
+          "Usage"
+        ],
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 30
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageDto"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2771,6 +2833,38 @@
         "type": "object",
         "properties": {
           "added": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "PageViewRequest": {
+        "required": [
+          "path"
+        ],
+        "type": "object",
+        "properties": {
+          "path": {
+            "maxLength": 100,
+            "type": "string"
+          }
+        }
+      },
+      "PageViewsDto": {
+        "required": [
+          "path",
+          "label",
+          "views"
+        ],
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "views": {
             "type": "integer",
             "format": "int32"
           }
@@ -3662,6 +3756,59 @@
           }
         }
       },
+      "UsageDayDto": {
+        "required": [
+          "date",
+          "visitors",
+          "pageViews",
+          "peakWatching",
+          "pages"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "visitors": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageViews": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "peakWatching": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PageViewsDto"
+            }
+          }
+        }
+      },
+      "UsageDto": {
+        "required": [
+          "watchingNow",
+          "days"
+        ],
+        "type": "object",
+        "properties": {
+          "watchingNow": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsageDayDto"
+            }
+          }
+        }
+      },
       "UserDto": {
         "required": [
           "id",
@@ -3730,6 +3877,9 @@
     },
     {
       "name": "Users"
+    },
+    {
+      "name": "Usage"
     }
   ]
 }

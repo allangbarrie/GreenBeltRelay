@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { useLiveResults, type LiveStatus } from '../api/live'
 import { useLogout, useMe } from '../api/queries'
+import { usePageViews } from '../api/usage'
 
 export function Layout() {
   const me = useMe()
@@ -8,6 +9,7 @@ export function Layout() {
   const navigate = useNavigate()
   const user = me.data
   const live = useLiveResults()
+  usePageViews()
 
   const signOut = () => logout.mutate(undefined, { onSuccess: () => navigate('/') })
 

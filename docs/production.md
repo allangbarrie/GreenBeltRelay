@@ -81,7 +81,8 @@ out who has one.
 - **HTTPS Only: On.**
 - **Health check path:** `/healthz`.
 - **One instance.** Sign-in cookies are encrypted with keys that App Service keeps in its shared `/home` storage, so
-  they survive restarts.
+  they survive restarts. The spectator counts (README, "Spectator counts") are also kept in the instance's memory
+  between saves, so a second instance would count its own spectators separately.
 
 ## The Azure resources
 

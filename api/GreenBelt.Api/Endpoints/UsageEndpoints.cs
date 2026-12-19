@@ -1,0 +1,112 @@
+using System.Text.RegularExpressions;
+using GreenBelt.Api.Auth;
+using GreenBelt.Api.Contracts;
+using GreenBelt.Api.Usage;
+using GreenBelt.Data;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.EntityFrameworkCore;
+
+namespace GreenBelt.Api.Endpoints;
+
+/// <summary>Spectator numbers: how many people use the public results pages. See Usage/UsageTracker.cs.</summary>
+public static partial class UsageEndpoints
+{
+    public static void MapUsageEndpoints(this IEndpointRouteBuilder app)
+    {
+        var usage = app.MapGroup("/api/usage").WithTags("Usage");
+
+        // The React app switches pages without asking the server for them, so it says when a page opens.
+        usage.MapPost("/views", PageViewed).AllowAnonymous();
+        usage.MapGet("/", GetUsage).RequireAuthorization(Policies.Administrator);
+    }
+
+    static Results<NoContent, ValidationProblem> PageViewed(PageViewRequest request, HttpContext http, UsageTracker usage)
+    {
+        if (!PublicPage().IsMatch(request.Path))
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                [nameof(PageViewRequest.Path)] = ["Only public results pages are counted."],
+            });
+        }
+
+        // Spectators and captains count; organisers checking the results don't.
+        if (!http.User.IsInRole(Roles.Administrator))
+        {
+            usage.PageViewed(request.Path, VisitorKey(http));
+        }
+        return TypedResults.NoContent();
+    }
+
+    /// <summary>
+    /// The network address and user agent, which the tracker only ever scrambles. In Azure the app sits behind
+    /// App Service's front end, which passes the browser's address on in X-Forwarded-For. It adds that address to
+    /// the end of the list, after anything the browser sent itself, so the last entry is the one to trust: reading
+    /// the first would let anyone invent new visitors.
+    /// </summary>
+    static string VisitorKey(HttpContext http)
+    {
+        var forwarded = http.Request.Headers["X-Forwarded-For"].ToString();
+        var address = forwarded.Length > 0 ? forwarded.Split(',')[^1].Trim() : http.Connection.RemoteIpAddress?.ToString();
+        return $"{address}|{http.Request.Headers.UserAgent}";
+    }
+
+    static async Task<Ok<UsageDto>> GetUsage(GreenBeltDbContext db, UsageTracker usage, CancellationToken ct, int days = 30)
+    {
+        // Include the last minute's counts, which haven't been saved yet.
+        await usage.SaveAsync(db, ct);
+
+        var recent = await db.UsageDays
+            .Where(d => d.PageViews > 0 || d.PeakWatching > 0)
+            .OrderByDescending(d => d.Date)
+            .Take(Math.Clamp(days, 1, 366))
+            .ToListAsync(ct);
+        var dates = recent.Select(d => d.Date).ToList();
+        var pages = await db.PageViewCounts.Where(p => dates.Contains(p.Date)).ToListAsync(ct);
+
+        // Stage pages are named after the stage, so the page list reads "Stage 4: Hilly Bit" rather than "/stages/12".
+        var stageIds = pages.Select(p => StagePage().Match(p.Path)).Where(m => m.Success).Select(m => int.Parse(m.Groups[1].Value)).Distinct().ToList();
+        var stages = await db.Stages
+            .Where(s => stageIds.Contains(s.Id))
+            .Select(s => new { s.Id, s.Number, s.Name, s.Event!.Year })
+            .ToDictionaryAsync(s => s.Id, ct);
+
+        string Label(string path)
+        {
+            var stage = StagePage().Match(path);
+            if (stage.Success)
+            {
+                return stages.TryGetValue(int.Parse(stage.Groups[1].Value), out var s) ? $"Stage {s.Number}: {s.Name} ({s.Year})" : "A deleted stage";
+            }
+            return path switch
+            {
+                "/" => "Results (home page)",
+                "/leaderboard" => "Leaderboard",
+                "/mountains" => "Mountains",
+                "/records" => "Records",
+                "/teams" => "Teams",
+                _ => path,
+            };
+        }
+
+        return TypedResults.Ok(new UsageDto(
+            usage.Watching,
+            recent.Select(d => new UsageDayDto(
+                d.Date,
+                d.Visitors,
+                d.PageViews,
+                d.PeakWatching,
+                pages.Where(p => p.Date == d.Date)
+                    .OrderByDescending(p => p.Views).ThenBy(p => p.Path)
+                    .Select(p => new PageViewsDto(p.Path, Label(p.Path), p.Views))
+                    .ToList()))
+                .ToList()));
+    }
+
+    /// <summary>The public pages: these are counted, and nothing else is.</summary>
+    [GeneratedRegex(@"^/(stages/\d{1,9}|leaderboard|mountains|records|teams)?$")]
+    private static partial Regex PublicPage();
+
+    [GeneratedRegex(@"^/stages/(\d{1,9})$")]
+    private static partial Regex StagePage();
+}
