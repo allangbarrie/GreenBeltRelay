@@ -46,6 +46,7 @@ public static class AuthSetup
 
         services.AddSignInProtection(config);
 
+        // Every cookie the site sets is listed on the Privacy and cookies page (web/src/pages/PrivacyPage.tsx).
         // "Trust this device": a cookie that lets an administrator skip the emailed code on this browser for a while.
         services.Configure<CookieAuthenticationOptions>(IdentityConstants.TwoFactorRememberMeScheme, options =>
         {
@@ -59,6 +60,7 @@ public static class AuthSetup
         services.Configure<CookieAuthenticationOptions>(IdentityConstants.TwoFactorUserIdScheme, options =>
         {
             options.ExpireTimeSpan = TimeSpan.FromMinutes(15);
+            options.Cookie.Name = "greenbelt.sign-in-step";
             options.Cookie.HttpOnly = true;
             options.Cookie.SameSite = SameSiteMode.Strict;
             options.Cookie.SecurePolicy = env.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
