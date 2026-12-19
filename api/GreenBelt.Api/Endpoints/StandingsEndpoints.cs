@@ -18,6 +18,11 @@ public static class StandingsEndpoints
         var group = app.MapGroup("/api/events/{eventId:int}").WithTags("Standings").AllowAnonymous();
         group.MapGet("/leaderboard", GetLeaderboard);
         group.MapGet("/mountains", GetMountains);
+        group.MapGet("/runners", GetRunnerIndex);
+
+        // One team's race, for spectators following it. Public like the leaderboard: it shows nothing the stage
+        // results don't already show.
+        app.MapGet("/api/teams/{teamId:int}/results", GetTeamResults).WithTags("Standings").AllowAnonymous();
     }
 
     record TeamInfo(int Id, string Name, int TeamCategoryId, string TeamCategory);
@@ -122,5 +127,120 @@ public static class StandingsEndpoints
             .ToList();
 
         return TypedResults.Ok(new MountainsDto(mountainStages, rows));
+    }
+
+    /// <summary>
+    /// One team's race: each stage's runner, time and place on the stage, the running total, and the team's overall
+    /// place after each stage, worked out the same way as the leaderboard.
+    /// </summary>
+    static async Task<Results<Ok<TeamResultsDto>, NotFound>> GetTeamResults(int teamId, GreenBeltDbContext db, CancellationToken ct)
+    {
+        var team = await db.Teams
+            .Where(t => t.Id == teamId)
+            .Select(t => new { t.Id, t.EventId, t.Name, Category = t.TeamCategory!.Name })
+            .FirstOrDefaultAsync(ct);
+        if (team is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var stages = await db.Stages
+            .Where(s => s.EventId == team.EventId)
+            .OrderBy(s => s.Number)
+            .Select(s => new { s.Id, s.Number, s.Name })
+            .ToListAsync(ct);
+        var results = await RaceQueries.CountedResultsAsync(db, team.EventId, ct);
+        var categories = await db.Categories.ToDictionaryAsync(c => c.Id, c => c.Name, ct);
+        var teams = await TeamsAsync(db, team.EventId, ct);
+        var teamKeys = teams.Select(t => (t.Id, t.TeamCategoryId)).ToList();
+        var times = results.Select(r => new TeamStageTime(r.TeamId, r.StageNumber, r.Counted)).ToList();
+        var byStage = results.ToLookup(r => r.StageNumber);
+
+        var rows = new List<TeamStageDto>();
+        Standings? latest = null;
+        var runningTotal = TimeSpan.Zero;
+        foreach (var stage in stages)
+        {
+            var entries = byStage[stage.Number].ToList();
+            if (entries.Count == 0)
+            {
+                rows.Add(new TeamStageDto(stage.Id, stage.Number, stage.Name, false, null, null, null, null, null,
+                    false, false, false, false, null, null, 0, null, null, null));
+                continue;
+            }
+
+            // Standings over every stage up to this one, as the leaderboard counts "after stage N".
+            latest = TeamStandings.Calculate(teamKeys, times, stages.Where(s => s.Number <= stage.Number).Select(s => s.Number).ToList());
+            var placed = latest.Ranked.FirstOrDefault(r => r.Item.TeamId == teamId);
+
+            var stageRanks = Ranking.Rank(entries, r => r.Counted, r => r.CategoryId);
+            var mine = stageRanks.FirstOrDefault(r => r.Item.TeamId == teamId);
+            var result = mine?.Item;
+            if (result is not null)
+            {
+                runningTotal += result.Counted;
+            }
+
+            var noRunner = result is not null && result.BibNumber is null;
+            rows.Add(new TeamStageDto(
+                stage.Id,
+                stage.Number,
+                stage.Name,
+                true,
+                result?.BibNumber,
+                result?.Runner,
+                result?.CategoryId is int c ? categories.GetValueOrDefault(c) : null,
+                result?.Recorded,
+                result?.Counted,
+                result is not null && !result.EarlyStart && !noRunner && !result.DidNotFinish && result.Counted != result.Recorded,
+                result?.EarlyStart ?? false,
+                noRunner,
+                result?.DidNotFinish ?? false,
+                mine?.Position,
+                mine?.CategoryPosition,
+                entries.Count,
+                result is null ? null : runningTotal,
+                placed?.Position,
+                placed?.CategoryPosition));
+        }
+
+        var now = latest?.Ranked.FirstOrDefault(r => r.Item.TeamId == teamId);
+        var missing = latest?.Incomplete.FirstOrDefault(t => t.TeamId == teamId)?.MissingStages ?? [];
+        return TypedResults.Ok(new TeamResultsDto(
+            team.Id,
+            team.EventId,
+            team.Name,
+            team.Category,
+            rows.LastOrDefault(r => r.HasResults)?.StageNumber,
+            now?.Position,
+            now?.CategoryPosition,
+            latest?.Ranked.Count ?? 0,
+            runningTotal,
+            now?.BehindLeader,
+            now?.BehindCategoryLeader,
+            missing,
+            rows));
+    }
+
+    /// <summary>
+    /// Everyone who has run a stage, with their team, so spectators can find a team by a runner's name. Only runners
+    /// with a result are listed: team line-ups stay private until people have actually raced.
+    /// </summary>
+    static async Task<Results<Ok<List<RunnerIndexDto>>, NotFound>> GetRunnerIndex(int eventId, GreenBeltDbContext db, CancellationToken ct)
+    {
+        if (!await db.Events.AnyAsync(e => e.Id == eventId, ct))
+        {
+            return TypedResults.NotFound();
+        }
+
+        var results = await RaceQueries.CountedResultsAsync(db, eventId, ct);
+        var teamNames = (await TeamsAsync(db, eventId, ct)).ToDictionary(t => t.Id, t => t.Name);
+        var runners = results
+            .Where(r => r.Runner is not null)
+            .GroupBy(r => (r.TeamId, Name: r.Runner!))
+            .Select(g => new RunnerIndexDto(g.Key.Name, g.Key.TeamId, teamNames[g.Key.TeamId], g.Select(r => r.StageNumber).Order().ToList()))
+            .OrderBy(r => r.Runner)
+            .ToList();
+        return TypedResults.Ok(runners);
     }
 }

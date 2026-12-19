@@ -20,7 +20,11 @@ export function invalidateForResults(queryClient: QueryClient, message: ResultsC
     message.stageIds.length > 0
       ? message.stageIds.map((stageId) => queryClient.invalidateQueries({ queryKey: keys.stageResults(stageId) }))
       : [queryClient.invalidateQueries({ queryKey: ['stages'] })]
-  return Promise.all([...stageQueries, queryClient.invalidateQueries({ queryKey: keys.standings(message.eventId) })])
+  return Promise.all([
+    ...stageQueries,
+    queryClient.invalidateQueries({ queryKey: keys.standings(message.eventId) }),
+    queryClient.invalidateQueries({ queryKey: ['team-results'] }),
+  ])
 }
 
 /** After a dropped connection, messages may have been missed: refresh everything results-related. */
@@ -28,6 +32,7 @@ function invalidateAllResults(queryClient: QueryClient) {
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: ['stages'] }),
     queryClient.invalidateQueries({ queryKey: ['events'] }),
+    queryClient.invalidateQueries({ queryKey: ['team-results'] }),
   ])
 }
 

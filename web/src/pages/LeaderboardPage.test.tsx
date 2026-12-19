@@ -1,12 +1,15 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Schema } from '../api/client'
 import { useCurrentEvent, useLeaderboard } from '../api/queries'
+import { setFavouriteTeam } from '../lib/favourite'
 import { LeaderboardPage } from './LeaderboardPage'
 
 vi.mock('../api/queries', () => ({ useCurrentEvent: vi.fn(), useLeaderboard: vi.fn() }))
+
+afterEach(() => setFavouriteTeam(null))
 
 const row = (overrides: Partial<Schema<'LeaderboardRowDto'>>): Schema<'LeaderboardRowDto'> => ({
   position: 1,
@@ -62,5 +65,17 @@ describe('LeaderboardPage', () => {
 
     expect(router.state.location.search).toBe('?after=2')
     expect(useLeaderboard).toHaveBeenLastCalledWith(1, 2)
+  })
+
+  it('highlights the followed team, links every team to its page and offers a jump to it', () => {
+    setFavouriteTeam({ id: 2, name: 'Hilltop Harriers', eventId: 1 })
+    setup()
+    const [, first, second] = screen.getAllByRole('row')
+
+    expect(second).toHaveClass('row--favourite')
+    expect(first).not.toHaveClass('row--favourite')
+    expect(within(second).getByText('Following')).toBeInTheDocument()
+    expect(within(first).getByRole('link', { name: 'Riverside Runners' })).toHaveAttribute('href', '/teams/1/results')
+    expect(screen.getByRole('link', { name: /Jump to Hilltop Harriers/ })).toHaveAttribute('href', '#team-2')
   })
 })

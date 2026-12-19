@@ -23,6 +23,7 @@ import { RunnerFormPage } from './pages/RunnerFormPage'
 import { StageResultsPage } from './pages/StageResultsPage'
 import { TeamEditPage } from './pages/TeamEditPage'
 import { TeamPage } from './pages/TeamPage'
+import { TeamResultsPage } from './pages/TeamResultsPage'
 import { TeamsPage } from './pages/TeamsPage'
 
 // Client-side routing: the server sends one index.html for every URL and React Router picks the page from
@@ -39,6 +40,7 @@ export const router = createBrowserRouter([
       { path: 'mountains', element: <MountainsPage /> },
       { path: 'records', element: <RecordsPage /> },
       { path: 'teams', element: <TeamsPage /> },
+      { path: 'teams/:teamId/results', element: <TeamResultsPage /> },
       { path: 'login', element: <LoginPage /> },
       { path: 'forgot-password', element: <ForgotPasswordPage /> },
       { path: 'reset-password', element: <ResetPasswordPage /> },

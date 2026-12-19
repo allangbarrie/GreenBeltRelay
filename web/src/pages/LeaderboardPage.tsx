@@ -1,8 +1,10 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router'
-import type { Schema } from '../api/client'
+import { Link, useSearchParams } from 'react-router'
 import { useCurrentEvent, useLeaderboard } from '../api/queries'
+import { FollowingBadge } from '../components/FollowButton'
+import { Movement } from '../components/Movement'
 import { ErrorMessage, Loading } from '../components/Status'
+import { useFavouriteTeam } from '../lib/favourite'
 import { penaltiesOf, plusSeconds } from '../lib/penalties'
 import { formatDuration, formatGap } from '../lib/time'
 import { ordinal } from '../lib/ordinal'
@@ -14,6 +16,7 @@ export function LeaderboardPage() {
   const after = params.get('after') ? Number(params.get('after')) : undefined
   const board = useLeaderboard(event.data?.id, after)
   const [category, setCategory] = useState('')
+  const favourite = useFavouriteTeam(event.data?.id)
 
   if (event.isError) return <ErrorMessage error={event.error} />
   if (board.isError) return <ErrorMessage error={board.error} />
@@ -25,6 +28,7 @@ export function LeaderboardPage() {
   const categories = [...new Set(allRows.map((r) => r.teamCategory))].sort()
   const rows = allRows.filter((r) => !category || r.teamCategory === category)
   const stageName = stagesWithResults.find((s) => s.number === afterStage)?.name
+  const favouriteRow = favourite && rows.find((r) => r.teamId === favourite.id)
 
   return (
     <>
@@ -70,6 +74,11 @@ export function LeaderboardPage() {
                 ))}
               </select>
             </label>
+            {favouriteRow && (
+              <a href={`#team-${favouriteRow.teamId}`} className="button button--quiet button--small">
+                <span aria-hidden="true">★</span> Jump to {favouriteRow.team}
+              </a>
+            )}
             {board.isPlaceholderData && <span className="muted small">Updating…</span>}
           </div>
 
@@ -103,13 +112,18 @@ export function LeaderboardPage() {
               </thead>
               <tbody>
                 {rows.map((row) => (
-                  <tr key={row.teamId} className={row.position === null ? 'row--incomplete' : undefined}>
+                  <tr
+                    key={row.teamId}
+                    id={`team-${row.teamId}`}
+                    className={[row.position === null && 'row--incomplete', row.teamId === favourite?.id && 'row--favourite'].filter(Boolean).join(' ') || undefined}
+                  >
                     <td className="num">{row.position ?? '—'}</td>
                     <td>
-                      <Movement row={row} />
+                      <Movement now={row.position} before={row.previousPosition} />
                     </td>
                     <td className="wrap-phone">
-                      {row.team}
+                      <Link to={`/teams/${row.teamId}/results`}>{row.team}</Link>
+                      {row.teamId === favourite?.id && <FollowingBadge />}
                       {/* Phones: the category, and the place within it, under the name. */}
                       <span className="cell-sub">
                         {row.categoryPosition ? `${ordinal(row.categoryPosition)} ${row.teamCategory}` : row.teamCategory}
@@ -142,24 +156,5 @@ export function LeaderboardPage() {
         </>
       )}
     </>
-  )
-}
-
-/** ▲2 / ▼1 since the previous stage, with the words for screen readers. */
-function Movement({ row }: { row: Schema<'LeaderboardRowDto'> }) {
-  if (row.position === null || row.previousPosition === null) return null
-  const change = row.previousPosition - row.position
-  if (change === 0) return null
-  const up = change > 0
-  return (
-    <span className={up ? 'move move--up' : 'move move--down'} title={`Was ${row.previousPosition}`}>
-      <span aria-hidden="true">
-        {up ? '▲' : '▼'}
-        {Math.abs(change)}
-      </span>
-      <span className="visually-hidden">
-        {up ? 'Up' : 'Down'} {Math.abs(change)} from {row.previousPosition}
-      </span>
-    </span>
   )
 }

@@ -123,6 +123,11 @@ React app affected by the change. Commit both generated files with the API chang
   (a time, or "no runner") for every stage so far. Until then it's listed below the placed teams, with the missing
   stages named.
 - **Mountains:** each team's total over the mountain stages (flagged per stage), counting those run so far.
+- **Following a team:** each team has a public page (`/teams/{id}/results`) with every stage's runner, time and
+  place, the running total and the overall position after each stage, worked out the same way as the leaderboard.
+  A spectator can follow one team: it's kept in their browser only (no account), shows first on the home and teams
+  pages and is highlighted on the leaderboard. The teams page finds a team by its name or by a runner's name; only
+  runners who have run a stage are searchable, so line-ups stay private until race day.
 - **Records:** kept per stage number and runner category, across years. The fastest men's and women's records for a
   stage are the fastest record in any category of that sex. The record check leaves out early starters.
 
@@ -193,7 +198,7 @@ Riverside Runners,Women,
 |---|---|---|---|
 | Events, stages, team list, results | read | read | read and change |
 | Import results (CSV or Google Sheet), correct results | - | - | yes |
-| Leaderboard, mountains, records | read | read | read |
+| Leaderboard, mountains, records, a team's results | read | read | read |
 | Check record breakers, accept or edit records | - | - | yes |
 | A team's runners and bibs | - | own teams only | all teams |
 | Add, edit and remove runners; rename the team | - | own teams only | all teams |

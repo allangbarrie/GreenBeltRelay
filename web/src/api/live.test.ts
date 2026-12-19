@@ -10,19 +10,20 @@ function setup() {
 }
 
 describe('invalidateForResults', () => {
-  it('refreshes the stages that changed and the event’s standings', async () => {
+  it('refreshes the stages that changed, the event’s standings and followed teams', async () => {
     const { queryClient, keysInvalidated } = setup()
     await invalidateForResults(queryClient, { eventId: 1, stageIds: [4, 5] })
     expect(keysInvalidated()).toEqual([
       ['stages', 4, 'results'],
       ['stages', 5, 'results'],
       ['events', 1, 'standings'],
+      ['team-results'],
     ])
   })
 
   it('refreshes every stage when the message doesn’t say which', async () => {
     const { queryClient, keysInvalidated } = setup()
     await invalidateForResults(queryClient, { eventId: 1, stageIds: [] })
-    expect(keysInvalidated()).toEqual([['stages'], ['events', 1, 'standings']])
+    expect(keysInvalidated()).toEqual([['stages'], ['events', 1, 'standings'], ['team-results']])
   })
 })

@@ -1084,3 +1084,87 @@ label.button:has(input:focus-visible) {
   margin: 0;
   padding-left: 1.25rem;
 }
+
+/* ---- Following a team ---- */
+
+/* The followed team stands out in long tables: a lime bar at the start of the row and a light tint. */
+.row--favourite td {
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+
+.row--favourite td:first-child {
+  box-shadow: inset 4px 0 0 var(--accent);
+}
+
+/* "Jump to my team" stops short of the top so the row isn't tight against the window edge. */
+tr[id] {
+  scroll-margin-top: 4rem;
+}
+
+.badge--following {
+  background: var(--green);
+  color: var(--surface);
+  border-color: transparent;
+}
+
+.search {
+  min-width: min(20rem, 100%);
+}
+
+.search-hit {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--muted);
+  white-space: normal;
+}
+
+/* The followed team's card on the home page. */
+.follow-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  margin: 0 0 1.5rem;
+  padding: 0.9rem 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  text-decoration: none;
+  color: inherit;
+}
+
+.follow-card:hover {
+  border-left-color: var(--green);
+}
+
+.follow-card__team {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--green);
+}
+
+.follow-card__place {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The team page's three headline figures stay side by side on phones, a size smaller. */
+@media (max-width: 40rem) {
+  .stats--team {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .stats--team > div {
+    padding: 0.5rem 0.6rem;
+  }
+
+  .stats--team dd {
+    font-size: 1.6rem;
+  }
+}

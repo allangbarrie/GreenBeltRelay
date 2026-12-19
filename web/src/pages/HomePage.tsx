@@ -1,7 +1,9 @@
 import { Link } from 'react-router'
 import type { Schema } from '../api/client'
-import { useCurrentEvent, useStages } from '../api/queries'
+import { useCurrentEvent, useStages, useTeamResults } from '../api/queries'
 import { ErrorMessage, Loading } from '../components/Status'
+import { useFavouriteTeam, type FavouriteTeam } from '../lib/favourite'
+import { ordinal } from '../lib/ordinal'
 import { formatDuration } from '../lib/time'
 
 // The API sends dates as "2027-05-15". JavaScript reads that as midnight UTC, so format it in UTC too;
@@ -17,6 +19,7 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
 export function HomePage() {
   const event = useCurrentEvent()
   const stages = useStages(event.data?.id)
+  const favourite = useFavouriteTeam(event.data?.id)
 
   if (event.isPending) return <Loading />
   if (event.isError) return <ErrorMessage error={event.error} />
@@ -35,6 +38,8 @@ export function HomePage() {
           <p className="lede">Starts {dateFormat.format(new Date(event.data.startDate))}</p>
         </div>
       </div>
+
+      {favourite && <FollowCard team={favourite} />}
 
       {stages.isPending ? (
         <Loading />
@@ -100,5 +105,25 @@ function StageTable({ stages }: { stages: Schema<'StageDto'>[] }) {
         </tbody>
       </table>
     </div>
+  )
+}
+
+/** The followed team first: where it stands now, one tap from its full race. */
+function FollowCard({ team }: { team: FavouriteTeam }) {
+  const results = useTeamResults(team.id)
+  const data = results.data
+  return (
+    <Link to={`/teams/${team.id}/results`} className="follow-card">
+      <span className="muted">
+        <span aria-hidden="true">★ </span>Following
+      </span>
+      <span className="follow-card__team">{data?.team ?? team.name}</span>
+      {data?.afterStage != null && (
+        <span className="follow-card__place">
+          {data.position ? `${ordinal(data.position)} of ${data.teamCount}` : 'Not placed yet'} · {formatDuration(data.total)}
+          <span className="muted"> after stage {data.afterStage}</span>
+        </span>
+      )}
+    </Link>
   )
 }
