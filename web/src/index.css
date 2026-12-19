@@ -1168,3 +1168,45 @@ tr[id] {
     font-size: 1.6rem;
   }
 }
+
+/* ---- Offline and installing ---- */
+
+.offline-notice {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  border-left: 4px solid currentColor;
+  border-radius: var(--radius);
+  padding: 0.6rem 0.9rem;
+  margin: 0 0 1rem;
+  font-size: 0.95rem;
+}
+
+.install {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  margin: 0 0 1.5rem;
+  padding: 0.9rem 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.install__icon {
+  border-radius: 12px;
+  flex: none;
+}
+
+.install h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.15rem;
+}
+
+.install p {
+  margin: 0;
+}
+
+.install .button {
+  margin-left: 0.25rem;
+}

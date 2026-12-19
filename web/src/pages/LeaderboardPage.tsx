@@ -18,8 +18,8 @@ export function LeaderboardPage() {
   const [category, setCategory] = useState('')
   const favourite = useFavouriteTeam(event.data?.id)
 
-  if (event.isError) return <ErrorMessage error={event.error} />
-  if (board.isError) return <ErrorMessage error={board.error} />
+  if (event.isError && !event.data) return <ErrorMessage error={event.error} />
+  if (board.isError && !board.data) return <ErrorMessage error={board.error} />
   if (event.isPending || (event.data && board.isPending)) return <Loading />
   if (!event.data || !board.data) return <p>No event yet.</p>
   const penalties = penaltiesOf(event.data)

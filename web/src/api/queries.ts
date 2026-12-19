@@ -39,6 +39,7 @@ export const keys = {
 
 export function useEvents() {
   return useQuery({
+    meta: { persist: true }, // public results: saved for offline (api/persist.ts)
     queryKey: keys.events,
     queryFn: () => unwrap(api.GET('/api/events')),
   })
@@ -52,6 +53,7 @@ export function useCurrentEvent() {
 
 export function useStages(eventId: number | undefined) {
   return useQuery({
+    meta: { persist: true }, // public results: saved for offline (api/persist.ts)
     queryKey: keys.stages(eventId ?? 0),
     queryFn: () => unwrap(api.GET('/api/events/{eventId}/stages', { params: { path: { eventId: eventId! } } })),
     enabled: eventId !== undefined, // wait until we know which event
@@ -68,6 +70,7 @@ export function useStage(stageId: number | undefined) {
 
 export function useStageResults(stageId: number) {
   return useQuery({
+    meta: { persist: true }, // public results: saved for offline (api/persist.ts)
     queryKey: keys.stageResults(stageId),
     queryFn: () => unwrap(api.GET('/api/stages/{stageId}/results', { params: { path: { stageId } } })),
     // No polling: the live connection (api/live.ts) says when this stage's results change.
@@ -77,6 +80,7 @@ export function useStageResults(stageId: number) {
 /** Team standings after a stage; the latest stage with results when afterStage is undefined. */
 export function useLeaderboard(eventId: number | undefined, afterStage?: number) {
   return useQuery({
+    meta: { persist: true }, // public results: saved for offline (api/persist.ts)
     queryKey: keys.leaderboard(eventId ?? 0, afterStage),
     queryFn: () =>
       unwrap(
@@ -92,6 +96,7 @@ export function useLeaderboard(eventId: number | undefined, afterStage?: number)
 
 export function useMountains(eventId: number | undefined) {
   return useQuery({
+    meta: { persist: true }, // public results: saved for offline (api/persist.ts)
     queryKey: keys.mountains(eventId ?? 0),
     queryFn: () => unwrap(api.GET('/api/events/{eventId}/mountains', { params: { path: { eventId: eventId! } } })),
     enabled: eventId !== undefined,
@@ -100,6 +105,7 @@ export function useMountains(eventId: number | undefined) {
 
 export function useRecords() {
   return useQuery({
+    meta: { persist: true }, // public results: saved for offline (api/persist.ts)
     queryKey: keys.records,
     queryFn: () => unwrap(api.GET('/api/records')),
   })
@@ -107,6 +113,7 @@ export function useRecords() {
 
 export function useTeams(eventId: number | undefined) {
   return useQuery({
+    meta: { persist: true }, // public results: saved for offline (api/persist.ts)
     queryKey: keys.teams(eventId ?? 0),
     queryFn: () => unwrap(api.GET('/api/events/{eventId}/teams', { params: { path: { eventId: eventId! } } })),
     enabled: eventId !== undefined,
@@ -116,6 +123,7 @@ export function useTeams(eventId: number | undefined) {
 /** One team's race so far, for the public "follow a team" page. */
 export function useTeamResults(teamId: number | undefined) {
   return useQuery({
+    meta: { persist: true }, // public results: saved for offline (api/persist.ts)
     queryKey: keys.teamResults(teamId ?? 0),
     queryFn: () => unwrap(api.GET('/api/teams/{teamId}/results', { params: { path: { teamId: teamId! } } })),
     enabled: teamId !== undefined,
@@ -125,6 +133,7 @@ export function useTeamResults(teamId: number | undefined) {
 /** Runners who have raced, with their teams, for searching by a runner's name. */
 export function useRunnerIndex(eventId: number | undefined) {
   return useQuery({
+    meta: { persist: true }, // public results: saved for offline (api/persist.ts)
     queryKey: keys.runnerIndex(eventId ?? 0),
     queryFn: () => unwrap(api.GET('/api/events/{eventId}/runners', { params: { path: { eventId: eventId! } } })),
     enabled: eventId !== undefined,
@@ -203,6 +212,7 @@ export function useLogout() {
 
 export function useCategories() {
   return useQuery({
+    meta: { persist: true }, // public results: saved for offline (api/persist.ts)
     queryKey: keys.categories,
     queryFn: () => unwrap(api.GET('/api/categories')),
     staleTime: Infinity,

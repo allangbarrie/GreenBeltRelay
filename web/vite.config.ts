@@ -1,10 +1,17 @@
 /// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react'
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
+
+// A fingerprint of the API's data shapes. Results saved on a phone for offline use (src/api/persist.ts) are kept
+// across app updates unless this changes, i.e. unless the saved data could no longer fit the app.
+const apiSchemaHash = createHash('sha256').update(readFileSync('openapi/GreenBelt.Api.json')).digest('hex').slice(0, 12)
 
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  define: { __API_SCHEMA_HASH__: JSON.stringify(apiSchemaHash) },
 
   server: {
     port: 5173,

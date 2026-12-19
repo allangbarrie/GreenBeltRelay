@@ -18,8 +18,8 @@ export function RecordsPage() {
   const categories = useCategories()
   const [view, setView] = useState(FASTEST_MEN)
 
-  if (records.isError) return <ErrorMessage error={records.error} />
-  if (categories.isError) return <ErrorMessage error={categories.error} />
+  if (records.isError && !records.data) return <ErrorMessage error={records.error} />
+  if (categories.isError && !categories.data) return <ErrorMessage error={categories.error} />
   if (records.isPending || categories.isPending) return <Loading />
 
   // Records are kept by stage number across years; this year's stages give the names.
