@@ -15,6 +15,7 @@ import { AdminRecordsPage } from './pages/admin/AdminRecordsPage'
 import { AdminResultsPage } from './pages/admin/AdminResultsPage'
 import { AdminStageResultsPage } from './pages/admin/AdminStageResultsPage'
 import { AdminTeamsPage } from './pages/admin/AdminTeamsPage'
+import { AdminUsagePage } from './pages/admin/AdminUsagePage'
 import { StageFormPage } from './pages/admin/StageFormPage'
 import { NotFoundPage, RouteErrorPage } from './pages/NotFoundPage'
 import { RunnerFormPage } from './pages/RunnerFormPage'
@@ -70,6 +71,7 @@ export const router = createBrowserRouter([
               { path: 'events/:eventId/stages/:stageId', element: <StageFormPage /> },
               { path: 'teams', element: <AdminTeamsPage /> },
               { path: 'accounts', element: <AdminAccountsPage /> },
+              { path: 'usage', element: <AdminUsagePage /> },
             ],
           },
         ],

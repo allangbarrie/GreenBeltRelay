@@ -1,0 +1,122 @@
+using System.Net;
+using System.Net.Http.Json;
+using GreenBelt.Api.Contracts;
+using GreenBelt.Api.Development;
+using Microsoft.AspNetCore.Http.Connections;
+using Microsoft.AspNetCore.SignalR.Client;
+
+namespace GreenBelt.Tests.Api;
+
+/// <summary>
+/// Spectator counts. Other tests open pages and live connections too, so these compare the counts before and after
+/// rather than expecting exact numbers.
+/// </summary>
+[Collection(ApiCollection.Name)]
+public class UsageTests(ApiFactory factory)
+{
+    static readonly TimeZoneInfo UkTime = TimeZoneInfo.FindSystemTimeZoneById("Europe/London");
+
+    async Task<UsageDto> UsageAsync()
+    {
+        var admin = await factory.SignedInClientAsync(DevelopmentSeeder.AdminEmail);
+        return (await admin.GetFromJsonAsync<UsageDto>("/api/usage", ApiFactory.Json))!;
+    }
+
+    static UsageDayDto Today(UsageDto usage)
+    {
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, UkTime).DateTime);
+        return usage.Days.SingleOrDefault(d => d.Date == today) ?? new UsageDayDto(today, 0, 0, 0, []);
+    }
+
+    static int Views(UsageDayDto day, string path) => day.Pages.SingleOrDefault(p => p.Path == path)?.Views ?? 0;
+
+    /// <summary>A page view from a browser at the given (documentation-range) address.</summary>
+    static async Task<HttpStatusCode> ViewAsync(HttpClient client, string path, string address = "203.0.113.5", string browser = "TestBrowser/1.0")
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/usage/views") { Content = JsonContent.Create(new { path }) };
+        request.Headers.Add("X-Forwarded-For", address);
+        request.Headers.UserAgent.ParseAdd(browser);
+        return (await client.SendAsync(request)).StatusCode;
+    }
+
+    [Fact]
+    public async Task Counts_page_views_per_page_and_visitors_without_cookies()
+    {
+        var stage = (await factory.CreateClient().GetFromJsonAsync<List<StageDto>>("/api/events/1/stages", ApiFactory.Json))!.First();
+        var stagePath = $"/stages/{stage.Id}";
+        var before = Today(await UsageAsync());
+
+        var spectator = factory.CreateClient();
+        // One visitor opens the leaderboard twice and a stage; another, on a different network, the home page.
+        Assert.Equal(HttpStatusCode.NoContent, await ViewAsync(spectator, "/leaderboard"));
+        await ViewAsync(spectator, "/leaderboard");
+        await ViewAsync(spectator, stagePath);
+        await ViewAsync(spectator, "/", address: "198.51.100.7");
+
+        var after = Today(await UsageAsync());
+        Assert.Equal(before.PageViews + 4, after.PageViews);
+        Assert.Equal(before.Visitors + 2, after.Visitors);
+        Assert.Equal(Views(before, "/leaderboard") + 2, Views(after, "/leaderboard"));
+        Assert.Equal($"Stage {stage.Number}: {stage.Name}", after.Pages.Single(p => p.Path == stagePath).Label.Split(" (")[0]);
+        Assert.Equal("Leaderboard", after.Pages.Single(p => p.Path == "/leaderboard").Label);
+
+        // No cookie is set to recognise the visitor.
+        var response = await spectator.PostAsJsonAsync("/api/usage/views", new { path = "/" });
+        Assert.False(response.Headers.Contains("Set-Cookie"));
+    }
+
+    [Fact]
+    public async Task Signed_in_users_and_other_pages_are_not_counted()
+    {
+        var before = Today(await UsageAsync());
+
+        // An organiser checking the leaderboard isn't a spectator.
+        var admin = await factory.SignedInClientAsync(DevelopmentSeeder.AdminEmail);
+        Assert.Equal(HttpStatusCode.NoContent, await ViewAsync(admin, "/leaderboard", address: "192.0.2.44"));
+
+        // Only public results pages are counted.
+        var spectator = factory.CreateClient();
+        Assert.Equal(HttpStatusCode.BadRequest, await ViewAsync(spectator, "/admin/results"));
+        Assert.Equal(HttpStatusCode.BadRequest, await ViewAsync(spectator, "/teams/3"));
+
+        var after = Today(await UsageAsync());
+        Assert.Equal((before.PageViews, before.Visitors), (after.PageViews, after.Visitors));
+    }
+
+    [Fact]
+    public async Task Spectators_watching_live_are_counted_while_connected()
+    {
+        var before = await UsageAsync();
+
+        var connection = new HubConnectionBuilder()
+            .WithUrl(new Uri(factory.Server.BaseAddress, "/hubs/results"), o =>
+            {
+                o.Transports = HttpTransportType.LongPolling;
+                o.HttpMessageHandlerFactory = _ => factory.Server.CreateHandler();
+            })
+            .Build();
+        await connection.StartAsync();
+
+        var watching = await UsageAsync();
+        Assert.Equal(before.WatchingNow + 1, watching.WatchingNow);
+        Assert.True(Today(watching).PeakWatching >= watching.WatchingNow);
+
+        await connection.DisposeAsync();
+
+        // The server notices the closed connection a moment later.
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while ((await UsageAsync()).WatchingNow != before.WatchingNow && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(100);
+        }
+        Assert.Equal(before.WatchingNow, (await UsageAsync()).WatchingNow);
+    }
+
+    [Fact]
+    public async Task Only_administrators_can_see_usage()
+    {
+        Assert.Equal(HttpStatusCode.Unauthorized, (await factory.CreateClient().GetAsync("/api/usage")).StatusCode);
+        var captain = await factory.SignedInClientAsync(DevelopmentSeeder.CaptainEmail);
+        Assert.Equal(HttpStatusCode.Forbidden, (await captain.GetAsync("/api/usage")).StatusCode);
+    }
+}

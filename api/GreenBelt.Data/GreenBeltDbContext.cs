@@ -17,6 +17,8 @@ public class GreenBeltDbContext(DbContextOptions<GreenBeltDbContext> options)
     public DbSet<Runner> Runners => Set<Runner>();
     public DbSet<Result> Results => Set<Result>();
     public DbSet<StageRecord> StageRecords => Set<StageRecord>();
+    public DbSet<UsageDay> UsageDays => Set<UsageDay>();
+    public DbSet<PageViewCount> PageViewCounts => Set<PageViewCount>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -120,6 +122,14 @@ public class GreenBeltDbContext(DbContextOptions<GreenBeltDbContext> options)
             e.HasIndex(x => new { x.StageNumber, x.CategoryId }).IsUnique();
             e.Property(x => x.Holder).HasMaxLength(100);
             e.HasOne(x => x.Category).WithMany().OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // Spectator counts: one row per day, and one per page per day. Totals only (see Usage/UsageTracker.cs).
+        builder.Entity<UsageDay>(e => e.HasKey(x => x.Date));
+        builder.Entity<PageViewCount>(e =>
+        {
+            e.HasKey(x => new { x.Date, x.Path });
+            e.Property(x => x.Path).HasMaxLength(100);
         });
     }
 }

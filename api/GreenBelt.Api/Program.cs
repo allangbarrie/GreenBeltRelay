@@ -4,6 +4,7 @@ using GreenBelt.Api.Hosting;
 using GreenBelt.Api.Endpoints;
 using GreenBelt.Api.Import;
 using GreenBelt.Api.Live;
+using GreenBelt.Api.Usage;
 using GreenBelt.Data;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
@@ -49,6 +50,11 @@ builder.Services.AddSingleton<IResultsSheetReader, GoogleSheetsReader>();
 // The hub serialises messages with the same camelCase JSON as the API.
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<ResultsNotifier>();
+
+// Spectator counts: kept in memory and saved once a minute. No cookies; see Usage/UsageTracker.cs.
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<UsageTracker>();
+builder.Services.AddHostedService<UsageFlusher>();
 
 // Errors are returned as RFC 9457 "problem details" JSON rather than HTML error pages, which suits an API.
 builder.Services.AddProblemDetails();
@@ -106,6 +112,7 @@ app.MapTeamEndpoints();
 app.MapReferenceDataEndpoints();
 app.MapAuthEndpoints();
 app.MapUserEndpoints();
+app.MapUsageEndpoints();
 
 // Anyone may listen for "results changed": the messages carry no data, only which stages to refetch.
 app.MapHub<ResultsHub>("/hubs/results").AllowAnonymous();

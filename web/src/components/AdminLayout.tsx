@@ -10,6 +10,7 @@ export function AdminLayout() {
         <NavLink to="/admin/events">Events and stages</NavLink>
         <NavLink to="/admin/teams">Teams and captains</NavLink>
         <NavLink to="/admin/accounts">Accounts</NavLink>
+        <NavLink to="/admin/usage">Usage</NavLink>
       </nav>
       <Outlet />
     </>

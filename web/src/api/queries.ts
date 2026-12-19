@@ -27,6 +27,7 @@ export const keys = {
   categories: ['categories'] as const,
   teamCategories: ['team-categories'] as const,
   users: ['users'] as const,
+  usage: ['usage'] as const,
 }
 
 // ---- Public data ----
@@ -264,6 +265,15 @@ export function useSetCaptain() {
     mutationFn: ({ teamId, userId }: { teamId: number; userId: string | null }) =>
       unwrap(api.PUT('/api/teams/{teamId}/captain', { params: { path: { teamId } }, body: { userId } })),
     onSuccess: invalidate,
+  })
+}
+
+/** Spectator numbers. Refreshed every 15 seconds while the page is open, so "watching now" stays current. */
+export function useUsage() {
+  return useQuery({
+    queryKey: keys.usage,
+    queryFn: () => unwrap(api.GET('/api/usage')),
+    refetchInterval: 15_000,
   })
 }
 
