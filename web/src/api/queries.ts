@@ -270,6 +270,24 @@ export function useSetCaptain() {
   })
 }
 
+/** Checks a CSV list of teams and captains. Saves nothing, so there's nothing to refresh. */
+export function usePreviewTeamList(eventId: number) {
+  return useMutation({
+    mutationFn: (text: string) =>
+      unwrap(api.POST('/api/events/{eventId}/teams/import/preview', { params: { path: { eventId } }, body: { text } })),
+  })
+}
+
+/** Adds the new teams in a list, creating captains' accounts (without sending anything). */
+export function useImportTeamList(eventId: number) {
+  const invalidate = useInvalidateTeams() // also refreshes the accounts list
+  return useMutation({
+    mutationFn: (text: string) =>
+      unwrap(api.POST('/api/events/{eventId}/teams/import', { params: { path: { eventId } }, body: { text } })),
+    onSuccess: invalidate,
+  })
+}
+
 /** Spectator numbers. Refreshed every 15 seconds while the page is open, so "watching now" stays current. */
 export function useUsage() {
   return useQuery({
@@ -309,9 +327,20 @@ export function useSetRole() {
 }
 
 export function useSetPassword() {
+  const invalidate = useInvalidateUsers() // the account now has a password
   return useMutation({
     mutationFn: ({ userId, newPassword }: { userId: string; newPassword: string }) =>
       unwrap(api.PUT('/api/users/{userId}/password', { params: { path: { userId } }, body: { newPassword } })),
+    onSuccess: invalidate,
+  })
+}
+
+/** Emails "choose your password" links: to the accounts given, or (no ids) every captain not yet invited. */
+export function useSendInvites() {
+  const invalidate = useInvalidateUsers()
+  return useMutation({
+    mutationFn: (userIds?: string[]) => unwrap(api.POST('/api/users/invites', { body: { userIds: userIds ?? null } })),
+    onSuccess: invalidate,
   })
 }
 

@@ -1244,6 +1244,112 @@
         }
       }
     },
+    "/api/events/{eventId}/teams/import/preview": {
+      "post": {
+        "tags": [
+          "Teams"
+        ],
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamListRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamImportPreviewDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/events/{eventId}/teams/import": {
+      "post": {
+        "tags": [
+          "Teams"
+        ],
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamListRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamImportResultDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/teams/{teamId}": {
       "get": {
         "tags": [
@@ -2036,6 +2142,35 @@
           },
           "404": {
             "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/users/invites": {
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendInvitesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SendInvitesDto"
+                }
+              }
+            }
           }
         }
       }
@@ -3386,6 +3521,44 @@
           }
         }
       },
+      "SendInvitesDto": {
+        "required": [
+          "sent",
+          "alreadyActive",
+          "emailWorking"
+        ],
+        "type": "object",
+        "properties": {
+          "sent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "alreadyActive": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "emailWorking": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SendInvitesRequest": {
+        "required": [
+          "userIds"
+        ],
+        "type": "object",
+        "properties": {
+          "userIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "SetCaptainRequest": {
         "required": [
           "userId"
@@ -3751,6 +3924,149 @@
           }
         }
       },
+      "TeamImportPreviewDto": {
+        "required": [
+          "rows",
+          "new",
+          "skipped",
+          "errors",
+          "newCaptains"
+        ],
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeamImportRowDto"
+            }
+          },
+          "new": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "skipped": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "errors": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "newCaptains": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "TeamImportResultDto": {
+        "required": [
+          "teamsAdded",
+          "captainsCreated",
+          "skipped",
+          "errors"
+        ],
+        "type": "object",
+        "properties": {
+          "teamsAdded": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "captainsCreated": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "skipped": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "errors": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "TeamImportRowDto": {
+        "required": [
+          "line",
+          "team",
+          "category",
+          "captainEmail",
+          "status",
+          "firstBib",
+          "lastBib",
+          "newCaptain",
+          "error",
+          "notes"
+        ],
+        "type": "object",
+        "properties": {
+          "line": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "team": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "captainEmail": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TeamImportStatus"
+          },
+          "firstBib": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "lastBib": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "newCaptain": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "TeamImportStatus": {
+        "enum": [
+          "New",
+          "Skipped",
+          "Error"
+        ]
+      },
+      "TeamListRequest": {
+        "required": [
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "maxLength": 100000,
+            "minLength": 0,
+            "type": "string"
+          }
+        }
+      },
       "TeamSummaryDto": {
         "required": [
           "id",
@@ -3933,7 +4249,9 @@
           "email",
           "roles",
           "teams",
-          "lockedOut"
+          "lockedOut",
+          "hasPassword",
+          "invitedAt"
         ],
         "type": "object",
         "properties": {
@@ -3957,6 +4275,16 @@
           },
           "lockedOut": {
             "type": "boolean"
+          },
+          "hasPassword": {
+            "type": "boolean"
+          },
+          "invitedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       }

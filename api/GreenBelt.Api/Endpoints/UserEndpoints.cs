@@ -1,8 +1,11 @@
+using System.Text;
 using GreenBelt.Api.Auth;
 using GreenBelt.Api.Contracts;
+using GreenBelt.Api.Email;
 using GreenBelt.Data;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 
 namespace GreenBelt.Api.Endpoints;
@@ -21,6 +24,7 @@ public static class UserEndpoints
         users.MapPut("/{userId}/role", SetRole);
         users.MapPut("/{userId}/password", SetPassword);
         users.MapDelete("/{userId}", DeleteUser);
+        users.MapPost("/invites", SendInvites);
 
         app.MapPut("/api/teams/{teamId:int}/captain", SetCaptain)
             .WithTags("Teams")
@@ -37,6 +41,8 @@ public static class UserEndpoints
                 u.Id,
                 u.Email,
                 u.LockoutEnd,
+                HasPassword = u.PasswordHash != null,
+                u.InvitedAt,
                 Roles = db.UserRoles.Where(ur => ur.UserId == u.Id)
                     .Join(db.Roles, ur => ur.RoleId, r => r.Id, (ur, r) => r.Name!)
                     .ToList(),
@@ -50,8 +56,40 @@ public static class UserEndpoints
 
         var now = DateTimeOffset.UtcNow;
         return TypedResults.Ok(users
-            .Select(u => new UserDto(u.Id, u.Email ?? "", u.Roles, u.Teams, u.LockoutEnd > now))
+            .Select(u => new UserDto(u.Id, u.Email ?? "", u.Roles, u.Teams, u.LockoutEnd > now, u.HasPassword, u.InvitedAt))
             .ToList());
+    }
+
+    /// <summary>
+    /// Emails a "choose your password" link to captains added from a team list: the accounts asked for, or every
+    /// captain with no password who hasn't been invited yet. Accounts that already have a password are skipped.
+    /// Sending again to someone already invited is fine: the new link replaces the old one.
+    /// </summary>
+    static async Task<Ok<SendInvitesDto>> SendInvites(
+        SendInvitesRequest request, GreenBeltDbContext db, UserManager<AppUser> userManager, IEmailTransport email, AccountEmails emails,
+        TimeProvider clock, CancellationToken ct)
+    {
+        var captainRoleId = await db.Roles.Where(r => r.Name == Roles.Captain).Select(r => r.Id).FirstAsync(ct);
+        var query = request.UserIds is { Count: > 0 } ids
+            ? db.Users.Where(u => ids.Contains(u.Id))
+            : db.Users.Where(u => u.PasswordHash == null && u.InvitedAt == null && db.UserRoles.Any(ur => ur.UserId == u.Id && ur.RoleId == captainRoleId));
+        var chosen = await query.ToListAsync(ct);
+
+        var sent = 0;
+        foreach (var user in chosen.Where(u => u.PasswordHash is null))
+        {
+            var teams = await db.Teams.Where(t => t.CaptainUserId == user.Id).OrderBy(t => t.Name).Select(t => t.Name).ToListAsync(ct);
+            // The same kind of code POST /api/auth/forgotPassword sends, so the React app's reset page accepts it.
+            var token = await userManager.GeneratePasswordResetTokenAsync(user);
+            var code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
+            await email.SendAsync(user.Email!, emails.CaptainInvite(user.Email!, code, teams), ct);
+
+            user.InvitedAt = clock.GetUtcNow();
+            await userManager.UpdateAsync(user);
+            sent++;
+        }
+
+        return TypedResults.Ok(new SendInvitesDto(sent, chosen.Count - sent, email.CanSend));
     }
 
     static async Task<Results<Created<UserDto>, ValidationProblem, ProblemHttpResult>> CreateUser(
@@ -75,7 +113,7 @@ public static class UserEndpoints
         }
 
         await userManager.AddToRoleAsync(user, request.Role);
-        return TypedResults.Created($"/api/users/{user.Id}", new UserDto(user.Id, user.Email, [request.Role], [], false));
+        return TypedResults.Created($"/api/users/{user.Id}", new UserDto(user.Id, user.Email, [request.Role], [], false, true, null));
     }
 
     static async Task<Results<NoContent, NotFound, ValidationProblem, ProblemHttpResult>> SetRole(

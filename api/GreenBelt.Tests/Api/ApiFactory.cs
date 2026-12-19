@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using GreenBelt.Api.Development;
+using GreenBelt.Api.Email;
 using GreenBelt.Api.Import;
 using GreenBelt.Data;
 using Microsoft.AspNetCore.Hosting;
@@ -44,7 +45,12 @@ public class ApiFactory : WebApplicationFactory<Program>
         builder.UseWebRoot(SpaRoot.Value);
 
         // Swap the real Google Sheets reader for one the tests control: no network, no Google account.
-        builder.ConfigureTestServices(services => services.AddSingleton<IResultsSheetReader>(Sheets));
+        // And the email sender for an outbox the tests can read.
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton<IResultsSheetReader>(Sheets);
+            services.AddSingleton<IEmailTransport>(Emails);
+        });
     }
 
     public const string IndexMarker = "<!-- test index.html -->";
@@ -60,6 +66,9 @@ public class ApiFactory : WebApplicationFactory<Program>
 
     /// <summary>Stands in for Google Sheets; set Rows to what "the sheet" contains.</summary>
     public FakeSheetReader Sheets { get; } = new();
+
+    /// <summary>Stands in for the email service: what would have been sent.</summary>
+    public FakeEmailTransport Emails { get; } = new();
 
     /// <summary>A client signed in with a bearer token, as a script or mobile app would be.</summary>
     public async Task<HttpClient> SignedInClientAsync(string email, string password = DevelopmentSeeder.DevPassword)
@@ -90,4 +99,21 @@ public class FakeSheetReader : IResultsSheetReader
 
     public Task<IReadOnlyList<IReadOnlyList<string>>> ReadAsync(string sheetUrl, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<IReadOnlyList<string>>>(Rows);
+}
+
+public class FakeEmailTransport : IEmailTransport
+{
+    public bool CanSend => true;
+
+    public List<(string To, EmailContent Content)> Sent { get; } = [];
+
+    public Task SendAsync(string to, EmailContent content, CancellationToken ct = default)
+    {
+        lock (Sent)
+        {
+            Sent.Add((to, content));
+        }
+
+        return Task.CompletedTask;
+    }
 }

@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import type { Schema } from '../../api/client'
-import { useCreateUser, useDeleteUser, useMe, useSetPassword, useSetRole, useUsers } from '../../api/queries'
+import { useCreateUser, useDeleteUser, useMe, useSendInvites, useSetPassword, useSetRole, useUsers } from '../../api/queries'
 import { FormAlert, SelectField, TextField } from '../../components/Fields'
 import { ErrorMessage, Loading } from '../../components/Status'
+import { formatDayMonth } from '../../lib/dates'
 import { fieldErrors, formError } from '../../lib/forms'
 
 const ROLES = ['Captain', 'Administrator'] as const
@@ -13,6 +14,7 @@ export function AdminAccountsPage() {
   const me = useMe()
   const setRole = useSetRole()
   const deleteUser = useDeleteUser()
+  const sendInvites = useSendInvites()
   const [passwordFor, setPasswordFor] = useState<string | null>(null)
 
   if (users.isPending) return <Loading />
@@ -23,6 +25,14 @@ export function AdminAccountsPage() {
     if (window.confirm(`Delete the account ${user.email}?${teams}`)) deleteUser.mutate(user.id)
   }
 
+  // Captains added from a team list have no password until they follow their invite. "Send invites" emails the
+  // ones not invited yet (the same rule the API uses when no accounts are named).
+  const notInvited = users.data.filter((u) => !u.hasPassword && !u.invitedAt && u.roles.includes('Captain'))
+  const inviteAll = () => {
+    const n = notInvited.length
+    if (window.confirm(`Email ${n} captain${n === 1 ? '' : 's'} a link to choose their password?`)) sendInvites.mutate(undefined)
+  }
+
   return (
     <>
       <h1>Accounts</h1>
@@ -30,8 +40,16 @@ export function AdminAccountsPage() {
 
       <CreateAccountForm />
 
-      <h2>Accounts ({users.data.length})</h2>
-      <FormAlert message={formError(setRole.error ?? deleteUser.error)} />
+      <div className="section-heading">
+        <h2>Accounts ({users.data.length})</h2>
+        {notInvited.length > 0 && (
+          <button type="button" className="button" onClick={inviteAll} disabled={sendInvites.isPending}>
+            {sendInvites.isPending ? 'Sending…' : `Send invites (${notInvited.length})`}
+          </button>
+        )}
+      </div>
+      <FormAlert message={formError(setRole.error ?? deleteUser.error ?? sendInvites.error)} />
+      {sendInvites.data && <InvitesSent result={sendInvites.data} />}
       <div className="table-wrap">
         <table>
           <thead>
@@ -39,6 +57,7 @@ export function AdminAccountsPage() {
               <th scope="col">Email</th>
               <th scope="col">Role</th>
               <th scope="col">Captain of</th>
+              <th scope="col">Sign-in</th>
               <th scope="col">
                 <span className="visually-hidden">Actions</span>
               </th>
@@ -72,7 +91,21 @@ export function AdminAccountsPage() {
                     </select>
                   </td>
                   <td className="wrap">{user.teams.map((t) => t.name).join(', ') || '—'}</td>
+                  <td>
+                    <SignInStatus user={user} />
+                  </td>
                   <td className="actions">
+                    {!user.hasPassword && (
+                      <button
+                        type="button"
+                        className="button button--quiet button--small"
+                        onClick={() => sendInvites.mutate([user.id])}
+                        disabled={sendInvites.isPending}
+                      >
+                        {user.invitedAt ? 'Resend invite' : 'Send invite'}
+                        <span className="visually-hidden"> to {user.email}</span>
+                      </button>
+                    )}
                     <button type="button" className="button button--quiet button--small" onClick={() => setPasswordFor(user.id)}>
                       Set password<span className="visually-hidden"> for {user.email}</span>
                     </button>
@@ -101,6 +134,30 @@ export function AdminAccountsPage() {
         />
       )}
     </>
+  )
+}
+
+function SignInStatus({ user }: { user: Schema<'UserDto'> }) {
+  if (user.hasPassword) return <>Active</>
+  if (user.invitedAt) return <span className="muted">Invited {formatDayMonth(user.invitedAt)}</span>
+  return <span className="badge badge--warn">Invite not sent</span>
+}
+
+function InvitesSent({ result }: { result: Schema<'SendInvitesDto'> }) {
+  if (!result.emailWorking) {
+    return (
+      <p className="alert" role="alert">
+        Email isn't set up on the server, so no invites went out. Set a starting password for these captains instead, or ask whoever runs
+        the site to set up email.
+      </p>
+    )
+  }
+  return (
+    <p className="alert alert--info" role="status">
+      {result.sent === 0 ? 'No invites to send.' : `Sent ${result.sent} invite${result.sent === 1 ? '' : 's'}.`}
+      {result.alreadyActive > 0 && ` ${result.alreadyActive} already had a password, so weren't sent one.`} The link in each invite
+      works for a limited time; if it runs out, they can use “Forgot your password?” on the sign-in page.
+    </p>
   )
 }
 

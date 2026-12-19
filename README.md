@@ -163,6 +163,30 @@ Admin → Results previews a CSV file or the event's Google Sheet, checks every 
 results. Importing again updates times rather than duplicating them. See [docs/results-import.md](docs/results-import.md)
 for the sheet layout and the one-off Google service account setup.
 
+## Adding teams and captains from a list
+
+Admin → Teams and captains → **Add teams from a list** takes CSV, pasted or uploaded: team name, category, and
+optionally the captain's email, one team per row, with an optional header row.
+
+```
+Team,Category,Captain email
+Hilltop Harriers,Open,hilltop@example.com
+Riverside Runners,Women,
+```
+
+- **Check first.** `POST /api/events/{id}/teams/import/preview` checks every row and saves nothing: unknown
+  categories, bad emails, a team twice in the list. Teams already in the event are skipped, so a list can be added
+  again after fixing problems. `POST .../teams/import` then saves the new teams in one transaction.
+- **Race numbers.** Each new team gets the lowest free block of 15 numbers (1-14, 15-29, 30-44...), filling gaps left
+  by deleted teams first (`BibBlocks` in the domain project).
+- **Captains.** An email with no account gets a captain's account with no password. One captain can run several
+  teams. Nothing is emailed at this point.
+- **Invites.** Admin → Accounts shows each account's sign-in status (Active, Invite not sent, Invited on a date).
+  **Send invites** emails every captain not yet invited a "choose your password" link (`POST /api/users/invites`);
+  each row also has **Send invite** / **Resend invite**. The link is a normal password-reset link, so it works once and
+  expires after a day (Identity's default); after that the captain can use "Forgot your password?". If email isn't set
+  up on the server, nothing is sent and the page says so: set a starting password for them instead.
+
 ## Who can do what
 
 | | Public | Captain | Administrator |
@@ -174,8 +198,8 @@ for the sheet layout and the one-off Google service account setup.
 | A team's runners and bibs | - | own teams only | all teams |
 | Add, edit and remove runners; rename the team | - | own teams only | all teams |
 | Early starters list (for timekeepers) | - | - | yes |
-| Create and delete teams, assign captains | - | - | yes |
-| Manage accounts and roles | - | - | yes |
+| Create and delete teams, assign captains, add teams from a list | - | - | yes |
+| Manage accounts and roles, send captains' invites | - | - | yes |
 | Spectator counts (Usage) | - | - | yes |
 
 Every endpoint requires sign-in unless it is explicitly marked public (`.AllowAnonymous()`), so a new endpoint is

@@ -13,3 +13,10 @@ const shortDate = new Intl.DateTimeFormat('en-GB', {
 export function formatShortDate(isoDate: string) {
   return shortDate.format(new Date(`${isoDate}T00:00:00Z`))
 }
+
+const dayMonth = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' })
+
+/** "19 Dec" from a moment such as "2026-12-19T10:30:00+00:00", in the viewer's own time zone. */
+export function formatDayMonth(isoMoment: string) {
+  return dayMonth.format(new Date(isoMoment))
+}

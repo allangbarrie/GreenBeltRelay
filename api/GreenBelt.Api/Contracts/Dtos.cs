@@ -240,7 +240,46 @@ public record MyTeamDto(int Id, string Name, int EventId);
 /// <summary>Who is signed in. The React app uses this to decide which menus and pages to show.</summary>
 public record CurrentUserDto(string Id, string Email, IReadOnlyList<string> Roles, IReadOnlyList<MyTeamDto> Teams);
 
-public record UserDto(string Id, string Email, IReadOnlyList<string> Roles, IReadOnlyList<MyTeamDto> Teams, bool LockedOut);
+/// <param name="HasPassword">False for an account added from a team list whose holder hasn't chosen a password yet.</param>
+/// <param name="InvitedAt">When they were last emailed a link to choose their password.</param>
+public record UserDto(string Id, string Email, IReadOnlyList<string> Roles, IReadOnlyList<MyTeamDto> Teams, bool LockedOut, bool HasPassword, DateTimeOffset? InvitedAt);
+
+/// <summary>Who to email a "choose your password" link: these accounts, or (when empty) every captain not yet invited.</summary>
+public record SendInvitesRequest(IReadOnlyList<string>? UserIds);
+
+/// <param name="Sent">Invites emailed.</param>
+/// <param name="AlreadyActive">Accounts skipped because they already have a password.</param>
+/// <param name="EmailWorking">False when email isn't set up, so nothing actually reached anyone.</param>
+public record SendInvitesDto(int Sent, int AlreadyActive, bool EmailWorking);
+
+// ---- Adding teams from a list ----
+public record TeamListRequest([property: Required, StringLength(100_000)] string Text);
+
+public enum TeamImportStatus
+{
+    New,
+    Skipped,
+    Error,
+}
+
+/// <param name="Line">Row number in the list, counting any header.</param>
+/// <param name="FirstBib">The race numbers the team would get (new teams only).</param>
+/// <param name="NewCaptain">The captain's email has no account yet: one would be created, with an invite to send later.</param>
+public record TeamImportRowDto(
+    int Line,
+    string Team,
+    string Category,
+    string CaptainEmail,
+    TeamImportStatus Status,
+    int? FirstBib,
+    int? LastBib,
+    bool NewCaptain,
+    string? Error,
+    IReadOnlyList<string> Notes);
+
+public record TeamImportPreviewDto(IReadOnlyList<TeamImportRowDto> Rows, int New, int Skipped, int Errors, int NewCaptains);
+
+public record TeamImportResultDto(int TeamsAdded, int CaptainsCreated, int Skipped, int Errors);
 
 public record CreateUserRequest(
     [property: Required, EmailAddress, StringLength(256)] string Email,
