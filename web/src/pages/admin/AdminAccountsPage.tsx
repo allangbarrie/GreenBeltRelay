@@ -156,7 +156,7 @@ function InvitesSent({ result }: { result: Schema<'SendInvitesDto'> }) {
     <p className="alert alert--info" role="status">
       {result.sent === 0 ? 'No invites to send.' : `Sent ${result.sent} invite${result.sent === 1 ? '' : 's'}.`}
       {result.alreadyActive > 0 && ` ${result.alreadyActive} already had a password, so weren't sent one.`} The link in each invite
-      works for a limited time; if it runs out, they can use “Forgot your password?” on the sign-in page.
+      works for 48 hours; if it runs out, they can use “Forgot your password?” on the sign-in page.
     </p>
   )
 }

@@ -184,7 +184,7 @@ Riverside Runners,Women,
 - **Invites.** Admin → Accounts shows each account's sign-in status (Active, Invite not sent, Invited on a date).
   **Send invites** emails every captain not yet invited a "choose your password" link (`POST /api/users/invites`);
   each row also has **Send invite** / **Resend invite**. The link is a normal password-reset link, so it works once and
-  expires after a day (Identity's default); after that the captain can use "Forgot your password?". If email isn't set
+  expires after 48 hours (`AuthSetup.PasswordLinkLifetime`, which also applies to "Forgot your password?"); after that the captain can use "Forgot your password?". If email isn't set
   up on the server, nothing is sent and the page says so: set a starting password for them instead.
 
 ## Who can do what
