@@ -6,8 +6,9 @@ using GreenBelt.Api.Development;
 namespace GreenBelt.Tests.Api;
 
 /// <summary>
-/// Results import against the sample data: bibs 1-120 (15 per team, each with a runner) and results on stages 1-3 only,
-/// where bib n of each team ran stage n. These tests write to Sunday stages 20-22 and remove what they add.
+/// Results import against the sample data: 60 teams, each with 15 numbers (team 1 has 1-14, team 2 15-29, and so on)
+/// and 11 runners on its first 11 numbers, so the last few are spares. Results are on stages 1-5 only, where each
+/// team's nth number ran stage n. These tests write to Sunday stages 20-22 and remove what they add.
 /// </summary>
 [Collection(ApiCollection.Name)]
 public class ResultImportTests(ApiFactory factory)
@@ -83,6 +84,16 @@ public class ResultImportTests(ApiFactory factory)
         var preview = await PreviewCsvAsync(await AdminAsync(), "20,8,1:00:00\n22,8,1:00:00\n");
         Assert.DoesNotContain(preview.Rows[0].Notes, n => n.Contains("also has"));
         Assert.Contains("Bib 8 also has a Sunday result on stage 20.", preview.Rows[1].Notes);
+    }
+
+    [Fact]
+    public async Task A_spare_number_is_accepted_and_noted_as_having_no_runner_yet()
+    {
+        // Team 1 has numbers 1-14 and runners on 1-11, so 12 is a spare: a runner may be added after the race.
+        var row = Assert.Single((await PreviewCsvAsync(await AdminAsync(), "21,12,1:00:00\n")).Rows);
+        Assert.Equal(ImportStatus.New, row.Status);
+        Assert.Null(row.Runner);
+        Assert.Contains("No runner has this bib yet.", row.Notes);
     }
 
     [Fact]
