@@ -13,7 +13,7 @@ const team: Schema<'TeamDetailDto'> = {
   eventId: 1,
   name: 'Riverside Runners 1',
   teamCategoryId: 1,
-  teamCategory: 'Open Men',
+  teamCategory: 'Open',
   bibs: [
     { id: 101, number: 1, runnerId: 900 }, // Alex's bib
     { id: 102, number: 2, runnerId: 901 }, // someone else's
@@ -32,6 +32,7 @@ const team: Schema<'TeamDetailDto'> = {
       earlyStartSundayStage: 13,
     },
   ],
+  warnings: [],
 }
 
 const stage = (id: number, number: number, name: string, day: 'Saturday' | 'Sunday'): Schema<'StageDto'> => ({

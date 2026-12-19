@@ -122,6 +122,9 @@ namespace GreenBelt.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("MinimumAge")
+                        .HasColumnType("int");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -143,60 +146,70 @@ namespace GreenBelt.Data.Migrations
                         new
                         {
                             Id = 1,
+                            MinimumAge = 0,
                             Name = "Senior Men",
                             Sex = "Male"
                         },
                         new
                         {
                             Id = 2,
+                            MinimumAge = 0,
                             Name = "Senior Women",
                             Sex = "Female"
                         },
                         new
                         {
                             Id = 3,
+                            MinimumAge = 35,
                             Name = "V35 Men",
                             Sex = "Male"
                         },
                         new
                         {
                             Id = 4,
+                            MinimumAge = 35,
                             Name = "V35 Women",
                             Sex = "Female"
                         },
                         new
                         {
                             Id = 5,
+                            MinimumAge = 45,
                             Name = "V45 Men",
                             Sex = "Male"
                         },
                         new
                         {
                             Id = 6,
+                            MinimumAge = 45,
                             Name = "V45 Women",
                             Sex = "Female"
                         },
                         new
                         {
                             Id = 7,
+                            MinimumAge = 55,
                             Name = "V55 Men",
                             Sex = "Male"
                         },
                         new
                         {
                             Id = 8,
+                            MinimumAge = 55,
                             Name = "V55 Women",
                             Sex = "Female"
                         },
                         new
                         {
                             Id = 9,
+                            MinimumAge = 65,
                             Name = "V65 Men",
                             Sex = "Male"
                         },
                         new
                         {
                             Id = 10,
+                            MinimumAge = 65,
                             Name = "V65 Women",
                             Sex = "Female"
                         });
@@ -454,10 +467,19 @@ namespace GreenBelt.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("MinimumAge")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MinimumWomen")
+                        .HasColumnType("int");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<bool>("WomenOnly")
+                        .HasColumnType("bit");
 
                     b.HasKey("Id");
 
@@ -470,27 +492,42 @@ namespace GreenBelt.Data.Migrations
                         new
                         {
                             Id = 1,
-                            Name = "Open Men"
+                            MinimumAge = 0,
+                            MinimumWomen = 0,
+                            Name = "Open",
+                            WomenOnly = false
                         },
                         new
                         {
                             Id = 2,
-                            Name = "Open Women"
+                            MinimumAge = 0,
+                            MinimumWomen = 0,
+                            Name = "Women",
+                            WomenOnly = true
                         },
                         new
                         {
                             Id = 3,
-                            Name = "Open Mixed"
+                            MinimumAge = 0,
+                            MinimumWomen = 2,
+                            Name = "Mixed",
+                            WomenOnly = false
                         },
                         new
                         {
                             Id = 4,
-                            Name = "Veterans"
+                            MinimumAge = 35,
+                            MinimumWomen = 0,
+                            Name = "Veterans",
+                            WomenOnly = false
                         },
                         new
                         {
                             Id = 5,
-                            Name = "Super Vets"
+                            MinimumAge = 55,
+                            MinimumWomen = 0,
+                            Name = "Super Vets",
+                            WomenOnly = false
                         });
                 });
 
