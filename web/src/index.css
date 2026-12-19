@@ -699,11 +699,13 @@ abbr[title] {
   margin: 1.25rem 0 0.5rem;
 }
 
+/* Row buttons, at the right. Still a table cell (not flex), so row lines and backgrounds run the full width. */
 td.actions {
-  display: flex;
-  gap: 0.5rem;
-  justify-content: flex-end;
-  align-items: center;
+  text-align: right;
+}
+
+td.actions > * + * {
+  margin-left: 0.5rem;
 }
 
 td.wrap {

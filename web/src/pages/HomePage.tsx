@@ -77,7 +77,7 @@ function StageTable({ stages }: { stages: Schema<'StageDto'>[] }) {
           {stages.map((stage) => (
             <tr key={stage.id}>
               <td className="num">{stage.number}</td>
-              <td>
+              <td className="wrap">
                 {stage.name}
                 {stage.isMountainStage && (
                   <span className="badge" title="Counts towards the mountain competition">
@@ -86,8 +86,10 @@ function StageTable({ stages }: { stages: Schema<'StageDto'>[] }) {
                 )}
               </td>
               <td className="num">{formatDuration(stage.cutoff)}</td>
-              <td>
-                <Link to={`/stages/${stage.id}`}>Results</Link>
+              <td className="actions">
+                <Link to={`/stages/${stage.id}`} className="button button--quiet button--small">
+                  Results<span className="visually-hidden"> for stage {stage.number}</span>
+                </Link>
               </td>
             </tr>
           ))}
