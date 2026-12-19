@@ -25,7 +25,11 @@ export function HomePage() {
   return (
     <>
       <div className="event-heading">
-        <img src="/logo.jpg" alt="The Green Belt Relay logo" width={88} height={88} className="event-heading__logo" />
+        {/* <picture> lets the browser pick the white version of the logo when the page is in dark mode. */}
+        <picture>
+          <source srcSet="/brand/logo-compact-reverse.webp" media="(prefers-color-scheme: dark)" />
+          <img src="/brand/logo-compact-colour.webp" alt="The Green Belt Relay logo" width={1216} height={715} className="event-heading__logo" />
+        </picture>
         <div>
           <h1>{event.data.name}</h1>
           <p className="lede">Starts {dateFormat.format(new Date(event.data.startDate))}</p>
