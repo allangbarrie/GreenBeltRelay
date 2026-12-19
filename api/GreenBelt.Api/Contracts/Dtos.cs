@@ -211,6 +211,57 @@ public record MountainRowDto(
 /// <param name="Stages">Every mountain stage. Totals count those with results so far.</param>
 public record MountainsDto(IReadOnlyList<StageRefDto> Stages, IReadOnlyList<MountainRowDto> Rows);
 
+// ---- Following a team ----
+/// <summary>One stage of a team's race, as a spectator following the team sees it.</summary>
+/// <param name="HasResults">The stage has been run: some team has a result on it. The fields below are null until then.</param>
+/// <param name="Runner">Who ran for the team; null for a "no runner" entry, or when the team has no result yet.</param>
+/// <param name="StagePosition">The team's place on this stage alone, out of <paramref name="StageEntries"/>.</param>
+/// <param name="StageCategoryPosition">The runner's place within their runner category on this stage.</param>
+/// <param name="RunningTotal">The team's counted times added up to and including this stage.</param>
+/// <param name="Position">The team's overall place after this stage; null while it is missing a stage so far.</param>
+public record TeamStageDto(
+    int StageId,
+    int StageNumber,
+    string StageName,
+    bool HasResults,
+    int? BibNumber,
+    string? Runner,
+    string? RunnerCategory,
+    TimeSpan? RecordedTime,
+    TimeSpan? CountedTime,
+    bool CutoffApplied,
+    bool EarlyStart,
+    bool NoRunner,
+    bool DidNotFinish,
+    int? StagePosition,
+    int? StageCategoryPosition,
+    int StageEntries,
+    TimeSpan? RunningTotal,
+    int? Position,
+    int? CategoryPosition);
+
+/// <summary>A team's race so far: its place now and every stage, for the public "follow a team" page.</summary>
+/// <param name="AfterStage">The latest stage with results, which the summary figures run up to; null before the race.</param>
+/// <param name="Position">Overall place now; null while the team is missing a stage.</param>
+/// <param name="TeamCount">How many teams are placed, for "12th of 58".</param>
+public record TeamResultsDto(
+    int TeamId,
+    int EventId,
+    string Team,
+    string TeamCategory,
+    int? AfterStage,
+    int? Position,
+    int? CategoryPosition,
+    int TeamCount,
+    TimeSpan Total,
+    TimeSpan? BehindLeader,
+    TimeSpan? BehindCategoryLeader,
+    IReadOnlyList<int> MissingStages,
+    IReadOnlyList<TeamStageDto> Stages);
+
+/// <summary>A runner who has run a stage, for finding their team by name.</summary>
+public record RunnerIndexDto(string Runner, int TeamId, string Team, IReadOnlyList<int> Stages);
+
 // ---- Records ----
 public record RecordDto(int StageNumber, int CategoryId, string Category, Sex Sex, TimeSpan Time, string? Holder, int? Year);
 

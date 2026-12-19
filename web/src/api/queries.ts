@@ -19,6 +19,9 @@ export const keys = {
   standings: (eventId: number) => ['events', eventId, 'standings'] as const,
   leaderboard: (eventId: number, afterStage?: number) => ['events', eventId, 'standings', 'leaderboard', afterStage ?? 'latest'] as const,
   mountains: (eventId: number) => ['events', eventId, 'standings', 'mountains'] as const,
+  runnerIndex: (eventId: number) => ['events', eventId, 'standings', 'runners'] as const,
+  // Not under an event (the page only knows the team), so live updates refresh every team's with this prefix.
+  teamResults: (teamId: number) => ['team-results', teamId] as const,
   recordBreakers: (eventId: number) => ['events', eventId, 'standings', 'record-breakers'] as const,
   missingResults: (eventId: number) => ['events', eventId, 'standings', 'missing-results'] as const,
   records: ['records'] as const,
@@ -106,6 +109,24 @@ export function useTeams(eventId: number | undefined) {
   return useQuery({
     queryKey: keys.teams(eventId ?? 0),
     queryFn: () => unwrap(api.GET('/api/events/{eventId}/teams', { params: { path: { eventId: eventId! } } })),
+    enabled: eventId !== undefined,
+  })
+}
+
+/** One team's race so far, for the public "follow a team" page. */
+export function useTeamResults(teamId: number | undefined) {
+  return useQuery({
+    queryKey: keys.teamResults(teamId ?? 0),
+    queryFn: () => unwrap(api.GET('/api/teams/{teamId}/results', { params: { path: { teamId: teamId! } } })),
+    enabled: teamId !== undefined,
+  })
+}
+
+/** Runners who have raced, with their teams, for searching by a runner's name. */
+export function useRunnerIndex(eventId: number | undefined) {
+  return useQuery({
+    queryKey: keys.runnerIndex(eventId ?? 0),
+    queryFn: () => unwrap(api.GET('/api/events/{eventId}/runners', { params: { path: { eventId: eventId! } } })),
     enabled: eventId !== undefined,
   })
 }

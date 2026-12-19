@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useCurrentEvent, useStageResults } from '../api/queries'
+import { ResultBadges } from '../components/ResultBadges'
 import { ErrorMessage, Loading } from '../components/Status'
 import { ordinal } from '../lib/ordinal'
 import { penaltiesOf, plusSeconds } from '../lib/penalties'
@@ -99,32 +100,7 @@ export function StageResultsPage() {
                     <td className="hide-phone">{row.team}</td>
                     <td className="num">
                       {formatDuration(row.countedTime)}
-                      {row.cutoffApplied && (
-                        <span
-                          className="badge badge--warn"
-                          title={row.recordedTime ? `Ran ${formatDuration(row.recordedTime)}: counts as the cutoff` : 'No time taken: counts as the cutoff'}
-                        >
-                          Cutoff
-                        </span>
-                      )}
-                      {row.didNotFinish && (
-                        <span className="badge badge--warn" title={`Did not finish: counts as the cutoff ${plusSeconds(penalties.didNotFinishSeconds)}`}>
-                          DNF
-                        </span>
-                      )}
-                      {row.noRunner && (
-                        <span className="badge badge--warn" title={`The team had no runner on this stage: counts as the cutoff ${plusSeconds(penalties.noRunnerSeconds)}`}>
-                          No runner
-                        </span>
-                      )}
-                      {row.earlyStart && (
-                        <span
-                          className="badge"
-                          title={`Started early: counts as the cutoff ${plusSeconds(penalties.earlyStartSeconds)}${row.recordedTime ? `. Ran ${formatDuration(row.recordedTime)}` : ''}`}
-                        >
-                          Early start
-                        </span>
-                      )}
+                      <ResultBadges row={row} penalties={penalties} />
                       <span className="cell-sub">{formatGap(row.behindLeader)}</span>
                     </td>
                     <td className="num muted hide-phone">{formatGap(row.behindLeader)}</td>
