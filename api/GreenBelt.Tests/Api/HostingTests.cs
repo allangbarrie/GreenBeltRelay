@@ -40,6 +40,18 @@ public class HostingTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, (await factory.CreateClient().GetAsync("/assets/missing.js")).StatusCode);
     }
 
+    [Theory]
+    [InlineData("/sw.js", "text/javascript")]
+    [InlineData("/manifest.webmanifest", "application/manifest+json")]
+    public async Task The_service_worker_and_install_manifest_are_always_rechecked(string path, string type)
+    {
+        var response = await factory.CreateClient().GetAsync(path);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(type, response.Content.Headers.ContentType?.MediaType);
+        Assert.True(response.Headers.CacheControl?.NoCache); // a stale service worker would keep serving an old app
+    }
+
     [Fact]
     public async Task Unknown_api_addresses_are_a_404_not_the_page()
     {

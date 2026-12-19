@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import type { Schema } from '../api/client'
 import { useCurrentEvent, useStages, useTeamResults } from '../api/queries'
+import { InstallOffer } from '../components/InstallOffer'
 import { ErrorMessage, Loading } from '../components/Status'
 import { useFavouriteTeam, type FavouriteTeam } from '../lib/favourite'
 import { ordinal } from '../lib/ordinal'
@@ -22,7 +23,7 @@ export function HomePage() {
   const favourite = useFavouriteTeam(event.data?.id)
 
   if (event.isPending) return <Loading />
-  if (event.isError) return <ErrorMessage error={event.error} />
+  if (event.isError && !event.data) return <ErrorMessage error={event.error} />
   if (!event.data) return <p>No event has been set up yet.</p>
 
   return (
@@ -40,10 +41,11 @@ export function HomePage() {
       </div>
 
       {favourite && <FollowCard team={favourite} />}
+      <InstallOffer />
 
       {stages.isPending ? (
         <Loading />
-      ) : stages.isError ? (
+      ) : stages.isError && !stages.data ? (
         <ErrorMessage error={stages.error} />
       ) : (
         (['Saturday', 'Sunday'] as const).map((day) => {

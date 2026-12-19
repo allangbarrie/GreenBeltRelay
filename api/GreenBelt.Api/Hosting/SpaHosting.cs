@@ -15,9 +15,11 @@ public static class SpaHosting
         OnPrepareResponse = context =>
         {
             var headers = context.Context.Response.Headers;
-            if (context.File.Name.EndsWith(".html", StringComparison.OrdinalIgnoreCase))
+            if (context.File.Name.EndsWith(".html", StringComparison.OrdinalIgnoreCase)
+                || context.File.Name is "sw.js" or "manifest.webmanifest")
             {
-                // index.html names the current build's files: always check for a newer one.
+                // index.html names the current build's files: always check for a newer one. The same goes for the
+                // service worker (a stale one would keep serving an old app) and the install manifest.
                 headers[HeaderNames.CacheControl] = "no-cache";
             }
             else if (context.Context.Request.Path.StartsWithSegments("/assets"))

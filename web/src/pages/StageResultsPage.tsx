@@ -22,7 +22,7 @@ export function StageResultsPage() {
   const runnerCount = rows.filter((r) => !r.noRunner).length
 
   if (results.isPending) return <Loading />
-  if (results.isError) return <ErrorMessage error={results.error} />
+  if (results.isError && !results.data) return <ErrorMessage error={results.error} />
 
   const { stageNumber, stageName } = results.data
 

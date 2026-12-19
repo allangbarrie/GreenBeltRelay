@@ -18,7 +18,7 @@ export function TeamResultsPage() {
   const penalties = penaltiesOf(useCurrentEvent().data)
 
   if (results.isPending) return <Loading />
-  if (results.isError) return <ErrorMessage error={results.error} />
+  if (results.isError && !results.data) return <ErrorMessage error={results.error} />
 
   const team = results.data
   const run = team.stages.filter((s) => s.hasResults)

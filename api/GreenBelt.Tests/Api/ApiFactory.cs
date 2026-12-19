@@ -61,6 +61,8 @@ public class ApiFactory : WebApplicationFactory<Program>
         Directory.CreateDirectory(Path.Combine(root, "assets"));
         File.WriteAllText(Path.Combine(root, "index.html"), $"<!doctype html>{IndexMarker}<div id=\"root\"></div>");
         File.WriteAllText(Path.Combine(root, "assets", "index-abc123.js"), "console.log('app')");
+        File.WriteAllText(Path.Combine(root, "sw.js"), "self.addEventListener('fetch', () => {})");
+        File.WriteAllText(Path.Combine(root, "manifest.webmanifest"), "{\"name\":\"test\"}");
         return root;
     });
 

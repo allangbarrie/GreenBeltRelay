@@ -2,6 +2,7 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { useLiveResults, type LiveStatus } from '../api/live'
 import { useLogout, useMe } from '../api/queries'
 import { usePageViews } from '../api/usage'
+import { OfflineNotice } from './OfflineNotice'
 
 export function Layout() {
   const me = useMe()
@@ -63,6 +64,7 @@ export function Layout() {
         </div>
       </header>
       <main id="main" className="content">
+        <OfflineNotice />
         <Outlet />
       </main>
     </div>

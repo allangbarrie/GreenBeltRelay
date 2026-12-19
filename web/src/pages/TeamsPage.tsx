@@ -25,8 +25,8 @@ export function TeamsPage() {
   }, [runners.data])
 
   if (event.isPending || teams.isPending) return <Loading />
-  if (event.isError) return <ErrorMessage error={event.error} />
-  if (teams.isError) return <ErrorMessage error={teams.error} />
+  if (event.isError && !event.data) return <ErrorMessage error={event.error} />
+  if (teams.isError && !teams.data) return <ErrorMessage error={teams.error} />
 
   // Only show "Manage" links the user can actually use. The API enforces this regardless.
   const isAdmin = me.data?.roles.includes('Administrator') ?? false

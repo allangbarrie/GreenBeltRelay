@@ -8,8 +8,8 @@ export function MountainsPage() {
   const event = useCurrentEvent()
   const mountains = useMountains(event.data?.id)
 
-  if (event.isError) return <ErrorMessage error={event.error} />
-  if (mountains.isError) return <ErrorMessage error={mountains.error} />
+  if (event.isError && !event.data) return <ErrorMessage error={event.error} />
+  if (mountains.isError && !mountains.data) return <ErrorMessage error={mountains.error} />
   if (event.isPending || (event.data && mountains.isPending)) return <Loading />
   if (!event.data || !mountains.data) return <p>No event yet.</p>
 

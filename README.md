@@ -134,6 +134,18 @@ React app affected by the change. Commit both generated files with the API chang
 The rules live in `api/GreenBelt.Domain/` (`RaceTime.cs`, `Ranking.cs`, `TeamStandings.cs`), with unit tests.
 Standings are computed from the results on every request, so a corrected result shows everywhere straight away.
 
+
+### Offline and installing on a phone
+
+- **The app itself** is kept on the phone by a service worker (`web/public/sw.js`, production builds only), so the
+  site opens with no signal. It never caches API answers.
+- **The last results** each page showed are saved in the browser by TanStack Query (`web/src/api/persist.ts`) for
+  up to 7 days. Only public results queries (marked `meta: { persist: true }`) are saved, never signed-in data. With
+  no connection, or when a refresh fails, a notice says when the results on screen were saved.
+- **Installing:** `web/public/manifest.webmanifest` and the icons in `web/public/brand/` let phones add the site to
+  the home screen. The home page offers an Install button where the browser supports it, and the steps on iPhone.
+- The API serves `sw.js` and the manifest with `no-cache`, so a new version reaches phones on their next visit.
+
 ## Live updates
 
 Browsers keep a SignalR connection to `/hubs/results`, using WebSockets where possible and falling back to Server-Sent
