@@ -2,10 +2,14 @@
 <html lang="en-GB">
   <head>
     <meta charset="UTF-8" />
-    <!-- The square Green Belt Relay logo (180x180, the size iPhones use for a home-screen icon). The designer's
-         logos in /brand are wider than tall, so they would shrink to nothing as a tab icon. -->
-    <link rel="icon" type="image/jpeg" href="/logo.jpg" />
-    <link rel="apple-touch-icon" href="/logo.jpg" />
+    <!-- The designer's favicon: the running figure in a circle. Black for light browser tabs, white for dark ones
+         (browsers pick by the media query). 32px, and 64px for high-resolution screens. -->
+    <link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-light-32.png" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/brand/favicon-light-64.png" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-dark-32.png" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/brand/favicon-dark-64.png" media="(prefers-color-scheme: dark)" />
+    <!-- Phones' home screens: the white version on the header green. Solid, because iPhones fill transparency with black. -->
+    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0c3a24" />
     <title>Green Belt Relay</title>
