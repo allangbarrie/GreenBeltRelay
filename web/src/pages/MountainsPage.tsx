@@ -1,6 +1,7 @@
 import { useCurrentEvent, useMountains } from '../api/queries'
 import { ErrorMessage, Loading } from '../components/Status'
 import { formatDuration, formatGap } from '../lib/time'
+import { ordinal } from '../lib/ordinal'
 
 /** The mountain competition: each team's total over the mountain stages. */
 export function MountainsPage() {
@@ -36,19 +37,21 @@ export function MountainsPage() {
                     Pos.
                   </th>
                   <th scope="col">Team</th>
-                  <th scope="col">Category</th>
-                  <th scope="col" className="num">
+                  <th scope="col" className="hide-phone">
+                    Category
+                  </th>
+                  <th scope="col" className="num hide-phone">
                     <abbr title="Position in category">Cat. pos.</abbr>
                   </th>
                   {stages.map((s, i) => (
-                    <th key={s.number} scope="col" className={i === 0 ? 'num group-start' : 'num'}>
+                    <th key={s.number} scope="col" className={i === 0 ? 'num group-start hide-phone' : 'num hide-phone'}>
                       <abbr title={s.name}>Stage {s.number}</abbr>
                     </th>
                   ))}
                   <th scope="col" className="num group-start">
                     Total
                   </th>
-                  <th scope="col" className="num">
+                  <th scope="col" className="num hide-phone">
                     Behind
                   </th>
                 </tr>
@@ -57,18 +60,30 @@ export function MountainsPage() {
                 {rows.map((row) => (
                   <tr key={row.teamId} className={row.position === null ? 'row--incomplete' : undefined}>
                     <td className="num">{row.position ?? '—'}</td>
-                    <td>{row.team}</td>
-                    <td>{row.teamCategory}</td>
-                    <td className="num">{row.categoryPosition ?? '—'}</td>
+                    <td className="wrap-phone">
+                      {row.team}
+                      {/* Phones: the category place and each mountain stage's time, under the name. */}
+                      <span className="cell-sub">
+                        {row.categoryPosition ? `${ordinal(row.categoryPosition)} ${row.teamCategory}` : row.teamCategory}
+                      </span>
+                      <span className="cell-sub">
+                        {row.stageTimes
+                          .map((time, i) => `Stage ${stages[i].number} ${time ? formatDuration(time) : '—'}`)
+                          .join(' · ')}
+                      </span>
+                    </td>
+                    <td className="hide-phone">{row.teamCategory}</td>
+                    <td className="num hide-phone">{row.categoryPosition ?? '—'}</td>
                     {row.stageTimes.map((time, i) => (
-                      <td key={stages[i].number} className={i === 0 ? 'num group-start' : 'num'}>
+                      <td key={stages[i].number} className={i === 0 ? 'num group-start hide-phone' : 'num hide-phone'}>
                         {time ? formatDuration(time) : <span className="muted">—</span>}
                       </td>
                     ))}
                     <td className="num group-start">
                       <strong>{formatDuration(row.total)}</strong>
+                      <span className="cell-sub">{formatGap(row.behindLeader)}</span>
                     </td>
-                    <td className="num muted">{formatGap(row.behindLeader)}</td>
+                    <td className="num muted hide-phone">{formatGap(row.behindLeader)}</td>
                   </tr>
                 ))}
               </tbody>

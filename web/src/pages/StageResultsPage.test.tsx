@@ -86,11 +86,26 @@ function renderPage() {
   render(<RouterProvider router={router} />)
 }
 
-/** The cells of the table row containing the given runner, keyed by column heading. */
+/**
+ * The cells of the table row containing the given runner, keyed by column heading: the wide-screen text, without
+ * the second line that only phones show (jsdom applies no media queries, so it's in every cell's text).
+ */
 function cellsFor(runner: string) {
   const headings = screen.getAllByRole('columnheader').map((h) => h.textContent)
   const cells = within(screen.getByRole('row', { name: new RegExp(runner) })).getAllByRole('cell')
-  return Object.fromEntries(cells.map((cell, i) => [headings[i], cell.textContent]))
+  return Object.fromEntries(cells.map((cell, i) => [headings[i], wideText(cell)]))
+}
+
+function wideText(cell: HTMLElement) {
+  const copy = cell.cloneNode(true) as HTMLElement
+  copy.querySelectorAll('.cell-sub').forEach((sub) => sub.remove())
+  return copy.textContent
+}
+
+/** The phone-only second lines in the given runner's row. */
+function phoneLinesFor(runner: string) {
+  const row = screen.getByRole('row', { name: new RegExp(runner) })
+  return [...row.querySelectorAll('.cell-sub')].map((sub) => sub.textContent)
 }
 
 describe('StageResultsPage', () => {
@@ -106,6 +121,12 @@ describe('StageResultsPage', () => {
     })
     // A category winner placed second overall: no category gap, but an overall one.
     expect(cellsFor('Morgan Wright')).toMatchObject({ 'Pos.': '2', Behind: '+2:37', 'Cat. pos.': '1', 'Cat. behind': '' })
+  })
+
+  it('on phones, puts the team and category place under the runner, and the gap under the time', () => {
+    renderPage()
+    expect(phoneLinesFor('Jordan Hall')).toEqual(['Team · 2nd V35 Men', '+4:10'])
+    expect(phoneLinesFor('Canal Path AC')).toEqual(['Canal Path AC', '+45:03'])
   })
 
   it('shows a team with no runner at the cutoff + 3s, without a bib or category', () => {
