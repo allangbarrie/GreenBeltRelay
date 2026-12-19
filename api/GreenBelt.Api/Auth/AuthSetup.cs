@@ -1,6 +1,7 @@
 using GreenBelt.Api.Email;
 using GreenBelt.Api.Hosting;
 using GreenBelt.Data;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 
@@ -40,7 +41,28 @@ public static class AuthSetup
                 options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
             })
             .AddRoles<IdentityRole>() // puts each user's roles into their sign-in as role claims
-            .AddEntityFrameworkStores<GreenBeltDbContext>();
+            .AddEntityFrameworkStores<GreenBeltDbContext>()
+            .AddSignInManager<AppSignInManager>(); // administrators always need the emailed code (SignInProtection.cs)
+
+        services.AddSignInProtection(config);
+
+        // "Trust this device": a cookie that lets an administrator skip the emailed code on this browser for a while.
+        services.Configure<CookieAuthenticationOptions>(IdentityConstants.TwoFactorRememberMeScheme, options =>
+        {
+            options.ExpireTimeSpan = SignInProtection.TrustedDeviceLifetime;
+            options.Cookie.Name = "greenbelt.trusted-device";
+            options.Cookie.HttpOnly = true;
+            options.Cookie.SameSite = SameSiteMode.Strict;
+            options.Cookie.SecurePolicy = env.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+        });
+        // Remembers whose password was right while they fetch the code: a short-lived cookie.
+        services.Configure<CookieAuthenticationOptions>(IdentityConstants.TwoFactorUserIdScheme, options =>
+        {
+            options.ExpireTimeSpan = TimeSpan.FromMinutes(15);
+            options.Cookie.HttpOnly = true;
+            options.Cookie.SameSite = SameSiteMode.Strict;
+            options.Cookie.SecurePolicy = env.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+        });
 
         services.AddTransient<IPasswordValidator<AppUser>, ExtraPasswordRules>();
         services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = PasswordLinkLifetime);

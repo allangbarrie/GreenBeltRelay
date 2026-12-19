@@ -104,6 +104,9 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
+// Limits how often one address may try to sign in (Auth/SignInProtection.cs). After routing, so it knows the endpoint.
+app.UseRateLimiter();
+
 app.MapEventEndpoints();
 app.MapStageEndpoints();
 app.MapResultEndpoints();

@@ -179,6 +179,23 @@ export function useLogin() {
   })
 }
 
+/** Administrators' second step: email a sign-in code (again) to whoever just gave the right password. */
+export function useSendSignInCode() {
+  return useMutation({
+    mutationFn: () => unwrap(api.POST('/api/auth/two-factor/send-code')),
+  })
+}
+
+/** Checks the emailed code and finishes signing in, with a cookie like useLogin. */
+export function useVerifySignInCode() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { code: string; trustDevice: boolean }) =>
+      unwrap(api.POST('/api/auth/two-factor/verify', { params: { query: { useCookies: true } }, body })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.me }),
+  })
+}
+
 /**
  * Asks for a password-reset email. The API answers 200 whether or not the address has an account, so this can't be
  * used to find out who has one.

@@ -222,6 +222,19 @@ Riverside Runners,Women,
 Every endpoint requires sign-in unless it is explicitly marked public (`.AllowAnonymous()`), so a new endpoint is
 protected by default.
 
+### Sign-in protection
+
+- **Lockout:** 5 wrong passwords (or sign-in codes) lock that account for 15 minutes.
+- **Per-address limit:** at most 10 sign-in, code and reset-password requests a minute from one internet address;
+  more get `429 Too Many Requests`. This stops one attacker trying a few passwords on every account, and floods of
+  reset emails. Public pages are not limited.
+- **Administrators sign in in two steps:** after the password, a 6-digit code is emailed to them (valid for a few
+  minutes). They can tick "Don't ask for a code on this device for 30 days". Captains use just their password.
+- Settings (`SignInProtection` section): `AdminTwoFactor` (default `true`) and `AttemptsPerMinute` (default `10`).
+  In development the code appears in the API's console output (the dev email log). To skip it locally, run
+  `dotnet user-secrets set "SignInProtection:AdminTwoFactor" false` in `api/GreenBelt.Api`.
+
+
 ## Project layout
 
 | Project | Purpose |

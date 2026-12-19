@@ -51,6 +51,21 @@ public class AccountEmails(IOptions<AppOptions> app)
             ResetLink(email, code),
             "The link works once, for 48 hours. If it has expired, use \"Forgot your password?\" on the sign-in page.");
 
+    /// <summary>The second step of an administrator's sign-in: a short code, typed on the sign-in page.</summary>
+    public EmailContent SignInCode(string code)
+    {
+        const string subject = "Your Green Belt Relay sign-in code";
+        var intro = "Enter this code on the sign-in page to finish signing in:";
+        const string footer = "The code works for a few minutes. If you didn't try to sign in, someone may know your password: "
+            + "change it with \"Forgot your password?\" on the sign-in page.";
+        var html = $"""
+            <p>{WebUtility.HtmlEncode(intro)}</p>
+            <p style="font-size:28px;font-weight:bold;letter-spacing:4px">{WebUtility.HtmlEncode(code)}</p>
+            <p>{WebUtility.HtmlEncode(footer)}</p>
+            """;
+        return new EmailContent(subject, html, $"{intro}\n\n{code}\n\n{footer}\n");
+    }
+
     static string JoinNames(IReadOnlyList<string> names) =>
         names.Count == 1 ? names[0] : $"{string.Join(", ", names.Take(names.Count - 1))} and {names[^1]}";
 
