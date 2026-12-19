@@ -62,11 +62,15 @@ export function TeamPage() {
             <thead>
               <tr>
                 <th scope="col">Name</th>
-                <th scope="col">Category</th>
+                <th scope="col" className="hide-phone">
+                  Category
+                </th>
                 <th scope="col" className="num">
                   Bib
                 </th>
-                <th scope="col">Early start</th>
+                <th scope="col" className="hide-phone">
+                  Early start
+                </th>
                 <th scope="col">
                   <span className="visually-hidden">Actions</span>
                 </th>
@@ -75,12 +79,18 @@ export function TeamPage() {
             <tbody>
               {runners.map((runner) => (
                 <tr key={runner.id}>
-                  <td>
+                  <td className="wrap-phone">
                     {runner.firstName} {runner.lastName}
+                    {/* Phones: category, and any early start, under the name. */}
+                    <span className="cell-sub">
+                      {runner.category}
+                      {(runner.earlyStartSaturdayStage ?? runner.earlyStartSundayStage) !== null &&
+                        ` · early start: ${earlyStartText(runner.earlyStartSaturdayStage, runner.earlyStartSundayStage)}`}
+                    </span>
                   </td>
-                  <td>{runner.category}</td>
+                  <td className="hide-phone">{runner.category}</td>
                   <td className="num">{runner.bibNumber ?? '—'}</td>
-                  <td>{earlyStartText(runner.earlyStartSaturdayStage, runner.earlyStartSundayStage)}</td>
+                  <td className="hide-phone">{earlyStartText(runner.earlyStartSaturdayStage, runner.earlyStartSundayStage)}</td>
                   <td className="actions">
                     <Link to={`/teams/${teamId}/runners/${runner.id}`} className="button button--quiet button--small">
                       Edit

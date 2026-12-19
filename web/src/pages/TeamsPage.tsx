@@ -28,11 +28,13 @@ export function TeamsPage() {
           <thead>
             <tr>
               <th scope="col">Team</th>
-              <th scope="col">Category</th>
+              <th scope="col" className="hide-phone">
+                Category
+              </th>
               <th scope="col" className="num">
                 Bibs
               </th>
-              <th scope="col" className="num">
+              <th scope="col" className="num hide-phone">
                 Runners
               </th>
               {me.data && (
@@ -45,13 +47,16 @@ export function TeamsPage() {
           <tbody>
             {teams.data.map((team) => (
               <tr key={team.id}>
-                <td>
+                <td className="wrap-phone">
                   {team.name}
                   {myTeamIds.has(team.id) && <span className="badge">Your team</span>}
+                  <span className="cell-sub">
+                    {team.teamCategory} · {team.runnerCount} {team.runnerCount === 1 ? 'runner' : 'runners'}
+                  </span>
                 </td>
-                <td>{team.teamCategory}</td>
+                <td className="hide-phone">{team.teamCategory}</td>
                 <td className="num">{team.firstBib !== null ? `${team.firstBib}–${team.lastBib}` : '—'}</td>
-                <td className="num">{team.runnerCount}</td>
+                <td className="num hide-phone">{team.runnerCount}</td>
                 {me.data && <td className="actions">{canOpen(team.id) && <Link to={`/teams/${team.id}`} className="button button--quiet button--small">
                         Manage
                       </Link>}</td>}

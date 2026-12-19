@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useCurrentEvent, useStageResults } from '../api/queries'
 import { ErrorMessage, Loading } from '../components/Status'
+import { ordinal } from '../lib/ordinal'
 import { penaltiesOf, plusSeconds } from '../lib/penalties'
 import { formatDuration, formatGap } from '../lib/time'
 
@@ -60,23 +61,25 @@ export function StageResultsPage() {
                     Pos.
                   </th>
                   <th scope="col">Runner</th>
-                  <th scope="col">Team</th>
+                  <th scope="col" className="hide-phone">
+                    Team
+                  </th>
                   <th scope="col" className="num">
                     Time
                   </th>
-                  <th scope="col" className="num">
+                  <th scope="col" className="num hide-phone">
                     Behind
                   </th>
-                  <th scope="col" className="group-start">
+                  <th scope="col" className="group-start hide-phone">
                     Category
                   </th>
-                  <th scope="col" className="num">
+                  <th scope="col" className="num hide-phone">
                     <abbr title="Position in category">Cat. pos.</abbr>
                   </th>
-                  <th scope="col" className="num">
+                  <th scope="col" className="num hide-phone">
                     <abbr title="Time behind the category leader">Cat. behind</abbr>
                   </th>
-                  <th scope="col" className="num group-start">
+                  <th scope="col" className="num group-start hide-phone">
                     Bib
                   </th>
                 </tr>
@@ -85,8 +88,15 @@ export function StageResultsPage() {
                 {rows.map((row) => (
                   <tr key={row.teamId}>
                     <td className="num">{row.position}</td>
-                    <td className={row.noRunner ? 'muted' : undefined}>{row.runner}</td>
-                    <td>{row.team}</td>
+                    <td className={`wrap-phone${row.noRunner ? ' muted' : ''}`}>
+                      {row.runner}
+                      {/* Phones: the team, and the place within the category, under the name. */}
+                      <span className="cell-sub">
+                        {row.team}
+                        {row.category && row.categoryPosition && ` · ${ordinal(row.categoryPosition)} ${row.category}`}
+                      </span>
+                    </td>
+                    <td className="hide-phone">{row.team}</td>
                     <td className="num">
                       {formatDuration(row.countedTime)}
                       {row.cutoffApplied && (
@@ -115,12 +125,13 @@ export function StageResultsPage() {
                           Early start
                         </span>
                       )}
+                      <span className="cell-sub">{formatGap(row.behindLeader)}</span>
                     </td>
-                    <td className="num muted">{formatGap(row.behindLeader)}</td>
-                    <td className="group-start">{row.category ?? '—'}</td>
-                    <td className="num">{row.categoryPosition ?? '—'}</td>
-                    <td className="num muted">{formatGap(row.behindCategoryLeader)}</td>
-                    <td className="num muted group-start">{row.bibNumber ?? '—'}</td>
+                    <td className="num muted hide-phone">{formatGap(row.behindLeader)}</td>
+                    <td className="group-start hide-phone">{row.category ?? '—'}</td>
+                    <td className="num hide-phone">{row.categoryPosition ?? '—'}</td>
+                    <td className="num muted hide-phone">{formatGap(row.behindCategoryLeader)}</td>
+                    <td className="num muted group-start hide-phone">{row.bibNumber ?? '—'}</td>
                   </tr>
                 ))}
               </tbody>

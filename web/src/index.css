@@ -659,6 +659,55 @@ textarea {
   }
 }
 
+/* Tables on phones. Wide tables keep their key columns; the rest drop out (.hide-phone) and reappear as a small
+   second line inside a key cell (.cell-sub), so nothing is lost and nothing scrolls sideways. On wider screens
+   the second line is hidden, since its details have their own columns there. */
+.cell-sub {
+  display: none;
+}
+
+@media (max-width: 40rem) {
+  th,
+  td {
+    padding: 0.5rem 0.45rem;
+  }
+
+  th:first-child,
+  td:first-child {
+    padding-left: 0.75rem;
+  }
+
+  th:last-child,
+  td:last-child {
+    padding-right: 0.75rem;
+  }
+
+  .hide-phone {
+    display: none;
+  }
+
+  .cell-sub {
+    display: block;
+    margin-top: 0.1rem;
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: var(--muted);
+    white-space: normal;
+  }
+
+  /* Names may wrap onto two lines rather than push the table wider. */
+  td.wrap-phone {
+    white-space: normal;
+  }
+
+  /* Labels such as Cutoff or Early start sit under the time instead of beside it. */
+  td.num .badge {
+    display: table;
+    margin: 0.2rem 0 0 auto;
+  }
+}
+
 /* A faint divider between groups of columns, e.g. overall vs category results. */
 .group-start {
   border-left: 1px solid var(--border);

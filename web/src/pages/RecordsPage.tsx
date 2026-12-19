@@ -61,9 +61,15 @@ export function RecordsPage() {
                 <th scope="col" className="num">
                   Time
                 </th>
-                <th scope="col">Holder</th>
-                {showCategory && <th scope="col">Category</th>}
-                <th scope="col" className="num">
+                <th scope="col" className="hide-phone">
+                  Holder
+                </th>
+                {showCategory && (
+                  <th scope="col" className="hide-phone">
+                    Category
+                  </th>
+                )}
+                <th scope="col" className="num hide-phone">
                   Year
                 </th>
               </tr>
@@ -72,11 +78,17 @@ export function RecordsPage() {
               {rows.map((r) => (
                 <tr key={`${r.stageNumber}-${r.categoryId}`}>
                   <td className="num">{r.stageNumber}</td>
-                  <td>{stageName.get(r.stageNumber) ?? ''}</td>
+                  <td className="wrap-phone">
+                    {stageName.get(r.stageNumber) ?? ''}
+                    {/* Phones: who holds it, and when, under the finish. */}
+                    <span className="cell-sub">
+                      {[r.holder ?? 'Holder not recorded', showCategory ? r.category : null, r.year].filter(Boolean).join(' · ')}
+                    </span>
+                  </td>
                   <td className="num">{formatDuration(r.time)}</td>
-                  <td>{r.holder ?? <span className="muted">Not recorded</span>}</td>
-                  {showCategory && <td>{r.category}</td>}
-                  <td className="num">{r.year ?? ''}</td>
+                  <td className="hide-phone">{r.holder ?? <span className="muted">Not recorded</span>}</td>
+                  {showCategory && <td className="hide-phone">{r.category}</td>}
+                  <td className="num hide-phone">{r.year ?? ''}</td>
                 </tr>
               ))}
             </tbody>

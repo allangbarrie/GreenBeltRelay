@@ -53,7 +53,7 @@ describe('LeaderboardPage', () => {
     expect(within(second).getByText('Down 1 from 1')).toBeInTheDocument()
     expect(within(third).getByText('—', { selector: 'td.num:first-child' })).toBeInTheDocument()
     expect(within(third).getByText('No time for stage 3')).toBeInTheDocument()
-    expect(within(second).getByText('+3:10')).toBeInTheDocument()
+    expect(within(second).getByText('+3:10', { selector: 'td' })).toBeInTheDocument()
   })
 
   it('puts an earlier stage in the address so the view can be shared', async () => {

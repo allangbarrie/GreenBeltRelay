@@ -5,6 +5,7 @@ import { useCurrentEvent, useLeaderboard } from '../api/queries'
 import { ErrorMessage, Loading } from '../components/Status'
 import { penaltiesOf, plusSeconds } from '../lib/penalties'
 import { formatDuration, formatGap } from '../lib/time'
+import { ordinal } from '../lib/ordinal'
 
 /** Team standings after any stage. The stage is in the address (?after=4) so a link shows the same table. */
 export function LeaderboardPage() {
@@ -86,16 +87,16 @@ export function LeaderboardPage() {
                   <th scope="col" className="num">
                     Total
                   </th>
-                  <th scope="col" className="num">
+                  <th scope="col" className="num hide-phone">
                     Behind
                   </th>
-                  <th scope="col" className="group-start">
+                  <th scope="col" className="group-start hide-phone">
                     Category
                   </th>
-                  <th scope="col" className="num">
+                  <th scope="col" className="num hide-phone">
                     <abbr title="Position in category">Cat. pos.</abbr>
                   </th>
-                  <th scope="col" className="num">
+                  <th scope="col" className="num hide-phone">
                     <abbr title="Time behind the category leader">Cat. behind</abbr>
                   </th>
                 </tr>
@@ -107,7 +108,13 @@ export function LeaderboardPage() {
                     <td>
                       <Movement row={row} />
                     </td>
-                    <td>{row.team}</td>
+                    <td className="wrap-phone">
+                      {row.team}
+                      {/* Phones: the category, and the place within it, under the name. */}
+                      <span className="cell-sub">
+                        {row.categoryPosition ? `${ordinal(row.categoryPosition)} ${row.teamCategory}` : row.teamCategory}
+                      </span>
+                    </td>
                     <td className="num">
                       {formatDuration(row.total)}
                       {row.missingStages.length > 0 && (
@@ -115,11 +122,12 @@ export function LeaderboardPage() {
                           No time for stage {row.missingStages.join(', ')}
                         </span>
                       )}
+                      <span className="cell-sub">{formatGap(row.behindLeader)}</span>
                     </td>
-                    <td className="num muted">{formatGap(row.behindLeader)}</td>
-                    <td className="group-start">{row.teamCategory}</td>
-                    <td className="num">{row.categoryPosition ?? '—'}</td>
-                    <td className="num muted">{formatGap(row.behindCategoryLeader)}</td>
+                    <td className="num muted hide-phone">{formatGap(row.behindLeader)}</td>
+                    <td className="group-start hide-phone">{row.teamCategory}</td>
+                    <td className="num hide-phone">{row.categoryPosition ?? '—'}</td>
+                    <td className="num muted hide-phone">{formatGap(row.behindCategoryLeader)}</td>
                   </tr>
                 ))}
               </tbody>
