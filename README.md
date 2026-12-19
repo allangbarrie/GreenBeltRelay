@@ -117,8 +117,8 @@ the App Service (phase 6).
 ## Spectator counts
 
 Admin → Usage shows how many people follow the results: who is watching live right now, and for each UK day the
-visitors, page views (per page) and the most watching at once. Only the public results pages count, and signed-in
-organisers and captains are left out.
+visitors, page views (per page) and the most watching at once. Only the public results pages count. Spectators and
+signed-in captains are counted; administrators are left out, so organisers checking results don't skew the numbers.
 
 No cookies are used and nothing personal is stored:
 
@@ -128,7 +128,7 @@ No cookies are used and nothing personal is stored:
   (SHA-256), and counts how many different results it sees that day. The key and the scrambled values are kept in
   memory only and dropped at midnight, so visits can't be traced back or linked across days. It's an estimate: people
   sharing a network and browser count once, and a phone moving from Wi-Fi to mobile data counts twice.
-- **Watching now.** The number of open SignalR connections from people not signed in.
+- **Watching now.** The number of open SignalR connections, apart from administrators'.
 
 Counts build up in memory (`Usage/UsageTracker.cs`) and are written to the `UsageDays` and `PageViewCounts` tables
 once a minute, and on shutdown. A crash can lose up to a minute of counts, and an App Service restart clears that

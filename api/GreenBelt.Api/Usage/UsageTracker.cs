@@ -7,10 +7,10 @@ using Microsoft.EntityFrameworkCore;
 namespace GreenBelt.Api.Usage;
 
 /// <summary>
-/// Counts spectators on the public pages, without cookies and without storing anything about who they are.
+/// Counts spectators and captains on the public pages (not administrators), without cookies and without storing anything about who they are.
 ///
 /// <list type="bullet">
-/// <item><b>Watching now</b>: pages connected to live results (the SignalR hub) by someone not signed in. A browser
+/// <item><b>Watching now</b>: pages connected to live results (the SignalR hub) by anyone but an administrator. A browser
 /// tab is one; the count goes down when it's closed.</item>
 /// <item><b>Visitors</b>: telling one visitor from another needs something that stays the same across their visits.
 /// Instead of a cookie, the browser's network address and description (user agent) are mixed with a random value
@@ -49,7 +49,7 @@ public sealed class UsageTracker(TimeProvider clock)
         public Dictionary<string, int> Pages { get; } = [];
     }
 
-    /// <summary>Pages open with live results right now, by people not signed in.</summary>
+    /// <summary>Pages open with live results right now, by anyone but an administrator.</summary>
     public int Watching
     {
         get { lock (_lock) return _watching; }

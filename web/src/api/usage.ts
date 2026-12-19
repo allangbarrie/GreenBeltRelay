@@ -14,7 +14,7 @@ export function isPublicPage(path: string) {
  *
  * The server only sees the first page load: after that React Router switches pages in the browser, so the server
  * has to be told. No cookie or ID is sent; the API counts visitors without one (see Usage/UsageTracker.cs), and
- * ignores signed-in users. A failed report doesn't matter, so errors are ignored.
+ * ignores administrators. A failed report doesn't matter, so errors are ignored.
  */
 export function usePageViews() {
   const { pathname } = useLocation()

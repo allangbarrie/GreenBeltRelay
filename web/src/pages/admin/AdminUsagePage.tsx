@@ -17,8 +17,8 @@ export function AdminUsagePage() {
     <>
       <h1>Usage</h1>
       <p className="lede">
-        Spectators on the public results pages. Anyone signed in (organisers and captains) isn&apos;t counted. No
-        cookies are used, so visitors are an estimate: people sharing a network and browser count once, and a phone
+        Spectators and captains on the public results pages. Administrators aren&apos;t counted. No cookies are
+        used, so visitors are an estimate: people sharing a network and browser count once, and a phone
         switching from Wi-Fi to mobile data counts twice.
       </p>
 

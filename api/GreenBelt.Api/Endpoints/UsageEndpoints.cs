@@ -30,8 +30,8 @@ public static partial class UsageEndpoints
             });
         }
 
-        // Organisers and captains checking things aren't spectators.
-        if (http.User.Identity?.IsAuthenticated != true)
+        // Spectators and captains count; organisers checking the results don't.
+        if (!http.User.IsInRole(Roles.Administrator))
         {
             usage.PageViewed(request.Path, VisitorKey(http));
         }

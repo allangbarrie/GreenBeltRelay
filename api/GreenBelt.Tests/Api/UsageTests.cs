@@ -66,11 +66,15 @@ public class UsageTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task Signed_in_users_and_other_pages_are_not_counted()
+    public async Task Captains_are_counted_but_administrators_and_other_pages_are_not()
     {
         var before = Today(await UsageAsync());
 
-        // An organiser checking the leaderboard isn't a spectator.
+        // A captain following the results counts like any spectator.
+        var captain = await factory.SignedInClientAsync(DevelopmentSeeder.CaptainEmail);
+        Assert.Equal(HttpStatusCode.NoContent, await ViewAsync(captain, "/leaderboard", address: "192.0.2.33"));
+
+        // An organiser checking the leaderboard doesn't.
         var admin = await factory.SignedInClientAsync(DevelopmentSeeder.AdminEmail);
         Assert.Equal(HttpStatusCode.NoContent, await ViewAsync(admin, "/leaderboard", address: "192.0.2.44"));
 
@@ -80,7 +84,7 @@ public class UsageTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, await ViewAsync(spectator, "/teams/3"));
 
         var after = Today(await UsageAsync());
-        Assert.Equal((before.PageViews, before.Visitors), (after.PageViews, after.Visitors));
+        Assert.Equal((before.PageViews + 1, before.Visitors + 1), (after.PageViews, after.Visitors));
     }
 
     [Fact]
