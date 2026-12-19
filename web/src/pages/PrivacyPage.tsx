@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { setFavouriteTeam } from '../lib/favourite'
+import { resetInstallOffer } from '../pwa'
 
 /**
  * What the site stores on visitors' devices and what personal details it holds, in plain words.
@@ -10,12 +11,13 @@ import { setFavouriteTeam } from '../lib/favourite'
 export function PrivacyPage() {
   const forget = () => {
     setFavouriteTeam(null)
+    resetInstallOffer()
     try {
       localStorage.removeItem('gbr:results-cache')
     } catch {
       // storage blocked: nothing was saved anyway
     }
-    window.alert('Done. The team you followed and the saved results have been removed from this device.')
+    window.alert('Done. The team you followed, the saved results and your choices have been removed from this device.')
   }
 
   return (
@@ -68,6 +70,9 @@ export function PrivacyPage() {
           drops at a finish. Only public results are saved, never anything from signed-in pages.
         </li>
         <li>
+          <strong>"Don't show again"</strong>, if you close the offer to add the site to your home screen with it.
+        </li>
+        <li>
           <strong>The site's own files</strong> (pages, fonts and logos), so it opens without signal and loads quickly.
         </li>
       </ul>
@@ -80,7 +85,8 @@ export function PrivacyPage() {
 
       <h2>Counting visitors</h2>
       <p>
-        To know how many people follow the race, the site counts visitors to the results pages without cookies. Each
+        To know how many people follow the race, the site counts visits to its pages (not organisers') without
+        cookies. Each
         visit is turned into a scrambled code from your connection's address and browser type, mixed with a random
         value that changes every day. The code can't be turned back into your address, the codes are never saved, and
         the same person can't be recognised from one day to the next. Only the day's totals are kept.

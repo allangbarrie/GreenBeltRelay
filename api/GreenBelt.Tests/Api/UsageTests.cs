@@ -65,6 +65,13 @@ public class UsageTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.NoContent, await ViewAsync(spectator, $"/teams/{team.Id}/results"));
         Assert.StartsWith($"Team: {team.Name} (", Today(await UsageAsync()).Pages.Single(p => p.Path == $"/teams/{team.Id}/results").Label);
 
+        // So do a captain's pages for the team, and the privacy page.
+        Assert.Equal(HttpStatusCode.NoContent, await ViewAsync(spectator, $"/teams/{team.Id}"));
+        Assert.Equal(HttpStatusCode.NoContent, await ViewAsync(spectator, "/privacy"));
+        var pages = Today(await UsageAsync()).Pages;
+        Assert.StartsWith($"Captain pages: {team.Name} (", pages.Single(p => p.Path == $"/teams/{team.Id}").Label);
+        Assert.Equal("Privacy and cookies", pages.Single(p => p.Path == "/privacy").Label);
+
         // No cookie is set to recognise the visitor.
         var response = await spectator.PostAsJsonAsync("/api/usage/views", new { path = "/" });
         Assert.False(response.Headers.Contains("Set-Cookie"));
@@ -83,10 +90,10 @@ public class UsageTests(ApiFactory factory)
         var admin = await factory.SignedInClientAsync(DevelopmentSeeder.AdminEmail);
         Assert.Equal(HttpStatusCode.NoContent, await ViewAsync(admin, "/leaderboard", address: "192.0.2.44"));
 
-        // Only public results pages are counted.
+        // Admin pages aren't counted, and captains' pages only as /teams/{id}.
         var spectator = factory.CreateClient();
         Assert.Equal(HttpStatusCode.BadRequest, await ViewAsync(spectator, "/admin/results"));
-        Assert.Equal(HttpStatusCode.BadRequest, await ViewAsync(spectator, "/teams/3"));
+        Assert.Equal(HttpStatusCode.BadRequest, await ViewAsync(spectator, "/teams/3/edit")); // the app sends /teams/3 for it
 
         var after = Today(await UsageAsync());
         Assert.Equal((before.PageViews + 1, before.Visitors + 1), (after.PageViews, after.Visitors));

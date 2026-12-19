@@ -22,11 +22,11 @@ public static partial class UsageEndpoints
 
     static Results<NoContent, ValidationProblem> PageViewed(PageViewRequest request, HttpContext http, UsageTracker usage)
     {
-        if (!PublicPage().IsMatch(request.Path))
+        if (!CountedPage().IsMatch(request.Path))
         {
             return TypedResults.ValidationProblem(new Dictionary<string, string[]>
             {
-                [nameof(PageViewRequest.Path)] = ["Only public results pages are counted."],
+                [nameof(PageViewRequest.Path)] = ["Only the results, captains' and privacy pages are counted."],
             });
         }
 
@@ -71,7 +71,8 @@ public static partial class UsageEndpoints
             .Select(s => new { s.Id, s.Number, s.Name, s.Event!.Year })
             .ToDictionaryAsync(s => s.Id, ct);
 
-        // Likewise team pages: "Team: Hilltop Harriers" rather than "/teams/3/results".
+        // Likewise team pages: "Team: Hilltop Harriers" rather than "/teams/3/results", and captains' pages
+        // (counted together as /teams/3) "Captain pages: Hilltop Harriers".
         var teamIds = pages.Select(p => TeamPage().Match(p.Path)).Where(m => m.Success).Select(m => int.Parse(m.Groups[1].Value)).Distinct().ToList();
         var teams = await db.Teams
             .Where(t => teamIds.Contains(t.Id))
@@ -89,7 +90,8 @@ public static partial class UsageEndpoints
             var team = TeamPage().Match(path);
             if (team.Success)
             {
-                return teams.TryGetValue(int.Parse(team.Groups[1].Value), out var t) ? $"Team: {t.Name} ({t.Year})" : "A deleted team";
+                var prefix = team.Groups[2].Success ? "Team" : "Captain pages";
+                return teams.TryGetValue(int.Parse(team.Groups[1].Value), out var t) ? $"{prefix}: {t.Name} ({t.Year})" : "A deleted team";
             }
             return path switch
             {
@@ -98,6 +100,7 @@ public static partial class UsageEndpoints
                 "/mountains" => "Mountains",
                 "/records" => "Records",
                 "/teams" => "Teams",
+                "/privacy" => "Privacy and cookies",
                 _ => path,
             };
         }
@@ -116,13 +119,16 @@ public static partial class UsageEndpoints
                 .ToList()));
     }
 
-    /// <summary>The public pages: these are counted, and nothing else is.</summary>
-    [GeneratedRegex(@"^/(stages/\d{1,9}|teams/\d{1,9}/results|leaderboard|mountains|records|teams)?$")]
-    private static partial Regex PublicPage();
+    /// <summary>
+    /// The pages counted, and nothing else: the public pages, the privacy page, and captains' pages for a team (all
+    /// counted as /teams/{id}; the React app sends that for any of them). Admin and sign-in pages aren't counted.
+    /// </summary>
+    [GeneratedRegex(@"^/(stages/\d{1,9}|teams/\d{1,9}(/results)?|leaderboard|mountains|records|teams|privacy)?$")]
+    private static partial Regex CountedPage();
 
     [GeneratedRegex(@"^/stages/(\d{1,9})$")]
     private static partial Regex StagePage();
 
-    [GeneratedRegex(@"^/teams/(\d{1,9})/results$")]
+    [GeneratedRegex(@"^/teams/(\d{1,9})(/results)?$")]
     private static partial Regex TeamPage();
 }
