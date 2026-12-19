@@ -33,7 +33,6 @@ public static class RaceQueries
             {
                 r.StageId,
                 StageNumber = r.Stage!.Number,
-                r.Stage.Day,
                 r.Stage.Cutoff,
                 BibNumber = (int?)r.Bib!.Number, // null for a "no runner" entry
                 r.TeamId,
@@ -42,14 +41,14 @@ public static class RaceQueries
                 r.DidNotFinish,
                 Runner = db.Runners
                     .Where(x => r.BibId != null && x.BibId == r.BibId)
-                    .Select(x => new { Name = x.FirstName + " " + x.LastName, x.CategoryId, x.EarlyStartSaturday, x.EarlyStartSunday })
+                    .Select(x => new { Name = x.FirstName + " " + x.LastName, x.CategoryId, EarlyStart = x.EarlyStartSaturdayStage == r.Stage.Number || x.EarlyStartSundayStage == r.Stage.Number })
                     .FirstOrDefault(),
             })
             .ToListAsync(ct);
 
         return rows.Select(r =>
         {
-            var early = r.Runner is { } x && (r.Day == RaceDay.Saturday ? x.EarlyStartSaturday : x.EarlyStartSunday);
+            var early = r.Runner?.EarlyStart ?? false;
             return new CountedResult(
                 r.StageId,
                 r.StageNumber,

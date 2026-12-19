@@ -17,7 +17,7 @@ file or the event's Google Sheet:
    Notes point out things worth checking:
    - a bib with no runner;
    - a time over the cutoff;
-   - an early starter;
+   - an early starter, or a runner who declared an early start on a different stage that day;
    - a bib with two results on the same day.
    Under the table, **Still missing after this import** lists any teams that would have no result on the stages in
    the file once it's saved, because every team runs every stage.
@@ -98,7 +98,8 @@ One row per result, with the stage in a column of its own: the old app's CSV for
 - If the real time turns up later, for example when a captain texts it in, enter it on the stage's page. It's shown
   on hover but doesn't change what counts. Importing the sheet again, still blank or showing the cutoff, keeps a time
   entered this way.
-- Early starters and teams with no runner aren't marked in the sheet. Set them on the stage's page.
+- Early starters and teams with no runner aren't marked in the sheet. An early start is set on the runner's details
+  (with the stage); a team with no runner is added from the stage's page.
 - Row numbers in the preview match the sheet's own row numbers.
 
 [sample-results.csv](sample-results.csv) is an example that fits the development sample data. It includes two rows

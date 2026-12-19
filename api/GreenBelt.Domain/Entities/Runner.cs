@@ -17,13 +17,16 @@ public class Runner
     public Bib? Bib { get; set; }
 
     /// <summary>
-    /// Slower runners may start their stage early and time themselves. Their counted time is then the
-    /// stage cutoff + 1 second (see <see cref="RaceTime.CountedTime"/>). Flagged separately for each day.
-    /// Replaces the old app's Saturday/Sunday columns, which were stored but never applied to results.
+    /// Slower runners may start their stage early and time themselves. Their counted time is then the stage cutoff
+    /// plus the event's early-start penalty (see <see cref="RaceTime.CountedTime"/>). Each runner runs one stage a
+    /// day, so the declaration names the stage for each day: the timekeepers there then know not to wait for them at
+    /// the start, because they've already gone. Null means a normal start that day.
     /// </summary>
-    public bool EarlyStartSaturday { get; set; }
+    public int? EarlyStartSaturdayStage { get; set; }
 
-    public bool EarlyStartSunday { get; set; }
+    /// <inheritdoc cref="EarlyStartSaturdayStage"/>
+    public int? EarlyStartSundayStage { get; set; }
 
-    public bool StartedEarlyOn(RaceDay day) => day == RaceDay.Saturday ? EarlyStartSaturday : EarlyStartSunday;
+    /// <summary>Whether this runner declared an early start on the stage with this number.</summary>
+    public bool StartsEarlyOn(int stageNumber) => EarlyStartSaturdayStage == stageNumber || EarlyStartSundayStage == stageNumber;
 }

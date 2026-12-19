@@ -62,15 +62,17 @@ public record UpdateTeamRequest(
 public record BibDto(int Id, int Number, int? RunnerId);
 
 // ---- Runners ----
-public record RunnerDto(int Id, string FirstName, string LastName, int CategoryId, string Category, int? BibId, int? BibNumber, bool EarlyStartSaturday, bool EarlyStartSunday);
+/// <param name="EarlyStartSaturdayStage">The Saturday stage the runner starts early on, if any.</param>
+/// <param name="EarlyStartSundayStage">The Sunday stage the runner starts early on, if any.</param>
+public record RunnerDto(int Id, string FirstName, string LastName, int CategoryId, string Category, int? BibId, int? BibNumber, int? EarlyStartSaturdayStage, int? EarlyStartSundayStage);
 
 public record RunnerRequest(
     [property: Required, StringLength(50)] string FirstName,
     [property: Required, StringLength(50)] string LastName,
     int CategoryId,
     int? BibId,
-    bool EarlyStartSaturday,
-    bool EarlyStartSunday);
+    int? EarlyStartSaturdayStage,
+    int? EarlyStartSundayStage);
 
 // ---- Results ----
 /// <param name="BibNumber">Null for a "no runner" entry: the team had nobody on the stage.</param>
@@ -94,6 +96,12 @@ public record StageResultRowDto(
     TimeSpan? BehindCategoryLeader);
 
 public record StageResultsDto(int StageId, int StageNumber, string StageName, IReadOnlyList<StageResultRowDto> Rows);
+
+/// <summary>The runners who declared an early start on a stage, for its timekeepers: they've already gone.</summary>
+public record StageEarlyStartersDto(int StageId, int StageNumber, string StageName, RaceDay Day, IReadOnlyList<EarlyStarterDto> Starters);
+
+/// <param name="BibNumber">Null if the runner has no bib yet.</param>
+public record EarlyStarterDto(int? BibNumber, string Runner, string Team);
 
 /// <summary>An administrator entering or correcting one result by hand.</summary>
 /// <param name="Time">The finishing time. Null when no time was taken (counts as the cutoff) or the runner didn't finish.</param>

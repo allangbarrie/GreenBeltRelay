@@ -308,11 +308,11 @@ namespace GreenBelt.Data.Migrations
                     b.Property<int>("CategoryId")
                         .HasColumnType("int");
 
-                    b.Property<bool>("EarlyStartSaturday")
-                        .HasColumnType("bit");
+                    b.Property<int?>("EarlyStartSaturdayStage")
+                        .HasColumnType("int");
 
-                    b.Property<bool>("EarlyStartSunday")
-                        .HasColumnType("bit");
+                    b.Property<int?>("EarlyStartSundayStage")
+                        .HasColumnType("int");
 
                     b.Property<string>("FirstName")
                         .IsRequired()

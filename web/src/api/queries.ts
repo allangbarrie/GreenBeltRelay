@@ -24,6 +24,8 @@ export const keys = {
   records: ['records'] as const,
   teams: (eventId: number) => ['teams', 'event', eventId] as const,
   team: (teamId: number) => ['teams', teamId] as const,
+  // Under 'teams' so saving a runner refreshes it.
+  earlyStarters: (eventId: number) => ['teams', 'early-starters', eventId] as const,
   categories: ['categories'] as const,
   teamCategories: ['team-categories'] as const,
   users: ['users'] as const,
@@ -449,6 +451,16 @@ function useInvalidateResults() {
 }
 
 /** Teams with no result on stages that have results. Under 'standings', so live updates refresh it too. */
+/** Each stage with the runners who declared an early start on it, for the timekeepers. Administrators only. */
+export function useEarlyStarters(eventId: number | undefined) {
+  return useQuery({
+    queryKey: keys.earlyStarters(eventId ?? 0),
+    queryFn: () =>
+      unwrap(api.GET('/api/events/{eventId}/stages/early-starters', { params: { path: { eventId: eventId! } } })),
+    enabled: eventId !== undefined,
+  })
+}
+
 export function useMissingResults(eventId: number | undefined) {
   return useQuery({
     queryKey: keys.missingResults(eventId ?? 0),

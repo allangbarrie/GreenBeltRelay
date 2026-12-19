@@ -78,7 +78,7 @@ public static class TeamEndpoints
                 Bibs = t.Bibs.OrderBy(b => b.Number).Select(b => new { b.Id, b.Number }).ToList(),
                 Runners = t.Runners
                     .OrderBy(r => r.LastName).ThenBy(r => r.FirstName)
-                    .Select(r => new RunnerDto(r.Id, r.FirstName, r.LastName, r.CategoryId, r.Category!.Name, r.BibId, r.Bib != null ? r.Bib.Number : null, r.EarlyStartSaturday, r.EarlyStartSunday))
+                    .Select(r => new RunnerDto(r.Id, r.FirstName, r.LastName, r.CategoryId, r.Category!.Name, r.BibId, r.Bib != null ? r.Bib.Number : null, r.EarlyStartSaturdayStage, r.EarlyStartSundayStage))
                     .ToList(),
             })
             .AsSplitQuery()
@@ -219,8 +219,8 @@ public static class TeamEndpoints
             LastName = request.LastName,
             CategoryId = request.CategoryId,
             BibId = request.BibId,
-            EarlyStartSaturday = request.EarlyStartSaturday,
-            EarlyStartSunday = request.EarlyStartSunday,
+            EarlyStartSaturdayStage = request.EarlyStartSaturdayStage,
+            EarlyStartSundayStage = request.EarlyStartSundayStage,
         };
         db.Runners.Add(runner);
         await db.SaveChangesAsync(ct);
@@ -228,7 +228,7 @@ public static class TeamEndpoints
 
         var dto = await db.Runners
             .Where(r => r.Id == runner.Id)
-            .Select(r => new RunnerDto(r.Id, r.FirstName, r.LastName, r.CategoryId, r.Category!.Name, r.BibId, r.Bib != null ? r.Bib.Number : null, r.EarlyStartSaturday, r.EarlyStartSunday))
+            .Select(r => new RunnerDto(r.Id, r.FirstName, r.LastName, r.CategoryId, r.Category!.Name, r.BibId, r.Bib != null ? r.Bib.Number : null, r.EarlyStartSaturdayStage, r.EarlyStartSundayStage))
             .FirstAsync(ct);
         return TypedResults.Created($"/api/teams/{teamId}", dto);
     }
@@ -258,8 +258,8 @@ public static class TeamEndpoints
         runner.LastName = request.LastName;
         runner.CategoryId = request.CategoryId;
         runner.BibId = request.BibId;
-        runner.EarlyStartSaturday = request.EarlyStartSaturday;
-        runner.EarlyStartSunday = request.EarlyStartSunday;
+        runner.EarlyStartSaturdayStage = request.EarlyStartSaturdayStage;
+        runner.EarlyStartSundayStage = request.EarlyStartSundayStage;
         await db.SaveChangesAsync(ct);
         await NotifyAsync(live, db, runner.TeamId, ct); // name, category and early starts all affect results
         return TypedResults.NoContent();
@@ -309,6 +309,20 @@ public static class TeamEndpoints
             if (await db.Runners.AnyAsync(r => r.BibId == bibId && r.Id != runnerId, ct))
             {
                 return ApiProblems.Invalid(nameof(request.BibId), "That bib is already assigned to another runner.");
+            }
+        }
+
+        // An early start names a stage of the event on the right day.
+        foreach (var (field, stageNumber, day) in new[]
+                 {
+                     (nameof(request.EarlyStartSaturdayStage), request.EarlyStartSaturdayStage, RaceDay.Saturday),
+                     (nameof(request.EarlyStartSundayStage), request.EarlyStartSundayStage, RaceDay.Sunday),
+                 })
+        {
+            if (stageNumber is int number
+                && !await db.Stages.AnyAsync(s => s.Event!.Teams.Any(t => t.Id == teamId) && s.Number == number && s.Day == day, ct))
+            {
+                return ApiProblems.Invalid(field, $"Stage {number} isn't a {day} stage of this event.");
             }
         }
 

@@ -140,9 +140,10 @@ public static class DevelopmentSeeder
                     LastName = LastNames[random.Next(LastNames.Length)],
                     CategoryId = random.Next(1, 11),
                     Bib = bib,
-                    // A few runners start early, as slower runners may do.
-                    EarlyStartSaturday = random.Next(12) == 0,
-                    EarlyStartSunday = random.Next(12) == 0,
+                    // A few runners start early, as slower runners may do, on the stages they run: the team's
+                    // nth runner runs stage n on Saturday and stage n + 11 on Sunday.
+                    EarlyStartSaturdayStage = random.Next(12) == 0 ? team.Runners.Count + 1 : null,
+                    EarlyStartSundayStage = random.Next(12) == 0 ? team.Runners.Count + 12 : null,
                 });
             }
 
