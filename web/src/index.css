@@ -1219,3 +1219,42 @@ tr[id] {
   letter-spacing: 0.3em;
   font-variant-numeric: tabular-nums;
 }
+
+/* ---- Footer and text pages ---- */
+
+.site-footer {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 1rem 1rem 2rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+/* Pages of reading (privacy): a comfortable line length. */
+.prose {
+  max-width: 44rem;
+}
+
+.prose li + li {
+  margin-top: 0.4rem;
+}
+
+.cookie-list {
+  list-style: none;
+  padding: 0;
+}
+
+.cookie-list li {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.6rem 0.9rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.cookie-list code {
+  font-weight: 600;
+  color: var(--green);
+}

@@ -222,6 +222,14 @@ Riverside Runners,Women,
 Every endpoint requires sign-in unless it is explicitly marked public (`.AllowAnonymous()`), so a new endpoint is
 protected by default.
 
+### Privacy and cookies
+
+The public page `/privacy` (linked from every page's footer) lists every cookie and everything stored in the browser,
+and the personal details the site holds. Everything stored is needed for something the visitor uses or asked for,
+so no consent banner is needed under the UK's PECR "strictly necessary" exemption. **Keep the page up to date** when
+adding a cookie or browser storage, and add a consent banner before adding anything like analytics, embedded maps
+or videos, or social buttons.
+
 ### Sign-in protection
 
 - **Lockout:** 5 wrong passwords (or sign-in codes) lock that account for 15 minutes.

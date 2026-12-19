@@ -67,6 +67,9 @@ export function Layout() {
         <OfflineNotice />
         <Outlet />
       </main>
+      <footer className="site-footer">
+        <Link to="/privacy">Privacy and cookies</Link>
+      </footer>
     </div>
   )
 }
