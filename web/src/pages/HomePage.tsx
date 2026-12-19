@@ -24,8 +24,13 @@ export function HomePage() {
 
   return (
     <>
-      <h1>{event.data.name}</h1>
-      <p className="lede">Starts {dateFormat.format(new Date(event.data.startDate))}</p>
+      <div className="event-heading">
+        <img src="/logo.jpg" alt="The Green Belt Relay logo" width={88} height={88} className="event-heading__logo" />
+        <div>
+          <h1>{event.data.name}</h1>
+          <p className="lede">Starts {dateFormat.format(new Date(event.data.startDate))}</p>
+        </div>
+      </div>
 
       {stages.isPending ? (
         <Loading />

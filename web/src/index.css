@@ -1,22 +1,33 @@
-/* Design tokens: change the look here. Dark mode just swaps the values. */
+/* Design tokens: change the look here. Dark mode just swaps the values.
+   "Trail and map": forest green, warm paper, and a waymark orange accent, like an Ordnance Survey map. */
 :root {
-  --green: #1f6f43;
-  --green-strong: #175634;
-  --bg: #f7f8f6;
-  --surface: #ffffff;
-  --text: #1c2420;
-  --muted: #5d6b63;
-  --border: #dde3df;
-  --row-alt: #f2f5f3;
-  --warn-bg: #fff4d6;
-  --warn-text: #7a5300;
-  --error-bg: #fde8e8;
-  --error-text: #8a1c1c;
+  --green: #23603e; /* links and buttons */
+  --green-strong: #194a2f;
+  --forest: #163a28; /* the header band */
+  --on-forest: #eef3ec;
+  --on-forest-muted: #b9c9bd;
+  --accent: #d9792b; /* waymark orange: active tabs, section markers */
+  --bg: #f4f1e8; /* paper */
+  --surface: #fffdf8;
+  --text: #1d2621;
+  --muted: #5f6a62;
+  --border: #e1dccd;
+  --row-alt: #f8f5ed;
+  --row-hover: #f1ecdf;
+  --warn-bg: #fff1d1;
+  --warn-text: #7a5000;
+  --error-bg: #fde8e4;
+  --error-text: #8f2117;
   --focus: #2b7fff;
-  --radius: 8px;
+  --radius: 10px;
+  --shadow: 0 1px 2px rgb(40 35 20 / 6%), 0 2px 8px rgb(40 35 20 / 5%);
+
+  --font-body: 'Barlow', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
 
   color-scheme: light dark;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-body);
+  font-size: 1.0625rem; /* Barlow runs small: 17px reads like 16px of the system font */
   line-height: 1.5;
   color: var(--text);
   background: var(--bg);
@@ -25,18 +36,24 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --green: #4cbb7f;
-    --green-strong: #6fd09b;
-    --bg: #121614;
-    --surface: #1a201d;
-    --text: #e6ece8;
-    --muted: #9aa8a0;
-    --border: #2c3531;
-    --row-alt: #1f2622;
+    --green: #5cc58a;
+    --green-strong: #7fd6a4;
+    --forest: #15332a;
+    --on-forest: #e6efe8;
+    --on-forest-muted: #9fb5a6;
+    --accent: #f0a04b;
+    --bg: #0f1512;
+    --surface: #161e19;
+    --text: #e4ebe6;
+    --muted: #98a69d;
+    --border: #28332c;
+    --row-alt: #1a231e;
+    --row-hover: #212c25;
     --warn-bg: #3a2f12;
     --warn-text: #f3cf73;
     --error-bg: #3d1c1c;
     --error-text: #f4b4b4;
+    --shadow: 0 1px 2px rgb(0 0 0 / 30%);
   }
 }
 
@@ -50,15 +67,34 @@ body {
   margin: 0;
 }
 
-h1 {
-  font-size: clamp(1.6rem, 4vw, 2.1rem);
-  line-height: 1.2;
-  margin: 0 0 0.25rem;
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  line-height: 1.1;
 }
 
+h1 {
+  font-size: clamp(2rem, 5vw, 2.75rem);
+  font-weight: 700;
+  letter-spacing: 0.005em;
+  margin: 0 0 0.35rem;
+}
+
+/* Section headings carry a short orange bar, like a waymark on a footpath post. */
 h2 {
-  font-size: 1.25rem;
-  margin: 2rem 0 0.75rem;
+  font-size: 1.35rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin: 2.25rem 0 0.85rem;
+  padding-left: 0.6rem;
+  border-left: 4px solid var(--accent);
+}
+
+h3 {
+  font-weight: 600;
+  font-size: 1.15rem;
 }
 
 a {
@@ -89,28 +125,74 @@ a:hover {
   padding: 0.5rem 1rem;
 }
 
+/* A forest-green band with faint map contours, and an orange rule beneath. */
 .site-header {
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  background: var(--forest) url('./assets/contours.svg') repeat center / 480px auto;
+  color: var(--on-forest);
+  border-bottom: 3px solid var(--accent);
 }
 
 .site-header__inner {
   max-width: 64rem;
   margin: 0 auto;
-  padding: 0.75rem 1rem;
+  padding: 0.9rem 1rem;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 1.5rem;
+  gap: 0.5rem 1.75rem;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.6rem;
+  font-family: var(--font-display);
+  font-size: 1.45rem;
   font-weight: 700;
-  color: var(--text);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--on-forest);
   text-decoration: none;
+}
+
+.brand:hover {
+  color: #fff;
+}
+
+/* The official logo has its own white, watercolour background, so it sits on the header as a small rounded tile. */
+.brand__logo {
+  border-radius: 8px;
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 15%);
+}
+
+/* The home page: the logo beside the event's name. 88px is as large as the 180px logo stays sharp on a phone. */
+.event-heading {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.event-heading__logo {
+  flex: none;
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+
+.event-heading .lede {
+  margin-bottom: 0;
+}
+
+@media (max-width: 40rem) {
+  .brand__logo {
+    width: 36px;
+    height: 36px;
+  }
+
+  .event-heading__logo {
+    width: 64px;
+    height: 64px;
+  }
 }
 
 .site-header nav {
@@ -120,16 +202,21 @@ a:hover {
 }
 
 .site-header nav a {
-  color: var(--muted);
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--on-forest-muted);
   text-decoration: none;
-  padding: 0.25rem 0;
+  padding: 0.2rem 0;
   border-bottom: 2px solid transparent;
 }
 
 .site-header nav a:hover,
 .site-header nav a.active {
-  color: var(--text);
-  border-bottom-color: var(--green);
+  color: #fff;
+  border-bottom-color: var(--accent);
 }
 
 .account {
@@ -140,14 +227,86 @@ a:hover {
 }
 
 .account__email {
-  color: var(--muted);
+  color: var(--on-forest-muted);
   font-size: 0.9rem;
+}
+
+/* The email only shows where the header has room; otherwise it's the Sign out button's tooltip. */
+@media (max-width: 90rem) {
+  .account__email {
+    display: none;
+  }
+}
+
+.site-header .button--quiet {
+  color: var(--on-forest);
+  border-color: rgb(255 255 255 / 35%);
+}
+
+.site-header .button--quiet:hover:not(:disabled) {
+  background: rgb(255 255 255 / 10%);
+  border-color: rgb(255 255 255 / 60%);
+  color: #fff;
+}
+
+/* Phones: brand, Live and the account on the first row; the menu on its own row, scrolling sideways if it must. */
+@media (max-width: 40rem) {
+  .site-header__inner {
+    gap: 0.5rem 1rem;
+    padding: 0.7rem 1rem 0.4rem;
+  }
+
+  .brand {
+    font-size: 1.05rem;
+    letter-spacing: 0.03em;
+    gap: 0.45rem;
+  }
+
+  .site-header .button--quiet {
+    padding: 0.25rem 0.6rem;
+    font-size: 0.9rem;
+  }
+
+  .live {
+    font-size: 0.85rem;
+  }
+
+  .site-header nav {
+    order: 3;
+    flex-basis: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 1.1rem;
+    scrollbar-width: none;
+    /* A fade at the right edge hints that the menu scrolls. */
+    mask-image: linear-gradient(to right, #000 85%, transparent);
+  }
+
+  .site-header nav a {
+    flex: none;
+  }
+
+  .account__email {
+    display: none;
+  }
+}
+
+/* The narrowest phones: the logo alone, with the name kept for screen readers so the link still has one. */
+@media (max-width: 24rem) {
+  .brand__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 .content {
   max-width: 64rem;
   margin: 0 auto;
-  padding: 1.5rem 1rem 4rem;
+  padding: 2rem 1rem 4rem;
 }
 
 .narrow {
@@ -156,7 +315,9 @@ a:hover {
 
 .lede {
   color: var(--muted);
-  margin: 0 0 1rem;
+  font-size: 1.05rem;
+  margin: 0 0 1.25rem;
+  max-width: 46rem;
 }
 
 .breadcrumb {
@@ -192,6 +353,7 @@ a:hover {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
+  box-shadow: var(--shadow);
 }
 
 table {
@@ -208,20 +370,43 @@ td {
 }
 
 th {
-  font-size: 0.8rem;
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.07em;
   color: var(--muted);
+  background: var(--row-alt);
   border-bottom: 1px solid var(--border);
 }
 
-tbody tr:nth-child(even) {
-  background: var(--row-alt);
+caption {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 600;
+  text-align: left;
+  padding: 0.6rem 0.75rem 0.2rem;
 }
 
+tbody tr + tr td {
+  border-top: 1px solid var(--row-alt);
+}
+
+.table-wrap + .table-wrap {
+  margin-top: 1rem;
+}
+
+tbody tr:hover {
+  background: var(--row-hover);
+}
+
+/* Times and positions in the condensed face, like a race bib; digits line up in columns. */
 .num {
   text-align: right;
-  font-variant-numeric: tabular-nums; /* digits line up in columns of times */
+  font-family: var(--font-display);
+  font-size: 1.08em;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---- Usage: a row of headline numbers ---- */
@@ -236,7 +421,9 @@ tbody tr:nth-child(even) {
 .stats > div {
   background: var(--surface);
   border: 1px solid var(--border);
+  border-top: 3px solid var(--accent);
   border-radius: var(--radius);
+  box-shadow: var(--shadow);
   padding: 0.75rem 1rem;
 }
 
@@ -247,12 +434,15 @@ tbody tr:nth-child(even) {
 
 .stats dd {
   margin: 0;
-  font-size: 1.75rem;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 2.4rem;
+  font-weight: 700;
+  line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
 
 .stats dd.stats__note {
+  font-family: var(--font-body);
   font-size: 0.8rem;
   font-weight: normal;
   color: var(--muted);
@@ -348,13 +538,29 @@ tbody tr:nth-child(even) {
   padding: 1rem 1.25rem;
   background: var(--surface);
   border: 1px solid var(--border);
+  border-left: 4px solid var(--green);
   border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  font-family: var(--font-display);
+  font-size: 1.15rem;
   font-weight: 600;
   text-decoration: none;
+  transition: transform 0.15s ease, border-color 0.15s ease;
 }
 
 .card:hover {
-  border-color: var(--green);
+  border-left-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
+
+  .card:hover {
+    transform: none;
+  }
 }
 
 /* ---- Forms ---- */
@@ -381,6 +587,11 @@ select {
   color: var(--text);
 }
 
+input:hover,
+select:hover {
+  border-color: var(--muted);
+}
+
 .field input {
   font-weight: 400;
 }
@@ -388,7 +599,8 @@ select {
 .button {
   font: inherit;
   font-weight: 600;
-  padding: 0.55rem 1.1rem;
+  letter-spacing: 0.01em;
+  padding: 0.55rem 1.2rem;
   border-radius: 6px;
   border: 1px solid var(--green);
   background: var(--green);
@@ -413,6 +625,31 @@ select {
   background: transparent;
   color: var(--green);
   padding: 0.3rem 0.8rem;
+}
+
+/* Small buttons for actions in table rows and lists (Manage, Edit, Remove...). */
+.button--small {
+  padding: 0.2rem 0.7rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.button--quiet:hover:not(:disabled) {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--surface);
+}
+
+/* Removing or deleting: a red outline that fills red on hover, so it reads as different from Edit. */
+.button--danger-quiet {
+  color: var(--error-text);
+  border-color: color-mix(in srgb, var(--error-text) 55%, transparent);
+}
+
+.button--danger-quiet:hover:not(:disabled) {
+  background: var(--error-text);
+  border-color: var(--error-text);
+  color: var(--surface);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -454,8 +691,9 @@ abbr[title] {
 
 td.actions {
   display: flex;
-  gap: 1rem;
+  gap: 0.5rem;
   justify-content: flex-end;
+  align-items: center;
 }
 
 td.wrap {
@@ -549,6 +787,7 @@ td.wrap {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
+  box-shadow: var(--shadow);
   padding: 0.75rem 1rem;
   margin: 1rem 0;
 }
@@ -567,6 +806,13 @@ td.wrap {
   margin-top: 0.25rem;
 }
 
+.fieldset legend,
+.panel > summary {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  letter-spacing: 0.02em;
+}
+
 .subnav {
   display: flex;
   gap: 1.25rem;
@@ -574,8 +820,17 @@ td.wrap {
   border-bottom: 1px solid var(--border);
 }
 
+.subnav {
+  flex-wrap: wrap;
+}
+
 .subnav a {
   padding: 0.4rem 0;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   color: var(--muted);
   text-decoration: none;
   border-bottom: 2px solid transparent;
@@ -585,7 +840,7 @@ td.wrap {
 .subnav a.active,
 .subnav a:hover {
   color: var(--text);
-  border-bottom-color: var(--green);
+  border-bottom-color: var(--accent);
 }
 
 .alert--info {
@@ -701,9 +956,13 @@ label.button:has(input:focus-visible) {
 .live {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  font-size: 0.8rem;
-  color: var(--muted);
+  gap: 0.4rem;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--on-forest-muted);
   white-space: nowrap;
   margin-left: auto; /* with the account controls, on the right of the header */
 }
@@ -713,30 +972,35 @@ label.button:has(input:focus-visible) {
 }
 
 .live__dot {
-  width: 0.55rem;
-  height: 0.55rem;
+  width: 0.6rem;
+  height: 0.6rem;
   border-radius: 50%;
-  background: var(--border);
+  background: var(--on-forest-muted);
+}
+
+/* Bright colours, as the dot sits on the dark header in both light and dark mode. */
+.live--live {
+  color: var(--on-forest);
 }
 
 .live--live .live__dot {
-  background: var(--green);
-  box-shadow: 0 0 0 0 var(--green);
+  background: #6ee7a0;
+  box-shadow: 0 0 0 0 #6ee7a0;
   animation: live-pulse 2.5s ease-out infinite;
 }
 
 .live--reconnecting .live__dot,
 .live--connecting .live__dot {
-  background: var(--warn-text);
+  background: #f3cf73;
 }
 
 .live--offline .live__dot {
-  background: var(--error-text);
+  background: #ff9a8a;
 }
 
 @keyframes live-pulse {
   0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--green) 60%, transparent);
+    box-shadow: 0 0 0 0 rgb(110 231 160 / 60%);
   }
   70%,
   100% {

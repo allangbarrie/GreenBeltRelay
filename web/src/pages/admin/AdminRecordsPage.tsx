@@ -93,7 +93,7 @@ function RecordBreakers({ event }: { event: Schema<'EventDto'> }) {
                   <td className="num muted">{formatDuration(b.recordTime)}</td>
                   <td className="muted small">{[b.recordHolder, b.recordYear].filter(Boolean).join(', ')}</td>
                   <td className="actions">
-                    <button type="button" className="link-button" onClick={() => accept(b)} disabled={setRecord.isPending}>
+                    <button type="button" className="button button--quiet button--small" onClick={() => accept(b)} disabled={setRecord.isPending}>
                       Accept<span className="visually-hidden"> {b.runner} on stage {b.stageNumber}</span>
                     </button>
                   </td>

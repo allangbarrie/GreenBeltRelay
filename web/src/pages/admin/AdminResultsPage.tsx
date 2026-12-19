@@ -305,7 +305,7 @@ function MissingList({
             {onGiveCutoff && (
               <>
                 {' '}
-                <button type="button" className="link-button" onClick={() => onGiveCutoff(m)}>
+                <button type="button" className="button button--quiet button--small" onClick={() => onGiveCutoff(m)}>
                   Mark no runner<span className="visually-hidden"> on stage {m.stageNumber}</span>
                 </button>
               </>

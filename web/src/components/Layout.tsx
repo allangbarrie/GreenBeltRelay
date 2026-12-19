@@ -21,8 +21,8 @@ export function Layout() {
       <header className="site-header">
         <div className="site-header__inner">
           <Link to="/" className="brand">
-            <img src="/favicon.svg" alt="" width={28} height={28} />
-            Green Belt Relay
+            <img src="/logo.jpg" alt="" width={44} height={44} className="brand__logo" />
+            <span className="brand__name">Green Belt Relay</span>
           </Link>
           <nav aria-label="Main">
             <NavLink to="/" end>
@@ -41,7 +41,13 @@ export function Layout() {
                 <span className="account__email" title={user.roles.join(', ')}>
                   {user.email}
                 </span>
-                <button type="button" className="button button--quiet" onClick={signOut} disabled={logout.isPending}>
+                <button
+                  type="button"
+                  className="button button--quiet"
+                  onClick={signOut}
+                  disabled={logout.isPending}
+                  title={`Signed in as ${user.email}`}
+                >
                   Sign out
                 </button>
               </>

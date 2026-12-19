@@ -73,13 +73,13 @@ export function AdminAccountsPage() {
                   </td>
                   <td className="wrap">{user.teams.map((t) => t.name).join(', ') || '—'}</td>
                   <td className="actions">
-                    <button type="button" className="link-button" onClick={() => setPasswordFor(user.id)}>
+                    <button type="button" className="button button--quiet button--small" onClick={() => setPasswordFor(user.id)}>
                       Set password<span className="visually-hidden"> for {user.email}</span>
                     </button>
                     {!isMe && (
                       <button
                         type="button"
-                        className="link-button link-button--danger"
+                        className="button button--quiet button--small button--danger-quiet"
                         onClick={() => remove(user)}
                         disabled={deleteUser.isPending}
                       >

@@ -96,10 +96,12 @@ export function AdminTeamsPage() {
                   </select>
                 </td>
                 <td className="actions">
-                  <Link to={`/teams/${team.id}`}>Runners</Link>
+                  <Link to={`/teams/${team.id}`} className="button button--quiet button--small">
+                    Runners
+                  </Link>
                   <button
                     type="button"
-                    className="link-button link-button--danger"
+                    className="button button--quiet button--small button--danger-quiet"
                     onClick={() => remove(team)}
                     disabled={deleteTeam.isPending}
                   >

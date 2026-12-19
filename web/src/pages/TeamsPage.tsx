@@ -52,7 +52,9 @@ export function TeamsPage() {
                 <td>{team.teamCategory}</td>
                 <td className="num">{team.firstBib !== null ? `${team.firstBib}–${team.lastBib}` : '—'}</td>
                 <td className="num">{team.runnerCount}</td>
-                {me.data && <td>{canOpen(team.id) && <Link to={`/teams/${team.id}`}>Manage</Link>}</td>}
+                {me.data && <td className="actions">{canOpen(team.id) && <Link to={`/teams/${team.id}`} className="button button--quiet button--small">
+                        Manage
+                      </Link>}</td>}
               </tr>
             ))}
           </tbody>

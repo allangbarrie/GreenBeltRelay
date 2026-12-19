@@ -82,10 +82,12 @@ export function TeamPage() {
                   <td className="num">{runner.bibNumber ?? '—'}</td>
                   <td>{earlyStartText(runner.earlyStartSaturdayStage, runner.earlyStartSundayStage)}</td>
                   <td className="actions">
-                    <Link to={`/teams/${teamId}/runners/${runner.id}`}>Edit</Link>
+                    <Link to={`/teams/${teamId}/runners/${runner.id}`} className="button button--quiet button--small">
+                      Edit
+                    </Link>
                     <button
                       type="button"
-                      className="link-button link-button--danger"
+                      className="button button--quiet button--small button--danger-quiet"
                       onClick={() => remove(runner)}
                       disabled={deleteRunner.isPending}
                     >
