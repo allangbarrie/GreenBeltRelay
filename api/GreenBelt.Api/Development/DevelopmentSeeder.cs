@@ -25,11 +25,31 @@ public static class DevelopmentSeeder
 
     static readonly int[] MountainStages = [4, 5, 16, 18];
 
+    /// <summary>
+    /// 60 invented teams, as in a full race. The first eight are named (tests and the README refer to them); the rest
+    /// are made up from the two lists below, with team categories in turn.
+    /// </summary>
     static readonly (string Name, int TeamCategoryId)[] SampleTeams =
     [
         ("Riverside Runners 1", 1), ("Riverside Runners 2", 3), ("Hilltop Harriers", 1), ("Canal Path AC", 2),
         ("Parkland Striders", 4), ("Meadow Milers", 3), ("Woodland Joggers", 5), ("Ridge Racers", 1),
+        .. new[] { "Bramblewick", "Thistledown", "Larkhollow", "Copperbeech", "Millbrook", "Willowmere", "Foxcombe",
+                   "Ashendale", "Stonecrop", "Fernleigh", "Kestrel Vale", "Oakhollow", "Marshmoor" }
+            .SelectMany(place => new[] { "Runners", "Harriers", "Striders", "AC" }.Select(kind => $"{place} {kind}"))
+            .Select((name, i) => (name, i % 5 + 1)),
     ];
+
+    public static int TeamCount => SampleTeams.Length;
+
+    /// <summary>Each team gets a block of 15 race numbers, more than its 11 runners need, so there are spares.</summary>
+    const int BibsPerTeam = 15;
+    const int RunnersPerTeam = 11;
+
+    /// <summary>
+    /// Team 1 has 1-14 (there's no number 0), team 2 has 15-29, team 3 has 30-44, and so on: team n ends at 15n - 1.
+    /// </summary>
+    public static IEnumerable<int> BibNumbersForTeam(int teamNumber) =>
+        Enumerable.Range(teamNumber * BibsPerTeam - BibsPerTeam, BibsPerTeam).Where(n => n > 0);
 
     static readonly string[] FirstNames = ["Alex", "Sam", "Jo", "Chris", "Pat", "Robin", "Jamie", "Morgan", "Taylor", "Casey", "Jordan", "Riley", "Ash", "Drew", "Charlie"];
     static readonly string[] LastNames = ["Smith", "Jones", "Taylor", "Brown", "Wilson", "Evans", "Thomas", "Roberts", "Walker", "Wright", "Green", "Hall", "Wood", "Clarke", "Hughes"];
@@ -102,14 +122,18 @@ public static class DevelopmentSeeder
         db.Events.Add(ev);
         await db.SaveChangesAsync(ct); // gives ev.Id, needed by each bib
 
-        const int bibsPerTeam = 15;
         for (var t = 0; t < SampleTeams.Length; t++)
         {
             var team = new Team { EventId = ev.Id, Name = SampleTeams[t].Name, TeamCategoryId = SampleTeams[t].TeamCategoryId };
-            for (var b = 1; b <= bibsPerTeam; b++)
+            foreach (var number in BibNumbersForTeam(t + 1))
             {
-                var bib = new Bib { EventId = ev.Id, Number = t * bibsPerTeam + b };
+                var bib = new Bib { EventId = ev.Id, Number = number };
                 team.Bibs.Add(bib);
+                if (team.Runners.Count == RunnersPerTeam)
+                {
+                    continue; // a spare number, with no runner yet
+                }
+
                 team.Runners.Add(new Runner
                 {
                     FirstName = FirstNames[random.Next(FirstNames.Length)],
@@ -127,7 +151,7 @@ public static class DevelopmentSeeder
 
         await db.SaveChangesAsync(ct);
 
-        // Results for the first five stages (4 and 5 are mountain stages): bib n of each team runs stage n.
+        // Results for the first five stages (4 and 5 are mountain stages): each team's nth number runs stage n.
         // Times range from fast to a little over the cutoff, so the cutoff rule shows up in the data.
         // The last team has no stage 5 result yet, to show how the standings treat a team that's behind.
         var bibs = await db.Bibs.Where(b => b.EventId == ev.Id).ToListAsync(ct);

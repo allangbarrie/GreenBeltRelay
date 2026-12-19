@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.SignalR.Client;
 namespace GreenBelt.Tests.Api;
 
 /// <summary>
-/// Leaderboard, mountains, records and live updates against the sample data: 8 teams, results on stages 1-5
+/// Leaderboard, mountains, records and live updates against the sample data: 60 teams, results on stages 1-5
 /// except that the last team has no stage 5 result yet. Stages 4 and 5 are mountain stages.
 /// </summary>
 [Collection(ApiCollection.Name)]
@@ -30,10 +30,10 @@ public class StandingsTests(ApiFactory factory)
 
         Assert.Equal(5, board.AfterStage);
         Assert.Equal([1, 2, 3, 4, 5], board.StagesWithResults.Select(s => s.Number));
-        Assert.Equal(8, board.Rows.Count);
+        Assert.Equal(DevelopmentSeeder.TeamCount, board.Rows.Count);
 
         var placed = board.Rows.Where(r => r.Position is not null).ToList();
-        Assert.Equal(7, placed.Count);
+        Assert.Equal(DevelopmentSeeder.TeamCount - 1, placed.Count);
         Assert.Equal(placed.Select(r => r.Total).Order(), placed.Select(r => r.Total)); // fastest first
         Assert.All(placed, r => Assert.Equal(r.Total - placed[0].Total, r.BehindLeader));
 
@@ -73,7 +73,7 @@ public class StandingsTests(ApiFactory factory)
         var mountains = await GetAsync<MountainsDto>($"/api/events/{EventId}/mountains");
 
         Assert.Equal([4, 5, 16, 18], mountains.Stages.Select(s => s.Number));
-        Assert.Equal(7, mountains.Rows.Count(r => r.Position is not null));
+        Assert.Equal(DevelopmentSeeder.TeamCount - 1, mountains.Rows.Count(r => r.Position is not null));
         Assert.All(mountains.Rows, r => Assert.Equal(4, r.StageTimes.Count));
         Assert.All(
             mountains.Rows.Where(r => r.Position is not null),

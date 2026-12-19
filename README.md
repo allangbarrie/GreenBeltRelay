@@ -21,7 +21,16 @@ dotnet run --project GreenBelt.Api --launch-profile http
 ```
 
 On first run in Development the API creates the `GreenBeltRelay_Dev` database, applies migrations and adds
-**invented** sample data (one event, 22 stages, 8 teams, results for stages 1-3).
+**invented** sample data: one event, 22 stages, results for stages 1-5, and 60 teams of 11 runners. Each team has
+15 race numbers, so there are spares: team 1 has 1-14 (there's no 0), team 2 has 15-29, team 3 has 30-44, and so on.
+
+The sample data is only added to an empty database. To start again with the latest sample data, stop the API and drop
+the database; the next run recreates it:
+
+```bash
+cd api
+dotnet ef database drop --project GreenBelt.Data --startup-project GreenBelt.Api
+```
 
 Development sign-ins (local databases only), all with password `GreenBelt-Dev1`:
 
