@@ -40,6 +40,10 @@ public class ApiFactory : WebApplicationFactory<Program>
     {
         builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:GreenBelt", ConnectionString);
+        // Most tests sign in many times a second as the sample admin: no emailed code, no per-address limit.
+        // SignInProtectionTests switches both back on.
+        builder.UseSetting("SignInProtection:AdminTwoFactor", "false");
+        builder.UseSetting("SignInProtection:AttemptsPerMinute", "100000");
 
         // Stands in for the built React app (web/dist), so the tests can check how the API serves it.
         builder.UseWebRoot(SpaRoot.Value);

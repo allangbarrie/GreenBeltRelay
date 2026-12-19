@@ -40,6 +40,11 @@ public record StageRequest(
 /// <summary>Copies another event's stages (numbers, names, days, cutoffs) into an event that has none yet.</summary>
 public record CopyStagesRequest(int SourceEventId);
 
+// ---- Sign-in ----
+/// <param name="Code">The code from the sign-in email.</param>
+/// <param name="TrustDevice">Don't ask for a code on this browser for 30 days.</param>
+public record TwoFactorCodeRequest([property: Required, StringLength(20)] string Code, bool TrustDevice = false);
+
 // ---- Reference data ----
 public record CategoryDto(int Id, string Name, string Sex);
 /// <param name="Rules">Who may run in it, in words, e.g. "At least 2 women, any age."</param>
