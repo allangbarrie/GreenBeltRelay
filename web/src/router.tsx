@@ -7,6 +7,7 @@ import { LeaderboardPage } from './pages/LeaderboardPage'
 import { ForgotPasswordPage, ResetPasswordPage } from './pages/PasswordResetPages'
 import { LoginPage } from './pages/LoginPage'
 import { MountainsPage } from './pages/MountainsPage'
+import { PrivacyPage } from './pages/PrivacyPage'
 import { RecordsPage } from './pages/RecordsPage'
 import { AdminAccountsPage } from './pages/admin/AdminAccountsPage'
 import { AdminEarlyStartersPage } from './pages/admin/AdminEarlyStartersPage'
@@ -42,6 +43,7 @@ export const router = createBrowserRouter([
       { path: 'teams', element: <TeamsPage /> },
       { path: 'teams/:teamId/results', element: <TeamResultsPage /> },
       { path: 'login', element: <LoginPage /> },
+      { path: 'privacy', element: <PrivacyPage /> },
       { path: 'forgot-password', element: <ForgotPasswordPage /> },
       { path: 'reset-password', element: <ResetPasswordPage /> },
 
