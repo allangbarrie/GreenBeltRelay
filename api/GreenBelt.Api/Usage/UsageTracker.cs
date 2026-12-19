@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace GreenBelt.Api.Usage;
 
 /// <summary>
-/// Counts spectators and captains on the public pages (not administrators), without cookies and without storing anything about who they are.
+/// Counts spectators and captains on the results, privacy and captains' pages (not administrators), without cookies and without storing anything about who they are.
 ///
 /// <list type="bullet">
 /// <item><b>Watching now</b>: pages connected to live results (the SignalR hub) by anyone but an administrator. A browser

@@ -17,6 +17,7 @@ describe('PrivacyPage', () => {
   it('removes the followed team and saved results from the device', async () => {
     setFavouriteTeam({ id: 3, name: 'Canal Path AC', eventId: 1 })
     localStorage.setItem('gbr:results-cache', '{}')
+    localStorage.setItem('gbr:install-offer-hidden', 'true')
     vi.spyOn(window, 'alert').mockImplementation(() => {})
     render(<PrivacyPage />, { wrapper: MemoryRouter })
 
@@ -24,5 +25,6 @@ describe('PrivacyPage', () => {
 
     expect(localStorage.getItem('gbr:favourite-team')).toBeNull()
     expect(localStorage.getItem('gbr:results-cache')).toBeNull()
+    expect(localStorage.getItem('gbr:install-offer-hidden')).toBeNull()
   })
 })

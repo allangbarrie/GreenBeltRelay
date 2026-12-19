@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { isPublicPage } from './usage'
+import { countedPath } from './usage'
 
-describe('isPublicPage', () => {
-  it.each(['/', '/stages/12', '/leaderboard', '/mountains', '/records', '/teams', '/teams/3/results'])('counts %s', (path) => {
-    expect(isPublicPage(path)).toBe(true)
+describe('countedPath', () => {
+  it.each(['/', '/stages/12', '/leaderboard', '/mountains', '/records', '/teams', '/teams/3/results', '/privacy'])('counts %s as it is', (path) => {
+    expect(countedPath(path)).toBe(path)
   })
 
-  it.each(['/admin', '/admin/usage', '/login', '/teams/3', '/teams/3/edit', '/teams/abc/results', '/privacy', '/stages/abc', '/account'])('ignores %s', (path) => {
-    expect(isPublicPage(path)).toBe(false)
+  it.each(['/teams/3', '/teams/3/edit', '/teams/3/runners/new', '/teams/3/runners/57'])('counts captain page %s under the team', (path) => {
+    expect(countedPath(path)).toBe('/teams/3')
+  })
+
+  it.each(['/admin', '/admin/usage', '/login', '/forgot-password', '/teams/abc/results', '/teams/3/other', '/stages/abc', '/account'])('ignores %s', (path) => {
+    expect(countedPath(path)).toBeNull()
   })
 })

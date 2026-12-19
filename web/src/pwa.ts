@@ -75,3 +75,41 @@ function isIos() {
   // iPadOS reports itself as a Mac, but with a touch screen.
   return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1)
 }
+
+// ---- Closing the home page's install offer ----
+
+const HIDDEN_KEY = 'gbr:install-offer-hidden'
+
+/** "Not now" lasts until the page is reloaded: kept in memory, so it survives moving between pages. */
+let notNow = false
+
+/** Whether the visitor has closed the install offer, for now or for good. */
+export function installOfferHidden() {
+  if (notNow) return true
+  try {
+    return localStorage.getItem(HIDDEN_KEY) === 'true'
+  } catch {
+    return false
+  }
+}
+
+/** Closes the offer; forGood ("Don't show again") is remembered in this browser. */
+export function hideInstallOffer(forGood: boolean) {
+  notNow = true
+  if (!forGood) return
+  try {
+    localStorage.setItem(HIDDEN_KEY, 'true')
+  } catch {
+    // storage blocked: it just comes back next visit
+  }
+}
+
+/** Shows the offer again: the privacy page's "Remove these from this device", and tests. */
+export function resetInstallOffer() {
+  notNow = false
+  try {
+    localStorage.removeItem(HIDDEN_KEY)
+  } catch {
+    // nothing stored
+  }
+}
