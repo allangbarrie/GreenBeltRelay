@@ -1,12 +1,13 @@
 /* Design tokens: change the look here. Dark mode just swaps the values.
-   "Trail and map": forest green, warm paper, and a waymark orange accent, like an Ordnance Survey map. */
+   "Trail and map": forest green and warm paper, like an Ordnance Survey map, in the colours of the official logo
+   (dark green #0b6938 and lime #76b729, from the designer's asset pack). */
 :root {
-  --green: #23603e; /* links and buttons */
-  --green-strong: #194a2f;
-  --forest: #163a28; /* the header band */
+  --green: #0b6938; /* links and buttons: the logo's dark green */
+  --green-strong: #08502a;
+  --forest: #0c3a24; /* the header band: the logo's green, deepened so white text and the white logo stand out */
   --on-forest: #eef3ec;
   --on-forest-muted: #b9c9bd;
-  --accent: #d9792b; /* waymark orange: active tabs, section markers */
+  --accent: #76b729; /* the logo's lime: active tabs, section markers. Decoration only: too light for text on paper */
   --bg: #f4f1e8; /* paper */
   --surface: #fffdf8;
   --text: #1d2621;
@@ -38,10 +39,10 @@
   :root {
     --green: #5cc58a;
     --green-strong: #7fd6a4;
-    --forest: #15332a;
+    --forest: #0d3322;
     --on-forest: #e6efe8;
     --on-forest-muted: #9fb5a6;
-    --accent: #f0a04b;
+    --accent: #8cc63f;
     --bg: #0f1512;
     --surface: #161e19;
     --text: #e4ebe6;
@@ -81,7 +82,7 @@ h1 {
   margin: 0 0 0.35rem;
 }
 
-/* Section headings carry a short orange bar, like a waymark on a footpath post. */
+/* Section headings carry a short lime bar, like a waymark on a footpath post. */
 h2 {
   font-size: 1.35rem;
   font-weight: 600;
@@ -125,7 +126,7 @@ a:hover {
   padding: 0.5rem 1rem;
 }
 
-/* A forest-green band with faint map contours, and an orange rule beneath. */
+/* A forest-green band with faint map contours, and a lime rule beneath. */
 .site-header {
   background: var(--forest) url('./assets/contours.svg') repeat center / 480px auto;
   color: var(--on-forest);
@@ -159,13 +160,14 @@ a:hover {
   color: #fff;
 }
 
-/* The official logo has its own white, watercolour background, so it sits on the header as a small rounded tile. */
+/* The designer's white ("reverse") landscape logo, made for dark backgrounds like the header. */
 .brand__logo {
-  border-radius: 8px;
-  box-shadow: 0 0 0 2px rgb(255 255 255 / 15%);
+  display: block;
+  height: 64px;
+  width: auto;
 }
 
-/* The home page: the logo beside the event's name. 88px is as large as the 180px logo stays sharp on a phone. */
+/* The home page: the compact logo beside the event's name (white in dark mode, see HomePage). */
 .event-heading {
   display: flex;
   align-items: center;
@@ -175,8 +177,9 @@ a:hover {
 
 .event-heading__logo {
   flex: none;
-  border-radius: 12px;
-  box-shadow: var(--shadow);
+  display: block;
+  height: 96px;
+  width: auto;
 }
 
 .event-heading .lede {
@@ -185,12 +188,10 @@ a:hover {
 
 @media (max-width: 40rem) {
   .brand__logo {
-    width: 36px;
-    height: 36px;
+    height: 48px;
   }
 
   .event-heading__logo {
-    width: 64px;
     height: 64px;
   }
 }
@@ -288,18 +289,6 @@ a:hover {
 
   .account__email {
     display: none;
-  }
-}
-
-/* The narrowest phones: the logo alone, with the name kept for screen readers so the link still has one. */
-@media (max-width: 24rem) {
-  .brand__name {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 }
 

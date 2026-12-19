@@ -21,8 +21,9 @@ export function Layout() {
       <header className="site-header">
         <div className="site-header__inner">
           <Link to="/" className="brand">
-            <img src="/logo.jpg" alt="" width={44} height={44} className="brand__logo" />
-            <span className="brand__name">Green Belt Relay</span>
+            {/* The logo is the link's name: "The Green Belt Relay", home. 1546x598 is the file's own size, so the
+                browser keeps its shape while it loads. */}
+            <img src="/brand/logo-landscape-reverse.webp" alt="The Green Belt Relay home" width={1546} height={598} className="brand__logo" />
           </Link>
           <nav aria-label="Main">
             <NavLink to="/" end>
