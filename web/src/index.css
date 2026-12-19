@@ -243,7 +243,7 @@ a:hover {
   border-color: rgb(255 255 255 / 35%);
 }
 
-.site-header .button--quiet:hover {
+.site-header .button--quiet:hover:not(:disabled) {
   background: rgb(255 255 255 / 10%);
   border-color: rgb(255 255 255 / 60%);
   color: #fff;
@@ -627,6 +627,31 @@ select:hover {
   padding: 0.3rem 0.8rem;
 }
 
+/* Small buttons for actions in table rows and lists (Manage, Edit, Remove...). */
+.button--small {
+  padding: 0.2rem 0.7rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.button--quiet:hover:not(:disabled) {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--surface);
+}
+
+/* Removing or deleting: a red outline that fills red on hover, so it reads as different from Edit. */
+.button--danger-quiet {
+  color: var(--error-text);
+  border-color: color-mix(in srgb, var(--error-text) 55%, transparent);
+}
+
+.button--danger-quiet:hover:not(:disabled) {
+  background: var(--error-text);
+  border-color: var(--error-text);
+  color: var(--surface);
+}
+
 @media (prefers-color-scheme: dark) {
   /* Light green in dark mode needs dark text for contrast. */
   .button:not(.button--quiet),
@@ -666,8 +691,9 @@ abbr[title] {
 
 td.actions {
   display: flex;
-  gap: 1rem;
+  gap: 0.5rem;
   justify-content: flex-end;
+  align-items: center;
 }
 
 td.wrap {

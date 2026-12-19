@@ -108,7 +108,7 @@ function StageForm({ eventId, stage, nextNumber }: { eventId: number; stage?: Sc
           </button>
           <Link to={eventPage}>Cancel</Link>
           {stage && (
-            <button type="button" className="link-button link-button--danger" onClick={confirmDelete} disabled={remove.isPending}>
+            <button type="button" className="button button--quiet button--danger-quiet" onClick={confirmDelete} disabled={remove.isPending}>
               Delete stage
             </button>
           )}

@@ -177,13 +177,13 @@ function ResultTable({ stageId, rows }: { stageId: number; rows: Schema<'StageRe
                     </td>
                     <td className="actions">
                       {!row.noRunner && (
-                        <button type="button" className="link-button" onClick={() => setEditing(row.teamId)}>
+                        <button type="button" className="button button--quiet button--small" onClick={() => setEditing(row.teamId)}>
                           Edit<span className="visually-hidden"> bib {row.bibNumber}</span>
                         </button>
                       )}
                       <button
                         type="button"
-                        className="link-button link-button--danger"
+                        className="button button--quiet button--small button--danger-quiet"
                         onClick={() => confirmRemove(row)}
                         disabled={remove.isPending}
                       >
@@ -249,10 +249,10 @@ function EditTimeCells({
         {setResult.isError && <span className="field__error">{formError(setResult.error)}</span>}
       </td>
       <td className="actions">
-        <button type="submit" form={formId} className="link-button" disabled={!valid || setResult.isPending}>
+        <button type="submit" form={formId} className="button button--small" disabled={!valid || setResult.isPending}>
           Save
         </button>
-        <button type="button" className="link-button" onClick={onDone}>
+        <button type="button" className="button button--quiet button--small" onClick={onDone}>
           Cancel
         </button>
       </td>
@@ -292,7 +292,7 @@ function TeamsWithoutResult({ stageId, cutoff, rows }: { stageId: number; cutoff
         {without.map((t) => (
           <li key={t.id}>
             {t.name}{' '}
-            <button type="button" className="link-button" onClick={() => give([t.id], t.name)} disabled={addNoRunner.isPending}>
+            <button type="button" className="button button--quiet button--small" onClick={() => give([t.id], t.name)} disabled={addNoRunner.isPending}>
               Mark no runner<span className="visually-hidden"> to {t.name}</span>
             </button>
           </li>
