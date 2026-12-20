@@ -9,6 +9,7 @@ namespace GreenBelt.Api.Endpoints;
 public record CountedResult(
     int StageId,
     int StageNumber,
+    RaceDay Day,
     int? BibNumber,
     int TeamId,
     string? Runner,
@@ -33,6 +34,7 @@ public static class RaceQueries
             {
                 r.StageId,
                 StageNumber = r.Stage!.Number,
+                r.Stage.Day,
                 r.Stage.Cutoff,
                 BibNumber = (int?)r.Bib!.Number, // null for a "no runner" entry
                 r.TeamId,
@@ -52,6 +54,7 @@ public static class RaceQueries
             return new CountedResult(
                 r.StageId,
                 r.StageNumber,
+                r.Day,
                 r.BibNumber,
                 r.TeamId,
                 r.Runner?.Name,
@@ -61,6 +64,27 @@ public static class RaceQueries
                 early,
                 r.DidNotFinish);
         }).ToList();
+    }
+
+    /// <summary>
+    /// Why each team that is no longer eligible for the team results isn't (see <see cref="TeamEligibility"/>), from
+    /// results on stages up to and including <paramref name="afterStage"/>. Teams still eligible aren't listed.
+    /// </summary>
+    public static async Task<Dictionary<int, string>> IneligibleTeamsAsync(
+        GreenBeltDbContext db, int eventId, IEnumerable<CountedResult> results, int afterStage, CancellationToken ct)
+    {
+        var saturdayStages = await db.Stages
+            .Where(s => s.EventId == eventId && s.Day == RaceDay.Saturday && s.Number <= afterStage)
+            .Select(s => s.Number)
+            .ToListAsync(ct);
+
+        return results
+            .Where(r => r.StageNumber <= afterStage)
+            .GroupBy(r => r.TeamId)
+            .Select(g => (TeamId: g.Key, Reason: TeamEligibility.Check(
+                g.Select(r => new EligibilityEntry(r.StageNumber, r.Day, r.BibNumber, r.Runner, r.DidNotFinish)), saturdayStages)))
+            .Where(x => x.Reason is not null)
+            .ToDictionary(x => x.TeamId, x => x.Reason!);
     }
 
     /// <summary>The event's penalties (the defaults if there's no such event).</summary>

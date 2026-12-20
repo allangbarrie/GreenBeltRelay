@@ -113,6 +113,11 @@ describe('TeamResultsPage', () => {
     expect(screen.getByText(/No time yet for stage 2/)).toBeInTheDocument()
   })
 
+  it('says why a team is no longer eligible', () => {
+    setup({ ...team, notEligible: 'No runner on stage 2' })
+    expect(screen.getByText(/No longer eligible for the team results:/).closest('p')).toHaveTextContent('No runner on stage 2. The team can keep racing')
+  })
+
   it('says when the race hasn’t started', () => {
     setup({ ...team, afterStage: null, position: null, stages: team.stages.map((s) => ({ ...s, hasResults: false })) })
     expect(screen.getByText(/hasn't started yet/)).toBeInTheDocument()

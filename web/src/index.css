@@ -1408,3 +1408,13 @@ textarea.textarea--prose {
 .corrections__rejected {
   color: var(--error-text);
 }
+
+/* A team still racing but no longer eligible for the team results: its name in grey (the leaderboard). */
+.team--out,
+a.team--out {
+  color: var(--muted);
+}
+
+a.team--out {
+  text-decoration-color: var(--border);
+}

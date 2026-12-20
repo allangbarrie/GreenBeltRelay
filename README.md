@@ -125,6 +125,12 @@ React app affected by the change. Commit both generated files with the API chang
 - **Leaderboard:** a team's total is the sum of its counted stage times. A team is only placed once it has an entry
   (a time, or "no runner") for every stage so far. Until then it's listed below the placed teams, with the missing
   stages named.
+- **Eligible for the team results:** every runner must complete one stage on Saturday and one on Sunday. A team is
+  no longer eligible if it had no runner on a stage, a runner didn't finish, a runner ran two stages on one day, or a
+  Sunday runner didn't run a Saturday stage (checked once the team has every Saturday result). Anyone who finishes
+  counts, whether over the cutoff, an early starter or with no time taken. The team can keep racing and keeps its
+  place: the leaderboard shows its name in grey, with the reason on hover, and the team's page says why
+  (`TeamEligibility` in the domain project).
 - **Mountains:** each team's total over the mountain stages (flagged per stage), counting those run so far.
   Organisers only: spectators and captains don't see it, nor which stages are mountain stages.
 - **Following a team:** each team has a public page (`/teams/{id}/results`) with every stage's runner, time and
