@@ -122,11 +122,20 @@ export function LeaderboardPage() {
                       <Movement now={row.position} before={row.previousPosition} />
                     </td>
                     <td className="wrap-phone">
-                      <Link to={`/teams/${row.teamId}/results`}>{row.team}</Link>
+                      {/* A team no longer eligible for the team results keeps its place, its name in grey. */}
+                      <Link
+                        to={`/teams/${row.teamId}/results`}
+                        className={row.notEligible ? 'team--out' : undefined}
+                        title={row.notEligible ? `No longer eligible for the team results: ${row.notEligible}` : undefined}
+                      >
+                        {row.team}
+                        {row.notEligible && <span className="visually-hidden"> (no longer eligible)</span>}
+                      </Link>
                       {row.teamId === favourite?.id && <FollowingBadge />}
                       {/* Phones: the category, and the place within it, under the name. */}
                       <span className="cell-sub">
                         {row.categoryPosition ? `${ordinal(row.categoryPosition)} ${row.teamCategory}` : row.teamCategory}
+                        {row.notEligible && ' · not eligible'}
                       </span>
                     </td>
                     <td className="num">
@@ -151,7 +160,9 @@ export function LeaderboardPage() {
             Totals add up each team's counted stage times: slow times count as the stage cutoff, early starters as
             the cutoff {plusSeconds(penalties.earlyStartSeconds)}, runners who didn't finish{' '}
             {plusSeconds(penalties.didNotFinishSeconds)} and teams with no runner {plusSeconds(penalties.noRunnerSeconds)}. A team is only placed once it has a time for every stage so far. Arrows show the
-            change since the stage before.
+            change since the stage before. Teams in <span className="team--out">grey</span> are still racing but no
+            longer eligible for the team results: every runner must run one stage on Saturday and one on Sunday, and
+            finish them.
           </p>
         </>
       )}

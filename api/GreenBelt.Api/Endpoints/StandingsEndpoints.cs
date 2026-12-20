@@ -68,6 +68,9 @@ public static class StandingsEndpoints
         var previous = counted.Count > 1 ? TeamStandings.Calculate(teamKeys, times, counted[..^1]) : null;
         var previousPosition = previous?.Ranked.ToDictionary(r => r.Item.TeamId, r => r.Position) ?? [];
 
+        // Teams that broke the one-stage-each-day rule keep their place but are shown as no longer eligible.
+        var ineligible = await RaceQueries.IneligibleTeamsAsync(db, eventId, results, after.Value, ct);
+
         var teamById = teams.ToDictionary(t => t.Id);
         var rows = now.Ranked
             .Select(r => new LeaderboardRowDto(
@@ -80,9 +83,11 @@ public static class StandingsEndpoints
                 r.Item.Total,
                 r.BehindLeader,
                 r.BehindCategoryLeader,
-                []))
+                [],
+                ineligible.GetValueOrDefault(r.Item.TeamId)))
             .Concat(now.Incomplete.Select(t => new LeaderboardRowDto(
-                null, null, t.TeamId, teamById[t.TeamId].Name, teamById[t.TeamId].TeamCategory, null, t.Total, null, null, t.MissingStages)))
+                null, null, t.TeamId, teamById[t.TeamId].Name, teamById[t.TeamId].TeamCategory, null, t.Total, null, null, t.MissingStages,
+                ineligible.GetValueOrDefault(t.TeamId))))
             .ToList();
 
         return TypedResults.Ok(new LeaderboardDto(after, stagesWithResults, rows));
@@ -211,13 +216,17 @@ public static class StandingsEndpoints
         }
 
         var now = latest?.Ranked.FirstOrDefault(r => r.Item.TeamId == teamId);
+        var lastRun = rows.LastOrDefault(r => r.HasResults)?.StageNumber;
+        var notEligible = lastRun is { } last
+            ? (await RaceQueries.IneligibleTeamsAsync(db, team.EventId, results.Where(r => r.TeamId == teamId), last, ct)).GetValueOrDefault(teamId)
+            : null;
         var missing = latest?.Incomplete.FirstOrDefault(t => t.TeamId == teamId)?.MissingStages ?? [];
         return TypedResults.Ok(new TeamResultsDto(
             team.Id,
             team.EventId,
             team.Name,
             team.Category,
-            rows.LastOrDefault(r => r.HasResults)?.StageNumber,
+            lastRun,
             now?.Position,
             now?.CategoryPosition,
             latest?.Ranked.Count ?? 0,
@@ -225,7 +234,8 @@ public static class StandingsEndpoints
             now?.BehindLeader,
             now?.BehindCategoryLeader,
             missing,
-            rows));
+            rows,
+            notEligible));
     }
 
     /// <summary>

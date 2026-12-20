@@ -3128,6 +3128,7 @@ export interface components {
             behindLeader: null | string;
             behindCategoryLeader: null | string;
             missingStages: number[];
+            notEligible?: null | string;
         };
         LoginRequest: {
             email: string;
@@ -3482,6 +3483,7 @@ export interface components {
             behindCategoryLeader: null | string;
             missingStages: number[];
             stages: components["schemas"]["TeamStageDto"][];
+            notEligible?: null | string;
         };
         TeamStageDto: {
             /** Format: int32 */

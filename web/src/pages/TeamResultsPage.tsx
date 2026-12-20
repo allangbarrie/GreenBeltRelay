@@ -61,6 +61,16 @@ export function TeamResultsPage() {
             </div>
           </dl>
 
+          {team.notEligible && (
+            <div className="note">
+              <p>
+                <strong>No longer eligible for the team results:</strong> {team.notEligible}. The team can keep racing
+                and keeps its place, but every runner must run one stage on Saturday and one on Sunday, and finish
+                them, to count.
+              </p>
+            </div>
+          )}
+
           {team.missingStages.length > 0 && (
             <div className="note note--warn">
               <p>

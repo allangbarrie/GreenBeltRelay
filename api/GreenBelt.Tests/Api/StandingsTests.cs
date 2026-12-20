@@ -68,6 +68,45 @@ public class StandingsTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task A_team_whose_runner_didnt_finish_keeps_its_place_but_is_no_longer_eligible_until_the_result_is_corrected()
+    {
+        var admin = await factory.SignedInClientAsync(DevelopmentSeeder.AdminEmail);
+        var stage2 = (await StagesAsync()).Single(s => s.Number == 2);
+        var board = await GetAsync<LeaderboardDto>($"/api/events/{EventId}/leaderboard");
+        Assert.All(board.Rows, r => Assert.Null(r.NotEligible)); // the sample data has nobody out
+
+        var team = board.Rows[3];
+        var row = (await GetAsync<StageResultsDto>($"/api/stages/{stage2.Id}/results")).Rows.Single(r => r.TeamId == team.TeamId);
+        var dnf = await admin.PutAsJsonAsync($"/api/stages/{stage2.Id}/results/{row.BibNumber}", new { time = (TimeSpan?)null, didNotFinish = true });
+        Assert.Equal(HttpStatusCode.NoContent, dnf.StatusCode);
+        try
+        {
+            var reason = $"{row.Runner} (bib {row.BibNumber}) didn't finish stage 2";
+            var after = await GetAsync<LeaderboardDto>($"/api/events/{EventId}/leaderboard");
+            var flagged = Assert.Single(after.Rows, r => r.NotEligible is not null);
+            Assert.Equal((team.TeamId, reason), (flagged.TeamId, flagged.NotEligible));
+            Assert.NotNull(flagged.Position); // still placed, by its time
+
+            Assert.Equal(reason, (await GetAsync<TeamResultsDto>($"/api/teams/{team.TeamId}/results")).NotEligible);
+
+            // Before stage 2 it was still eligible.
+            var afterOne = await GetAsync<LeaderboardDto>($"/api/events/{EventId}/leaderboard?afterStage=1");
+            Assert.All(afterOne.Rows, r => Assert.Null(r.NotEligible));
+
+            // It turns out the runner did finish: correcting the result makes the team eligible again.
+            var corrected = await admin.PutAsJsonAsync($"/api/stages/{stage2.Id}/results/{row.BibNumber}", new { time = row.RecordedTime });
+            Assert.Equal(HttpStatusCode.NoContent, corrected.StatusCode);
+            var fixedBoard = await GetAsync<LeaderboardDto>($"/api/events/{EventId}/leaderboard");
+            Assert.All(fixedBoard.Rows, r => Assert.Null(r.NotEligible));
+            Assert.Null((await GetAsync<TeamResultsDto>($"/api/teams/{team.TeamId}/results")).NotEligible);
+        }
+        finally
+        {
+            await admin.PutAsJsonAsync($"/api/stages/{stage2.Id}/results/{row.BibNumber}", new { time = row.RecordedTime });
+        }
+    }
+
+    [Fact]
     public async Task Mountains_total_the_mountain_stages_run_so_far()
     {
         var admin = await factory.SignedInClientAsync(DevelopmentSeeder.AdminEmail);

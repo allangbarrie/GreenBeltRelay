@@ -195,7 +195,8 @@ public record LeaderboardRowDto(
     TimeSpan Total,
     TimeSpan? BehindLeader,
     TimeSpan? BehindCategoryLeader,
-    IReadOnlyList<int> MissingStages);
+    IReadOnlyList<int> MissingStages,
+    string? NotEligible = null);
 
 /// <param name="AfterStage">The stage the totals run up to; null when there are no results yet.</param>
 /// <param name="StagesWithResults">Stages that have any results, for choosing "after stage N".</param>
@@ -262,7 +263,8 @@ public record TeamResultsDto(
     TimeSpan? BehindLeader,
     TimeSpan? BehindCategoryLeader,
     IReadOnlyList<int> MissingStages,
-    IReadOnlyList<TeamStageDto> Stages);
+    IReadOnlyList<TeamStageDto> Stages,
+    string? NotEligible = null);
 
 /// <summary>A runner who has run a stage, for finding their team by name.</summary>
 public record RunnerIndexDto(string Runner, int TeamId, string Team, IReadOnlyList<int> Stages);

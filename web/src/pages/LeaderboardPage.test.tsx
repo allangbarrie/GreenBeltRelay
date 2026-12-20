@@ -59,6 +59,23 @@ describe('LeaderboardPage', () => {
     expect(within(second).getByText('+3:10', { selector: 'td' })).toBeInTheDocument()
   })
 
+  it('greys out a team no longer eligible but keeps its place', () => {
+    vi.mocked(useCurrentEvent).mockReturnValue({ data: { id: 1, name: 'Relay 2027', year: 2027, startDate: '2027-05-15' }, isPending: false, isError: false } as never)
+    vi.mocked(useLeaderboard).mockReturnValue({
+      data: { ...board, rows: [board.rows[0], { ...board.rows[1], notEligible: 'Sam Jones (bib 17) didn’t finish stage 2' }, board.rows[2]] },
+      isPending: false,
+      isError: false,
+      isPlaceholderData: false,
+    } as never)
+    render(<RouterProvider router={createMemoryRouter([{ path: '/leaderboard', element: <LeaderboardPage /> }], { initialEntries: ['/leaderboard'] })} />)
+
+    const out = screen.getByRole('link', { name: /Hilltop Harriers ?\(no longer eligible\)/ })
+    expect(out).toHaveClass('team--out')
+    expect(out).toHaveAttribute('title', 'No longer eligible for the team results: Sam Jones (bib 17) didn’t finish stage 2')
+    expect(within(out.closest('tr')!).getByText('2', { selector: 'td.num:first-child' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Riverside Runners' })).not.toHaveClass('team--out')
+  })
+
   it('puts an earlier stage in the address so the view can be shared', async () => {
     const router = setup()
     await userEvent.setup().selectOptions(screen.getByLabelText('After stage'), '2')

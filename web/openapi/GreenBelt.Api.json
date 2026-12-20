@@ -3348,6 +3348,12 @@
               "type": "integer",
               "format": "int32"
             }
+          },
+          "notEligible": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -4712,6 +4718,12 @@
             "items": {
               "$ref": "#/components/schemas/TeamStageDto"
             }
+          },
+          "notEligible": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
