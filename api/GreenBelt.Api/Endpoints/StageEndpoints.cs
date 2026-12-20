@@ -233,7 +233,8 @@ public static class StageEndpoints
                 return (Time: RaceTime.CountedTime(r.RecordedTime, stage.Cutoff, early, r.NoRunner, r.DidNotFinish, penalties), Early: early);
             });
 
-        var ranked = Ranking.Rank(rows, r => counted[r.TeamId].Time, r => r.Runner?.CategoryId);
+        // Runners counting the same time (the cutoff, or the cutoff plus a penalty) are placed by the time they ran.
+        var ranked = Ranking.Rank(rows, r => counted[r.TeamId].Time, r => r.Runner?.CategoryId, r => r.RecordedTime);
 
         var dto = new StageResultsDto(
             stage.Id,

@@ -118,7 +118,10 @@ React app affected by the change. Commit both generated files with the API chang
   the start: they've already gone.
 - **No time:** timekeepers can't wait for the slowest runners, so a time may be left blank. It doesn't change what
   counts, and can be added later (for example when a captain texts it in).
-- **Ties:** equal times share a position (1, 2, 2, 4).
+- **Placing on a stage:** the counted time decides first. Runners who count the same time (the cutoff, or the
+  cutoff plus a penalty) are then placed by the time they actually ran, and anyone whose time isn't known (no time
+  taken, DNF, no runner) comes last in their group. The counted time is still what goes into totals and gaps.
+- **Ties:** equal times share a position (1, 2, 2, 4); on a stage, only when the time run is equal too.
 - **Leaderboard:** a team's total is the sum of its counted stage times. A team is only placed once it has an entry
   (a time, or "no runner") for every stage so far. Until then it's listed below the placed teams, with the missing
   stages named.

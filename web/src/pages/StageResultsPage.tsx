@@ -118,7 +118,8 @@ export function StageResultsPage() {
             ran, if known). Early
             starters count as the cutoff {plusSeconds(penalties.earlyStartSeconds)}, runners who didn't finish (DNF){' '}
             {plusSeconds(penalties.didNotFinishSeconds)}, and teams with no runner {plusSeconds(penalties.noRunnerSeconds)}.
-            Positions and gaps are shown for the whole field and within each runner's category.
+            Runners who count the same time are placed by the time they ran, with unknown times last. Positions and gaps
+            are shown for the whole field and within each runner's category.
           </p>
         </>
       )}

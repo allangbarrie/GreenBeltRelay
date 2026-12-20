@@ -14,13 +14,25 @@ public static class Ranking
     /// Orders items by time and assigns positions overall and within each category.
     /// Equal times share a position and the next position is skipped ("1, 2, 2, 4"), as in most race results.
     /// Items with no category get no category position.
+    /// <para>
+    /// <paramref name="actual"/>, when given, orders items that count the same time: on a stage, everyone who counts
+    /// as the cutoff (or the cutoff plus a penalty) is placed by the time they actually ran, and anyone whose time
+    /// isn't known comes last in their group. Items share a position only when both times are equal. The counted
+    /// time still decides everything else, including the gaps to the leaders.
+    /// </para>
     /// </summary>
     public static IReadOnlyList<Ranked<T>> Rank<T>(
         IEnumerable<T> items,
         Func<T, TimeSpan> time,
-        Func<T, int?> category)
+        Func<T, int?> category,
+        Func<T, TimeSpan?>? actual = null)
     {
-        var ordered = items.OrderBy(time).ToList();
+        var tiebreak = actual ?? (_ => null);
+        var ordered = items
+            .OrderBy(time)
+            .ThenBy(x => tiebreak(x) is null) // unknown times last (false sorts before true)
+            .ThenBy(x => tiebreak(x))
+            .ToList();
         if (ordered.Count == 0)
         {
             return [];
@@ -29,20 +41,21 @@ public static class Ranking
         var leaderTime = time(ordered[0]);
         var categoryLeaders = new Dictionary<int, TimeSpan>();
         var categoryCounts = new Dictionary<int, int>();
-        var categoryLast = new Dictionary<int, (TimeSpan Time, int Position)>();
+        var categoryLast = new Dictionary<int, ((TimeSpan, TimeSpan?) Key, int Position)>();
 
         var result = new List<Ranked<T>>(ordered.Count);
-        TimeSpan? previousTime = null;
+        (TimeSpan, TimeSpan?)? previousKey = null;
         var position = 0;
 
         for (var i = 0; i < ordered.Count; i++)
         {
             var item = ordered[i];
             var t = time(item);
-            if (t != previousTime)
+            var key = (t, tiebreak(item));
+            if (key != previousKey)
             {
                 position = i + 1;
-                previousTime = t;
+                previousKey = key;
             }
 
             int? categoryPosition = null;
@@ -51,8 +64,8 @@ public static class Ranking
             {
                 categoryLeaders.TryAdd(c, t);
                 var count = categoryCounts[c] = categoryCounts.GetValueOrDefault(c) + 1;
-                categoryPosition = categoryLast.TryGetValue(c, out var last) && last.Time == t ? last.Position : count;
-                categoryLast[c] = (t, categoryPosition.Value);
+                categoryPosition = categoryLast.TryGetValue(c, out var last) && last.Key == key ? last.Position : count;
+                categoryLast[c] = (key, categoryPosition.Value);
                 behindCategoryLeader = t - categoryLeaders[c];
             }
 
