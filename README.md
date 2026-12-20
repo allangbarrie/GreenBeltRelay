@@ -46,6 +46,27 @@ In development, password-reset codes are written to the console instead of being
 - OpenAPI document: http://localhost:5190/openapi/v1.json
 - Sample requests: `api/GreenBelt.Api/GreenBelt.Api.http`
 
+### Testing with a real race's data
+
+To check the app against a past race, use the `functional-test` profile. It runs the API on the usual port against
+a separate database, `GreenBeltRelay_FunctionalTest`, with **no** sample data, so the real race is the only event:
+
+```bash
+cd api
+dotnet run --project GreenBelt.Api --launch-profile functional-test
+```
+
+- **Signing in:** the empty database gets one administrator, `admin@example.com`, with no password. The "choose your
+  password" link and every sign-in code are written to the API's console, as all emails are in development: no real
+  captain is ever emailed from a developer's machine.
+- **Real data stays on this computer.** Never commit it, or anything made from it, to the repository.
+- **Afterwards,** stop the API and drop the database, which removes the real data with it:
+
+```bash
+cd api
+dotnet ef database drop --project GreenBelt.Data --startup-project GreenBelt.Api --connection "Server=localhost;Database=GreenBeltRelay_FunctionalTest;Trusted_Connection=True;TrustServerCertificate=True"
+```
+
 Run the tests with `dotnet test` from `api/`. The API tests create and drop a `GreenBeltRelay_Test` database on the
 local SQL Server (override with the `GREENBELT_TEST_DB` environment variable).
 

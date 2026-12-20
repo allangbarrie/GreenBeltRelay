@@ -22,9 +22,11 @@ public static class StartupTasks
             await services.GetRequiredService<GreenBeltDbContext>().Database.MigrateAsync();
         }
 
-        if (app.Environment.IsDevelopment())
+        // Invented sample data, on a developer's machine only. Development:SampleData=false turns it off, for a
+        // database holding a real race to test against (the "functional-test" launch profile).
+        if (app.Environment.IsDevelopment() && config.GetValue("Development:SampleData", true))
         {
-            await DevelopmentSeeder.SeedAsync(services); // invented sample data
+            await DevelopmentSeeder.SeedAsync(services);
         }
 
         await services.GetRequiredService<AdminBootstrap>().RunAsync(config["Bootstrap:AdminEmail"]);
