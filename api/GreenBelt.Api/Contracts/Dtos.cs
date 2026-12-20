@@ -68,6 +68,9 @@ public record UpdateTeamRequest(
 
 public record BibDto(int Id, int Number, int? RunnerId);
 
+/// <summary>A spare bib, by number, to move from another team in the event.</summary>
+public record MoveBibRequest([property: Range(1, 99999)] int Number);
+
 // ---- Runners ----
 /// <param name="EarlyStartSaturdayStage">The Saturday stage the runner starts early on, if any.</param>
 /// <param name="EarlyStartSundayStage">The Sunday stage the runner starts early on, if any.</param>

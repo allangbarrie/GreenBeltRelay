@@ -30,6 +30,7 @@ public static class TeamEndpoints
         single.MapPut("/", UpdateTeam);
         single.MapDelete("/", DeleteTeam).RequireAuthorization(Policies.Administrator);
         single.MapPost("/runners", CreateRunner).WithTags("Runners");
+        single.MapPost("/bibs", TakeSpareBib).RequireAuthorization(Policies.Administrator);
 
         var runner = app.MapGroup("/api/runners/{runnerId:int}").WithTags("Runners");
         runner.MapPut("/", UpdateRunner);
@@ -149,6 +150,46 @@ public static class TeamEndpoints
         TeamList.Parse(request.Text).Count > TeamImporter.MaxRows
             ? ApiProblems.Invalid(nameof(request.Text), $"That's more than {TeamImporter.MaxRows} teams. Check it's the right file.")
             : null;
+
+    /// <summary>
+    /// Moves a spare bib from another team in the event to this one: a club sometimes lends one of its teams a spare
+    /// number from another of its teams. Results come from a bib's team, so only a bib nobody wears and nothing has
+    /// been recorded under can move.
+    /// </summary>
+    static async Task<Results<NoContent, NotFound, ValidationProblem, ProblemHttpResult>> TakeSpareBib(
+        int teamId, MoveBibRequest request, GreenBeltDbContext db, ResultsNotifier live, CancellationToken ct)
+    {
+        var team = await db.Teams.FirstOrDefaultAsync(t => t.Id == teamId, ct);
+        if (team is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var bib = await db.Bibs.Include(b => b.Team).FirstOrDefaultAsync(b => b.EventId == team.EventId && b.Number == request.Number, ct);
+        if (bib is null)
+        {
+            return ApiProblems.Invalid(nameof(request.Number), $"Bib {request.Number} isn't issued to any team.");
+        }
+        if (bib.TeamId == teamId)
+        {
+            return ApiProblems.Invalid(nameof(request.Number), $"Bib {request.Number} is already {team.Name}'s.");
+        }
+
+        var wearer = await db.Runners.Where(r => r.BibId == bib.Id).Select(r => r.FirstName + " " + r.LastName).FirstOrDefaultAsync(ct);
+        if (wearer is not null)
+        {
+            return ApiProblems.Conflict($"Bib {bib.Number} is {wearer}'s, on {bib.Team!.Name}. Take it off them first.");
+        }
+        if (await db.Results.AnyAsync(r => r.BibId == bib.Id, ct) || await db.ResultCorrections.AnyAsync(c => c.BibId == bib.Id, ct))
+        {
+            return ApiProblems.Conflict($"Bib {bib.Number} already has results for {bib.Team!.Name}, so it can't move.");
+        }
+
+        bib.TeamId = teamId;
+        await db.SaveChangesAsync(ct);
+        await live.ResultsChangedAsync(team.EventId); // the team list shows each team's numbers
+        return TypedResults.NoContent();
+    }
 
     /// <summary>Creates a team and its block of bib numbers together (the old app did this in a seeding script).</summary>
     static async Task<Results<CreatedAtRoute<TeamSummaryDto>, NotFound, ValidationProblem, ProblemHttpResult>> CreateTeam(
