@@ -28,7 +28,7 @@ export function AdminCorrectionsPage() {
     <>
       <h1>Corrections</h1>
       <p className="lede">
-        {event.data.name}. Captains&apos; corrections to their own team&apos;s results. Nothing changes until you
+        Captains&apos; corrections to their own team&apos;s results. Nothing changes until you
         approve one. If the Google Sheet has the same mistake, fix it there too, or the next import will offer to put
         the old result back.
       </p>
