@@ -206,6 +206,26 @@ Riverside Runners,Women,
   expires after 48 hours (`AuthSetup.PasswordLinkLifetime`, which also applies to "Forgot your password?"); after that the captain can use "Forgot your password?". If email isn't set
   up on the server, nothing is sent and the page says so: set a starting password for them instead.
 
+## Captains' corrections
+
+A captain can correct their own team's result on a stage that has been run: who ran it (any of the team's bibs) and
+their time, or "didn't finish", with an optional note. It goes to the organisers and changes nothing until one of them
+approves it.
+
+- **Captains:** the team page lists the team's result on each stage run so far, each with a **Correct** button
+  (`/teams/{id}/stages/{stageId}/correction`). A team has at most one correction waiting per stage: sending another
+  replaces it, and it can be withdrawn. Below the results, the team page says what became of earlier corrections,
+  with the organiser's reason when one wasn't approved.
+- **Organisers:** Admin → **Corrections** shows each waiting correction beside the result as it stands now, to
+  **Approve** (copied onto the result: standings and every open results page update) or **Don't approve**, with an
+  optional reason for the captain. The Admin menu shows how many are waiting, checked every minute. Nobody is emailed.
+- **The Google Sheet:** an approved correction changes the result in the app only. If the sheet has the same mistake,
+  fix it there too, or the next import's preview will offer to put the old result back.
+- **API:** `PUT`/`DELETE /api/teams/{teamId}/stages/{stageId}/correction` and `GET /api/teams/{teamId}/corrections`
+  (the team's captain or an administrator); `GET /api/events/{id}/corrections?status=Pending|Approved|Rejected`,
+  `POST /api/corrections/{id}/approve` and `/reject` (administrators). Corrections are kept with who sent and
+  checked them, as a record.
+
 ## Who can do what
 
 | | Public | Captain | Administrator |
@@ -217,6 +237,8 @@ Riverside Runners,Women,
 | Check record breakers, accept or edit records | - | - | yes |
 | A team's runners and bibs | - | own teams only | all teams |
 | Add, edit and remove runners; rename the team | - | own teams only | all teams |
+| Send a correction to a result (waits for approval) | - | own teams only | all teams |
+| Approve or reject captains' corrections | - | - | yes |
 | Early starters list (for timekeepers) | - | - | yes |
 | Create and delete teams, assign captains, add teams from a list | - | - | yes |
 | Manage accounts and roles, send captains' invites | - | - | yes |

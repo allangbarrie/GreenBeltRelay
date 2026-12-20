@@ -1,8 +1,10 @@
 import { Link, useParams } from 'react-router'
-import { useDeleteRunner, useTeam } from '../api/queries'
+import type { Schema } from '../api/client'
+import { useDeleteRunner, useTeam, useTeamCorrections, useTeamResults } from '../api/queries'
 import { ErrorMessage, Loading } from '../components/Status'
 import { formError } from '../lib/forms'
 import { FormAlert } from '../components/Fields'
+import { formatDuration } from '../lib/time'
 
 /** A team's runners and bibs, with the actions a captain (or administrator) can take. */
 export function TeamPage() {
@@ -111,6 +113,8 @@ export function TeamPage() {
         </div>
       )}
 
+      <TeamResults teamId={teamId} />
+
       <h2>Bibs</h2>
       <p>
         {bibs.length} issued
@@ -126,4 +130,108 @@ function earlyStartText(saturdayStage: number | null, sundayStage: number | null
   const stages = [saturdayStage, sundayStage].filter((s) => s !== null)
   if (stages.length === 0) return '—'
   return stages.length === 1 ? `Stage ${stages[0]}` : `Stages ${stages[0]} and ${stages[1]}`
+}
+
+/**
+ * The team's result on each stage run so far, with a button to send the organisers a correction, and what became of
+ * the corrections already sent.
+ */
+function TeamResults({ teamId }: { teamId: number }) {
+  const results = useTeamResults(teamId)
+  const corrections = useTeamCorrections(teamId)
+
+  if (results.isPending || corrections.isPending) return <Loading />
+  if (results.isError) return <ErrorMessage error={results.error} />
+  if (corrections.isError) return <ErrorMessage error={corrections.error} />
+
+  const run = results.data.stages.filter((s) => s.hasResults)
+  const pending = new Set(corrections.data.filter((c) => c.status === 'Pending').map((c) => c.stageId))
+  const decided = corrections.data.filter((c) => c.status !== 'Pending').slice(0, 10)
+
+  return (
+    <>
+      <h2>Results</h2>
+      {run.length === 0 ? (
+        <p>No stages run yet.</p>
+      ) : (
+        <>
+          <p>
+            Something wrong? Send a correction. The organisers check it before it changes the results.
+          </p>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Stage</th>
+                  <th scope="col">Runner</th>
+                  <th scope="col" className="num">
+                    Time
+                  </th>
+                  <th scope="col">
+                    <span className="visually-hidden">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {run.map((stage) => (
+                  <tr key={stage.stageId}>
+                    <td className="num">{stage.stageNumber}</td>
+                    <td className="wrap-phone">
+                      {runnerText(stage)}
+                      {pending.has(stage.stageId) && <span className="badge badge--waiting">Correction waiting</span>}
+                    </td>
+                    <td className="num">{timeText(stage)}</td>
+                    <td className="actions">
+                      <Link to={`/teams/${teamId}/stages/${stage.stageId}/correction`} className="button button--quiet button--small">
+                        Correct<span className="visually-hidden"> stage {stage.stageNumber}</span>
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+
+      {decided.length > 0 && (
+        <>
+          <h3>Corrections checked</h3>
+          <ul className="corrections">
+            {decided.map((c) => (
+              <li key={c.id}>
+                Stage {c.stageNumber}: {proposedText(c.proposed)}.{' '}
+                {c.status === 'Approved' ? (
+                  <strong className="corrections__approved">Approved</strong>
+                ) : (
+                  <>
+                    <strong className="corrections__rejected">Not approved</strong>
+                    {c.reviewNote && `: ${c.reviewNote}`}
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </>
+  )
+}
+
+function runnerText(stage: Schema<'TeamStageDto'>) {
+  if (stage.noRunner) return 'No runner'
+  if (stage.bibNumber === null) return 'No result yet'
+  return `${stage.runner ?? 'Unknown runner'} (${stage.bibNumber})`
+}
+
+function timeText(stage: Schema<'TeamStageDto'>) {
+  if (stage.noRunner || stage.bibNumber === null) return '—'
+  if (stage.didNotFinish) return 'DNF'
+  return stage.recordedTime ? formatDuration(stage.recordedTime) : 'No time'
+}
+
+function proposedText(r: Schema<'CorrectionResultDto'>) {
+  const who = `${r.runner ?? 'bib'} (${r.bibNumber})`
+  if (r.didNotFinish) return `${who}, didn’t finish`
+  return r.time ? `${who}, ${formatDuration(r.time)}` : `${who}, no time`
 }

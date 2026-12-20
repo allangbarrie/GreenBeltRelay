@@ -6,7 +6,7 @@ describe('countedPath', () => {
     expect(countedPath(path)).toBe(path)
   })
 
-  it.each(['/teams/3', '/teams/3/edit', '/teams/3/runners/new', '/teams/3/runners/57'])('counts captain page %s under the team', (path) => {
+  it.each(['/teams/3', '/teams/3/edit', '/teams/3/runners/new', '/teams/3/runners/57', '/teams/3/stages/2/correction'])('counts captain page %s under the team', (path) => {
     expect(countedPath(path)).toBe('/teams/3')
   })
 

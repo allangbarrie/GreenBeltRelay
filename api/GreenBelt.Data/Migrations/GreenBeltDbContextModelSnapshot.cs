@@ -310,6 +310,70 @@ namespace GreenBelt.Data.Migrations
                     b.ToTable("Results");
                 });
 
+            modelBuilder.Entity("GreenBelt.Domain.Entities.ResultCorrection", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BibId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("DidNotFinish")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<TimeSpan?>("RecordedTime")
+                        .HasColumnType("time");
+
+                    b.Property<DateTimeOffset>("RequestedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("RequestedBy")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("ReviewNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTimeOffset?>("ReviewedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ReviewedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<int>("StageId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<int>("TeamId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BibId");
+
+                    b.HasIndex("TeamId");
+
+                    b.HasIndex("StageId", "TeamId")
+                        .IsUnique()
+                        .HasFilter("[Status] = 'Pending'");
+
+                    b.ToTable("ResultCorrections");
+                });
+
             modelBuilder.Entity("GreenBelt.Domain.Entities.Runner", b =>
                 {
                     b.Property<int>("Id")
@@ -725,6 +789,33 @@ namespace GreenBelt.Data.Migrations
                         .WithMany()
                         .HasForeignKey("BibId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("GreenBelt.Domain.Entities.Stage", "Stage")
+                        .WithMany()
+                        .HasForeignKey("StageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("GreenBelt.Domain.Entities.Team", "Team")
+                        .WithMany()
+                        .HasForeignKey("TeamId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Bib");
+
+                    b.Navigation("Stage");
+
+                    b.Navigation("Team");
+                });
+
+            modelBuilder.Entity("GreenBelt.Domain.Entities.ResultCorrection", b =>
+                {
+                    b.HasOne("GreenBelt.Domain.Entities.Bib", "Bib")
+                        .WithMany()
+                        .HasForeignKey("BibId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.HasOne("GreenBelt.Domain.Entities.Stage", "Stage")
                         .WithMany()

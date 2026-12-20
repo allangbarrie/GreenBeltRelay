@@ -932,7 +932,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/events/{eventId}/leaderboard": {
+    "/api/teams/{teamId}/corrections": {
         parameters: {
             query?: never;
             header?: never;
@@ -941,12 +941,10 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: {
-                    afterStage?: number;
-                };
+                query?: never;
                 header?: never;
                 path: {
-                    eventId: number;
+                    teamId: number;
                 };
                 cookie?: never;
             };
@@ -958,7 +956,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["LeaderboardDto"];
+                        "application/json": components["schemas"]["CorrectionDto"][];
                     };
                 };
                 /** @description Not Found */
@@ -978,7 +976,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/events/{eventId}/runners": {
+    "/api/teams/{teamId}/stages/{stageId}/correction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: number;
+                    stageId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CorrectionRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CorrectionDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: number;
+                    stageId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/events/{eventId}/corrections": {
         parameters: {
             query?: never;
             header?: never;
@@ -987,7 +1070,9 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    status?: components["schemas"]["CorrectionStatus"];
+                };
                 header?: never;
                 path: {
                     eventId: number;
@@ -1002,7 +1087,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["RunnerIndexDto"][];
+                        "application/json": components["schemas"]["CorrectionDto"][];
                     };
                 };
                 /** @description Not Found */
@@ -1202,6 +1287,184 @@ export interface paths {
                 };
             };
         };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/corrections/{correctionId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    correctionId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/corrections/{correctionId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    correctionId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RejectCorrectionRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/events/{eventId}/leaderboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    afterStage?: number;
+                };
+                header?: never;
+                path: {
+                    eventId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LeaderboardDto"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/events/{eventId}/runners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    eventId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RunnerIndexDto"][];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -2698,6 +2961,46 @@ export interface components {
             /** Format: int32 */
             sourceEventId: number;
         };
+        CorrectionDto: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            stageId: number;
+            /** Format: int32 */
+            stageNumber: number;
+            stageName: string;
+            /** Format: int32 */
+            teamId: number;
+            team: string;
+            status: components["schemas"]["CorrectionStatus"];
+            current: null | components["schemas"]["CorrectionResultDto"];
+            proposed: components["schemas"]["CorrectionResultDto"];
+            note: null | string;
+            requestedBy: string;
+            /** Format: date-time */
+            requestedAt: string;
+            reviewedBy: null | string;
+            /** Format: date-time */
+            reviewedAt: null | string;
+            reviewNote: null | string;
+        };
+        CorrectionRequest: {
+            /** Format: int32 */
+            bibNumber: number;
+            time: null | string;
+            /** @default false */
+            didNotFinish: boolean;
+            note?: null | string;
+        };
+        CorrectionResultDto: {
+            /** Format: int32 */
+            bibNumber: null | number;
+            runner: null | string;
+            time: null | string;
+            didNotFinish: boolean;
+        };
+        /** @enum {unknown} */
+        CorrectionStatus: "Pending" | "Approved" | "Rejected";
         CreateTeamRequest: {
             name: string;
             /** Format: int32 */
@@ -2937,6 +3240,9 @@ export interface components {
         };
         RefreshRequest: {
             refreshToken: string;
+        };
+        RejectCorrectionRequest: {
+            reason: null | string;
         };
         ResendConfirmationEmailRequest: {
             email: string;

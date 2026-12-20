@@ -16,6 +16,7 @@ public class GreenBeltDbContext(DbContextOptions<GreenBeltDbContext> options)
     public DbSet<Bib> Bibs => Set<Bib>();
     public DbSet<Runner> Runners => Set<Runner>();
     public DbSet<Result> Results => Set<Result>();
+    public DbSet<ResultCorrection> ResultCorrections => Set<ResultCorrection>();
     public DbSet<StageRecord> StageRecords => Set<StageRecord>();
     public DbSet<UsageDay> UsageDays => Set<UsageDay>();
     public DbSet<PageViewCount> PageViewCounts => Set<PageViewCount>();
@@ -112,6 +113,22 @@ public class GreenBeltDbContext(DbContextOptions<GreenBeltDbContext> options)
             // team can't end up with two runners counted on one stage even if two requests race.
             e.HasIndex(x => new { x.StageId, x.TeamId }).IsUnique();
             e.Ignore(x => x.IsNoRunner);
+            e.HasOne(x => x.Stage).WithMany().OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Team).WithMany().OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Bib).WithMany().OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<ResultCorrection>(e =>
+        {
+            // At most one correction per team per stage waiting for approval. A filtered unique index: approved and
+            // rejected ones are kept as history, as many as there are.
+            e.HasIndex(x => new { x.StageId, x.TeamId }).IsUnique().HasFilter("[Status] = 'Pending'");
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(10);
+            e.Property(x => x.Note).HasMaxLength(500);
+            e.Property(x => x.ReviewNote).HasMaxLength(500);
+            e.Property(x => x.RequestedBy).HasMaxLength(256);
+            e.Property(x => x.ReviewedBy).HasMaxLength(256);
+            // Same delete paths as Result: deleting a stage (or event) removes its corrections.
             e.HasOne(x => x.Stage).WithMany().OnDelete(DeleteBehavior.Cascade);
             e.HasOne(x => x.Team).WithMany().OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.Bib).WithMany().OnDelete(DeleteBehavior.Restrict);
