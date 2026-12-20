@@ -1,11 +1,19 @@
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import type { Schema } from '../api/client'
-import { useDeleteRunner, useTeam, useTeamCorrections, useTeamResults } from '../api/queries'
+import { useDeleteRunner, useMe, useTakeSpareBib, useTeam, useTeamCorrections, useTeamResults } from '../api/queries'
 import { TeamPage } from './TeamPage'
 
-vi.mock('../api/queries', () => ({ useTeam: vi.fn(), useDeleteRunner: vi.fn(), useTeamResults: vi.fn(), useTeamCorrections: vi.fn() }))
+vi.mock('../api/queries', () => ({
+  useTeam: vi.fn(),
+  useDeleteRunner: vi.fn(),
+  useTeamResults: vi.fn(),
+  useTeamCorrections: vi.fn(),
+  useMe: vi.fn(),
+  useTakeSpareBib: vi.fn(),
+}))
 
 const stage = (overrides: Partial<Schema<'TeamStageDto'>>): Schema<'TeamStageDto'> => ({
   stageId: 100,
@@ -49,7 +57,8 @@ const correction = (overrides: Partial<Schema<'CorrectionDto'>>): Schema<'Correc
   ...overrides,
 })
 
-function setup(warnings: string[], corrections: Schema<'CorrectionDto'>[] = []) {
+function setup(warnings: string[], corrections: Schema<'CorrectionDto'>[] = [], roles = ['Captain']) {
+  const takeBib = vi.fn()
   const team: Schema<'TeamDetailDto'> = {
     id: 7,
     eventId: 1,
@@ -77,8 +86,11 @@ function setup(warnings: string[], corrections: Schema<'CorrectionDto'>[] = []) 
   vi.mocked(useTeamResults).mockReturnValue({ data: { stages }, isPending: false, isError: false } as never)
   vi.mocked(useTeamCorrections).mockReturnValue({ data: corrections, isPending: false, isError: false } as never)
   vi.mocked(useDeleteRunner).mockReturnValue({ mutate: vi.fn(), isPending: false, error: null } as never)
+  vi.mocked(useMe).mockReturnValue({ data: { email: 'someone@example.com', roles } } as never)
+  vi.mocked(useTakeSpareBib).mockReturnValue({ mutate: takeBib, isPending: false, error: null } as never)
   const router = createMemoryRouter([{ path: '/teams/:teamId', element: <TeamPage /> }], { initialEntries: ['/teams/7'] })
   render(<RouterProvider router={router} />)
+  return takeBib
 }
 
 describe('TeamPage', () => {
@@ -110,5 +122,17 @@ describe('TeamPage', () => {
     expect(screen.getByText('Correction waiting')).toBeInTheDocument()
     expect(screen.getByText(/Stage 2: Sam Sample \(31\), 0:40:00/).closest('li')).toHaveTextContent('Not approved: The finish clock says 45:10')
     expect(screen.getByText('Approved')).toBeInTheDocument()
+  })
+
+  it('lets an administrator move a spare number here from another team', async () => {
+    const takeBib = setup([], [], ['Administrator'])
+    await userEvent.type(screen.getByLabelText('Add a spare number from another team'), '89')
+    await userEvent.click(screen.getByRole('button', { name: 'Move it here' }))
+    expect(takeBib).toHaveBeenCalledWith(89, expect.anything())
+  })
+
+  it('doesn’t offer captains a spare number from another team', () => {
+    setup([])
+    expect(screen.queryByLabelText('Add a spare number from another team')).not.toBeInTheDocument()
   })
 })

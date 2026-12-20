@@ -230,7 +230,10 @@ Riverside Runners,Women,
   categories, bad emails, a team twice in the list. Teams already in the event are skipped, so a list can be added
   again after fixing problems. `POST .../teams/import` then saves the new teams in one transaction.
 - **Race numbers.** Each new team gets the lowest free block of 15 numbers (1-14, 15-29, 30-44...), filling gaps left
-  by deleted teams first (`BibBlocks` in the domain project).
+  by deleted teams first (`BibBlocks` in the domain project). A club sometimes lends one of its teams a spare
+  number from another. Results go to a number's team, so an administrator moves the spare first: on the borrowing
+  team's page, "Add a spare number from another team" (`POST /api/teams/{id}/bibs`). Only a number nobody wears and
+  nothing has been recorded under can move.
 - **Captains.** An email with no account gets a captain's account with no password. One captain can run several
   teams. Nothing is emailed at this point.
 - **Invites.** Admin → Accounts shows each account's sign-in status (Active, Invite not sent, Invited on a date).

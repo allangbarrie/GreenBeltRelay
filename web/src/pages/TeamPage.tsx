@@ -1,9 +1,11 @@
+import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import type { Schema } from '../api/client'
-import { useDeleteRunner, useTeam, useTeamCorrections, useTeamResults } from '../api/queries'
+import { useDeleteRunner, useMe, useTakeSpareBib, useTeam, useTeamCorrections, useTeamResults } from '../api/queries'
 import { ErrorMessage, Loading } from '../components/Status'
 import { formError } from '../lib/forms'
 import { FormAlert } from '../components/Fields'
+import { numberRanges } from '../lib/bibs'
 import { formatDuration } from '../lib/time'
 
 /** A team's runners and bibs, with the actions a captain (or administrator) can take. */
@@ -11,6 +13,7 @@ export function TeamPage() {
   const teamId = Number(useParams().teamId)
   const team = useTeam(teamId)
   const deleteRunner = useDeleteRunner()
+  const isAdmin = useMe().data?.roles.includes('Administrator') ?? false
 
   if (team.isPending) return <Loading />
   if (team.isError) return <ErrorMessage error={team.error} />
@@ -118,10 +121,57 @@ export function TeamPage() {
       <h2>Bibs</h2>
       <p>
         {bibs.length} issued
-        {bibs.length > 0 && ` (${bibs[0].number}–${bibs[bibs.length - 1].number})`}, {freeBibs.length} not yet assigned
+        {bibs.length > 0 && ` (${numberRanges(bibs.map((b) => b.number))})`}, {freeBibs.length} not yet assigned
         {freeBibs.length > 0 && `: ${freeBibs.map((b) => b.number).join(', ')}`}.
       </p>
+      {isAdmin && <TakeSpareBib teamId={teamId} />}
     </>
+  )
+}
+
+/**
+ * Administrators: move a spare number from another team to this one, when a club lends this team a spare from
+ * another of its teams. Results go to a number's team, so the number must belong to the team that wears it.
+ */
+function TakeSpareBib({ teamId }: { teamId: number }) {
+  const take = useTakeSpareBib(teamId)
+  const [number, setNumber] = useState('')
+  const [moved, setMoved] = useState<number | null>(null)
+
+  return (
+    <form
+      className="spare-bib"
+      onSubmit={(e) => {
+        e.preventDefault()
+        const n = Number(number)
+        take.mutate(n, {
+          onSuccess: () => {
+            setMoved(n)
+            setNumber('')
+          },
+        })
+      }}
+    >
+      <FormAlert message={formError(take.error)} />
+      <div className="correction__actions">
+        <label htmlFor="spare-bib">Add a spare number from another team</label>
+        <input
+          id="spare-bib"
+          inputMode="numeric"
+          pattern="[0-9]*"
+          value={number}
+          onChange={(e) => {
+            setNumber(e.target.value)
+            setMoved(null)
+          }}
+          required
+        />
+        <button type="submit" className="button button--quiet" disabled={take.isPending}>
+          Move it here
+        </button>
+        {moved !== null && <span role="status">Bib {moved} is now this team&apos;s.</span>}
+      </div>
+    </form>
   )
 }
 

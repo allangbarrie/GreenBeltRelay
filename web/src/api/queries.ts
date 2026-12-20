@@ -299,6 +299,18 @@ export function useDeleteRunner() {
 
 // ---- Administrators ----
 
+/**
+ * Moves a spare bib from another team to this one, by number (a club lending one team a spare from another).
+ * Refreshes every team, since two change.
+ */
+export function useTakeSpareBib(teamId: number) {
+  const invalidate = useInvalidateTeams()
+  return useMutation({
+    mutationFn: (number: number) => unwrap(api.POST('/api/teams/{teamId}/bibs', { params: { path: { teamId } }, body: { number } })),
+    onSuccess: invalidate,
+  })
+}
+
 export function useCreateTeam(eventId: number) {
   const invalidate = useInvalidateTeams()
   return useMutation({

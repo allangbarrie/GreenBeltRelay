@@ -1404,6 +1404,11 @@ textarea.textarea--prose {
   padding-left: 1.25rem;
 }
 
+/* Admin: move a spare number to this team (the team page). */
+.spare-bib input {
+  flex: 0 0 6rem;
+}
+
 .corrections li {
   padding: 0.25rem 0;
 }
