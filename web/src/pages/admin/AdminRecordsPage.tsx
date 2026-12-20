@@ -19,7 +19,7 @@ export function AdminRecordsPage() {
     <>
       <h1>Records</h1>
       <p className="lede">
-        {event.data.name}. <Link to="/records">Public records page</Link>
+        {event.data.name}. <Link to="/records">Records by stage</Link>
       </p>
       <RecordBreakers event={event.data} />
       <SetRecordForm eventId={event.data.id} />

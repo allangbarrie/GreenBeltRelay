@@ -9,6 +9,7 @@ export function Layout() {
   const logout = useLogout()
   const navigate = useNavigate()
   const user = me.data
+  const isAdmin = user?.roles.includes('Administrator') ?? false
   const live = useLiveResults()
   usePageViews()
 
@@ -31,10 +32,11 @@ export function Layout() {
               Results
             </NavLink>
             <NavLink to="/leaderboard">Leaderboard</NavLink>
-            <NavLink to="/mountains">Mountains</NavLink>
-            <NavLink to="/records">Records</NavLink>
+            {/* Mountains and records are for the organisers only. */}
+            {isAdmin && <NavLink to="/mountains">Mountains</NavLink>}
+            {isAdmin && <NavLink to="/records">Records</NavLink>}
             <NavLink to="/teams">Teams</NavLink>
-            {user?.roles.includes('Administrator') && <NavLink to="/admin">Admin</NavLink>}
+            {isAdmin && <NavLink to="/admin">Admin</NavLink>}
           </nav>
           <LiveIndicator status={live} />
           <div className="account">

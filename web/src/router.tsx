@@ -38,8 +38,6 @@ export const router = createBrowserRouter([
       { index: true, element: <HomePage /> },
       { path: 'stages/:stageId', element: <StageResultsPage /> },
       { path: 'leaderboard', element: <LeaderboardPage /> },
-      { path: 'mountains', element: <MountainsPage /> },
-      { path: 'records', element: <RecordsPage /> },
       { path: 'teams', element: <TeamsPage /> },
       { path: 'teams/:teamId/results', element: <TeamResultsPage /> },
       { path: 'login', element: <LoginPage /> },
@@ -59,6 +57,13 @@ export const router = createBrowserRouter([
       },
 
       // Administrators only
+      {
+        element: <RequireAuth role="Administrator" />,
+        children: [
+          { path: 'mountains', element: <MountainsPage /> },
+          { path: 'records', element: <RecordsPage /> },
+        ],
+      },
       {
         path: 'admin',
         element: <RequireAuth role="Administrator" />,

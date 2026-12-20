@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import type { Schema } from '../api/client'
-import { useCurrentEvent, useStages, useTeamResults } from '../api/queries'
+import { useCurrentEvent, useMe, useStages, useTeamResults } from '../api/queries'
 import { InstallOffer } from '../components/InstallOffer'
 import { ErrorMessage, Loading } from '../components/Status'
 import { useFavouriteTeam, type FavouriteTeam } from '../lib/favourite'
@@ -67,6 +67,8 @@ export function HomePage() {
 }
 
 function StageTable({ stages }: { stages: Schema<'StageDto'>[] }) {
+  // The mountain competition is for the organisers only, so only they see which stages count towards it.
+  const isAdmin = useMe().data?.roles.includes('Administrator') ?? false
   return (
     <div className="table-wrap">
       <table>
@@ -90,7 +92,7 @@ function StageTable({ stages }: { stages: Schema<'StageDto'>[] }) {
               <td className="num">{stage.number}</td>
               <td className="wrap">
                 {stage.name}
-                {stage.isMountainStage && (
+                {isAdmin && stage.isMountainStage && (
                   <span className="badge" title="Counts towards the mountain competition">
                     Mountain
                   </span>

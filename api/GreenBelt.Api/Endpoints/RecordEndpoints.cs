@@ -15,11 +15,12 @@ public static class RecordEndpoints
 {
     public static void MapRecordEndpoints(this IEndpointRouteBuilder app)
     {
-        var records = app.MapGroup("/api/records").WithTags("Records");
-        records.MapGet("/", ListRecords).AllowAnonymous();
+        // Course records are for the organisers only.
+        var records = app.MapGroup("/api/records").WithTags("Records").RequireAuthorization(Policies.Administrator);
+        records.MapGet("/", ListRecords);
 
         // Same upsert shape as results: PUT sets "the record for stage N in category C", creating or replacing it.
-        var single = records.MapGroup("/{stageNumber:int}/{categoryId:int}").RequireAuthorization(Policies.Administrator);
+        var single = records.MapGroup("/{stageNumber:int}/{categoryId:int}");
         single.MapPut("/", SetRecord);
         single.MapDelete("/", DeleteRecord);
 

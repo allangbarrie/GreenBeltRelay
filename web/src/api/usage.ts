@@ -3,7 +3,7 @@ import { useLocation } from 'react-router'
 import { api } from './client'
 
 /** The public results pages, and the privacy page: counted as they are (the API checks the same list). */
-const PUBLIC_PAGE = /^\/(stages\/\d{1,9}|teams\/\d{1,9}\/results|leaderboard|mountains|records|teams|privacy)?$/
+const PUBLIC_PAGE = /^\/(stages\/\d{1,9}|teams\/\d{1,9}\/results|leaderboard|teams|privacy)?$/
 
 /** A captain's pages for a team: the team, editing it, and adding or editing runners. */
 const CAPTAIN_PAGE = /^\/teams\/(\d{1,9})(\/edit|\/runners\/(new|\d{1,9}))?$/
