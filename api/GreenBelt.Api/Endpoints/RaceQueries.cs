@@ -67,10 +67,10 @@ public static class RaceQueries
     }
 
     /// <summary>
-    /// Why each team that is no longer eligible for the team results isn't (see <see cref="TeamEligibility"/>), from
-    /// results on stages up to and including <paramref name="afterStage"/>. Teams still eligible aren't listed.
+    /// What the eligibility rule finds in each team's results (see <see cref="TeamEligibility"/>), from results on
+    /// stages up to and including <paramref name="afterStage"/>. Teams with nothing to report aren't listed.
     /// </summary>
-    public static async Task<Dictionary<int, string>> IneligibleTeamsAsync(
+    public static async Task<Dictionary<int, EligibilityCheck>> EligibilityChecksAsync(
         GreenBeltDbContext db, int eventId, IEnumerable<CountedResult> results, int afterStage, CancellationToken ct)
     {
         var saturdayStages = await db.Stages
@@ -81,8 +81,29 @@ public static class RaceQueries
         return results
             .Where(r => r.StageNumber <= afterStage)
             .GroupBy(r => r.TeamId)
-            .Select(g => (TeamId: g.Key, Reason: TeamEligibility.Check(
+            .Select(g => (TeamId: g.Key, Check: TeamEligibility.Check(
                 g.Select(r => new EligibilityEntry(r.StageNumber, r.Day, r.BibNumber, r.Runner, r.DidNotFinish)), saturdayStages)))
+            .Where(x => x.Check.Out is not null || x.Check.ToDecide.Count > 0)
+            .ToDictionary(x => x.TeamId, x => x.Check);
+    }
+
+    /// <summary>
+    /// Why each team that is shown as no longer eligible for the team results isn't: the rule's findings up to
+    /// <paramref name="afterStage"/>, with the organisers' decisions applied. Teams still eligible aren't listed.
+    /// </summary>
+    public static async Task<Dictionary<int, string>> IneligibleTeamsAsync(
+        GreenBeltDbContext db, int eventId, IEnumerable<CountedResult> results, int afterStage, CancellationToken ct)
+    {
+        var checks = await EligibilityChecksAsync(db, eventId, results, afterStage, ct);
+        var decisions = await db.Teams
+            .Where(t => t.EventId == eventId && t.EligibilityDecision != EligibilityDecision.None)
+            .Select(t => new { t.Id, t.EligibilityDecision, t.EligibilityNote })
+            .ToDictionaryAsync(t => t.Id, ct);
+
+        return checks.Keys.Union(decisions.Keys)
+            .Select(id => (TeamId: id, Reason: decisions.TryGetValue(id, out var d)
+                ? TeamEligibility.NotEligibleReason(checks.GetValueOrDefault(id, EligibilityCheck.Clear), d.EligibilityDecision, d.EligibilityNote)
+                : checks[id].Out))
             .Where(x => x.Reason is not null)
             .ToDictionary(x => x.TeamId, x => x.Reason!);
     }

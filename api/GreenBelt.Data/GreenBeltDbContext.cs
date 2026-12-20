@@ -85,6 +85,8 @@ public class GreenBeltDbContext(DbContextOptions<GreenBeltDbContext> options)
         {
             e.Property(x => x.Name).HasMaxLength(60);
             e.HasIndex(x => new { x.EventId, x.Name }).IsUnique();
+            e.Property(x => x.EligibilityDecision).HasConversion<string>().HasMaxLength(12);
+            e.Property(x => x.EligibilityNote).HasMaxLength(200);
             e.HasOne(x => x.Event).WithMany(x => x.Teams).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(x => x.TeamCategory).WithMany().OnDelete(DeleteBehavior.Restrict);
             e.HasOne<AppUser>().WithMany().HasForeignKey(x => x.CaptainUserId).OnDelete(DeleteBehavior.SetNull);

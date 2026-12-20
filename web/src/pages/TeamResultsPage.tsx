@@ -64,9 +64,9 @@ export function TeamResultsPage() {
           {team.notEligible && (
             <div className="note">
               <p>
-                <strong>No longer eligible for the team results:</strong> {team.notEligible}. The team can keep racing
-                and keeps its place, but every runner must run one stage on Saturday and one on Sunday, and finish
-                them, to count.
+                {/* The reason may be the organisers' own words, so don't add a second full stop. */}
+                <strong>No longer eligible for the team results:</strong> {team.notEligible.replace(/\.$/, '')}. The
+                team can keep racing and keeps its place.
               </p>
             </div>
           )}

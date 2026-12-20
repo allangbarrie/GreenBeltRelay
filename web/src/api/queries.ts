@@ -24,6 +24,8 @@ export const keys = {
   teamResults: (teamId: number) => ['team-results', teamId] as const,
   recordBreakers: (eventId: number) => ['events', eventId, 'standings', 'record-breakers'] as const,
   missingResults: (eventId: number) => ['events', eventId, 'standings', 'missing-results'] as const,
+  // Worked out from the results, so it's under standings: a results change refreshes it.
+  eligibility: (eventId: number) => ['events', eventId, 'standings', 'eligibility'] as const,
   records: ['records'] as const,
   teams: (eventId: number) => ['teams', 'event', eventId] as const,
   team: (teamId: number) => ['teams', teamId] as const,
@@ -674,6 +676,41 @@ export function useReviewCorrection() {
         queryClient.invalidateQueries({ queryKey: ['corrections'] }),
         queryClient.invalidateQueries({ queryKey: ['stages'] }),
         queryClient.invalidateQueries({ queryKey: ['events'] }),
+        queryClient.invalidateQueries({ queryKey: ['team-results'] }),
+      ]),
+  })
+}
+
+// ---- Team eligibility (administrators) ----
+//
+// Did-not-finish and no-runner entries rule a team out on their own. Substitutions wait for the organisers to
+// decide: allowed if a runner was injured, otherwise not eligible. They can also rule a team out for another reason.
+
+export type EligibilityDecision = Schema<'EligibilityDecision'>
+
+/** Teams with something to check, or a decision made. Administrators only. */
+export function useEligibility(eventId: number | undefined, enabled = true) {
+  return useQuery({
+    queryKey: keys.eligibility(eventId ?? 0),
+    queryFn: () => unwrap(api.GET('/api/events/{eventId}/eligibility', { params: { path: { eventId: eventId! } } })),
+    enabled: enabled && eventId !== undefined,
+  })
+}
+
+/** How many teams have substitutions waiting for a decision. */
+export function waitingForDecision(teams: Schema<'TeamEligibilityDto'>[] | undefined) {
+  return teams?.filter((t) => t.toDecide.length > 0 && t.decision === 'None').length ?? 0
+}
+
+export function useDecideEligibility(eventId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ teamId, decision, note }: { teamId: number; decision: EligibilityDecision; note?: string }) =>
+      unwrap(api.PUT('/api/teams/{teamId}/eligibility', { params: { path: { teamId } }, body: { decision, note: note ?? null } })),
+    // The leaderboard and team pages change too; the live connection also refreshes them for everyone else.
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: keys.standings(eventId) }),
         queryClient.invalidateQueries({ queryKey: ['team-results'] }),
       ]),
   })

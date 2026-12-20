@@ -15,6 +15,7 @@ import { AdminEarlyStartersPage } from './pages/admin/AdminEarlyStartersPage'
 import { AdminEventPage } from './pages/admin/AdminEventPage'
 import { AdminEventsPage } from './pages/admin/AdminEventsPage'
 import { AdminCorrectionsPage } from './pages/admin/AdminCorrectionsPage'
+import { AdminEligibilityPage } from './pages/admin/AdminEligibilityPage'
 import { AdminRecordsPage } from './pages/admin/AdminRecordsPage'
 import { AdminResultsPage } from './pages/admin/AdminResultsPage'
 import { AdminStageResultsPage } from './pages/admin/AdminStageResultsPage'
@@ -78,6 +79,7 @@ export const router = createBrowserRouter([
               { path: 'results', element: <AdminResultsPage /> },
               { path: 'results/:stageId', element: <AdminStageResultsPage /> },
               { path: 'corrections', element: <AdminCorrectionsPage /> },
+              { path: 'eligibility', element: <AdminEligibilityPage /> },
               { path: 'early-starters', element: <AdminEarlyStartersPage /> },
               { path: 'records', element: <AdminRecordsPage /> },
               { path: 'events', element: <AdminEventsPage /> },

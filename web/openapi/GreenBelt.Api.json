@@ -1069,6 +1069,88 @@
         }
       }
     },
+    "/api/events/{eventId}/eligibility": {
+      "get": {
+        "tags": [
+          "Eligibility"
+        ],
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TeamEligibilityDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/teams/{teamId}/eligibility": {
+      "put": {
+        "tags": [
+          "Eligibility"
+        ],
+        "parameters": [
+          {
+            "name": "teamId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EligibilityDecisionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/events/{eventId}/mountains": {
       "get": {
         "tags": [
@@ -2955,6 +3037,32 @@
           }
         }
       },
+      "EligibilityDecision": {
+        "enum": [
+          "None",
+          "Allowed",
+          "NotEligible"
+        ]
+      },
+      "EligibilityDecisionRequest": {
+        "required": [
+          "decision"
+        ],
+        "type": "object",
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/EligibilityDecision"
+          },
+          "note": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "EventDto": {
         "required": [
           "id",
@@ -4488,6 +4596,58 @@
           }
         }
       },
+      "TeamEligibilityDto": {
+        "required": [
+          "teamId",
+          "team",
+          "category",
+          "out",
+          "toDecide",
+          "decision",
+          "note",
+          "notEligible"
+        ],
+        "type": "object",
+        "properties": {
+          "teamId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "team": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "out": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "toDecide": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "decision": {
+            "$ref": "#/components/schemas/EligibilityDecision"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "notEligible": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "TeamImportPreviewDto": {
         "required": [
           "rows",
@@ -5106,6 +5266,9 @@
     },
     {
       "name": "Corrections"
+    },
+    {
+      "name": "Eligibility"
     },
     {
       "name": "Standings"
