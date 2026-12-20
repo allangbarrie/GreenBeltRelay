@@ -68,7 +68,7 @@ public class StandingsTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task A_team_whose_runner_didnt_finish_keeps_its_place_but_is_no_longer_eligible()
+    public async Task A_team_whose_runner_didnt_finish_keeps_its_place_but_is_no_longer_eligible_until_the_result_is_corrected()
     {
         var admin = await factory.SignedInClientAsync(DevelopmentSeeder.AdminEmail);
         var stage2 = (await StagesAsync()).Single(s => s.Number == 2);
@@ -92,6 +92,13 @@ public class StandingsTests(ApiFactory factory)
             // Before stage 2 it was still eligible.
             var afterOne = await GetAsync<LeaderboardDto>($"/api/events/{EventId}/leaderboard?afterStage=1");
             Assert.All(afterOne.Rows, r => Assert.Null(r.NotEligible));
+
+            // It turns out the runner did finish: correcting the result makes the team eligible again.
+            var corrected = await admin.PutAsJsonAsync($"/api/stages/{stage2.Id}/results/{row.BibNumber}", new { time = row.RecordedTime });
+            Assert.Equal(HttpStatusCode.NoContent, corrected.StatusCode);
+            var fixedBoard = await GetAsync<LeaderboardDto>($"/api/events/{EventId}/leaderboard");
+            Assert.All(fixedBoard.Rows, r => Assert.Null(r.NotEligible));
+            Assert.Null((await GetAsync<TeamResultsDto>($"/api/teams/{team.TeamId}/results")).NotEligible);
         }
         finally
         {
