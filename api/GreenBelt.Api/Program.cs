@@ -111,6 +111,7 @@ app.MapEventEndpoints();
 app.MapStageEndpoints();
 app.MapResultEndpoints();
 app.MapCorrectionEndpoints();
+app.MapEligibilityEndpoints();
 app.MapStandingsEndpoints();
 app.MapRecordEndpoints();
 app.MapTeamEndpoints();

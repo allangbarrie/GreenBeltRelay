@@ -503,6 +503,15 @@ namespace GreenBelt.Data.Migrations
                     b.Property<string>("CaptainUserId")
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<string>("EligibilityDecision")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("nvarchar(12)");
+
+                    b.Property<string>("EligibilityNote")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<int>("EventId")
                         .HasColumnType("int");
 

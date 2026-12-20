@@ -1,6 +1,6 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { useLiveResults, type LiveStatus } from '../api/live'
-import { useCurrentEvent, useEventCorrections, useLogout, useMe } from '../api/queries'
+import { useCurrentEvent, useEligibility, useEventCorrections, useLogout, useMe, waitingForDecision } from '../api/queries'
 import { usePageViews } from '../api/usage'
 import { OfflineNotice } from './OfflineNotice'
 
@@ -10,9 +10,12 @@ export function Layout() {
   const navigate = useNavigate()
   const user = me.data
   const isAdmin = user?.roles.includes('Administrator') ?? false
-  // Captains' corrections waiting for approval: only fetched for administrators.
+  // Captains' corrections waiting for approval, and teams' substitutions waiting for a decision: only fetched for
+  // administrators.
   const event = useCurrentEvent()
-  const waiting = useEventCorrections(event.data?.id, 'Pending', isAdmin).data?.length ?? 0
+  const corrections = useEventCorrections(event.data?.id, 'Pending', isAdmin).data?.length ?? 0
+  const decisions = waitingForDecision(useEligibility(event.data?.id, isAdmin).data)
+  const waiting = corrections + decisions
   const live = useLiveResults()
   usePageViews()
 
@@ -43,9 +46,9 @@ export function Layout() {
               <NavLink to="/admin">
                 Admin
                 {waiting > 0 && (
-                  <span className="count" title={`${waiting} correction${waiting === 1 ? '' : 's'} waiting for approval`}>
+                  <span className="count" title={waitingTitle(corrections, decisions)}>
                     {waiting}
-                    <span className="visually-hidden"> corrections waiting</span>
+                    <span className="visually-hidden"> waiting</span>
                   </span>
                 )}
               </NavLink>
@@ -109,4 +112,11 @@ function LiveIndicator({ status }: { status: LiveStatus }) {
       {label}
     </span>
   )
+}
+
+function waitingTitle(corrections: number, decisions: number) {
+  const parts = []
+  if (corrections > 0) parts.push(`${corrections} correction${corrections === 1 ? '' : 's'} waiting for approval`)
+  if (decisions > 0) parts.push(`${decisions} team${decisions === 1 ? '' : 's'} to decide on (eligibility)`)
+  return parts.join(', ')
 }

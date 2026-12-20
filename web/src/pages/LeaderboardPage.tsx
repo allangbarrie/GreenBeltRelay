@@ -162,7 +162,7 @@ export function LeaderboardPage() {
             {plusSeconds(penalties.didNotFinishSeconds)} and teams with no runner {plusSeconds(penalties.noRunnerSeconds)}. A team is only placed once it has a time for every stage so far. Arrows show the
             change since the stage before. Teams in <span className="team--out">grey</span> are still racing but no
             longer eligible for the team results: every runner must run one stage on Saturday and one on Sunday, and
-            finish them.
+            finish them, unless the organisers allow a substitute for an injured runner.
           </p>
         </>
       )}

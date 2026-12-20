@@ -146,12 +146,15 @@ React app affected by the change. Commit both generated files with the API chang
 - **Leaderboard:** a team's total is the sum of its counted stage times. A team is only placed once it has an entry
   (a time, or "no runner") for every stage so far. Until then it's listed below the placed teams, with the missing
   stages named.
-- **Eligible for the team results:** every runner must complete one stage on Saturday and one on Sunday. A team is
-  no longer eligible if it had no runner on a stage, a runner didn't finish, a runner ran two stages on one day, or a
-  Sunday runner didn't run a Saturday stage (checked once the team has every Saturday result). Anyone who finishes
-  counts, whether over the cutoff, an early starter or with no time taken. The team can keep racing and keeps its
-  place: the leaderboard shows its name in grey, with the reason on hover, and the team's page says why
-  (`TeamEligibility` in the domain project).
+- **Eligible for the team results:** every runner must complete one stage on Saturday and one on Sunday.
+  - A stage with no runner, or a runner who didn't finish, rules the team out automatically. Anyone who finishes
+    counts, whether over the cutoff, an early starter or with no time taken. Correcting the result puts it back.
+  - A substitution (a runner on two stages in one day, or a Sunday runner who didn't run a Saturday stage, checked
+    once the team has every Saturday result) is allowed if a runner was injured, so it waits for the organisers on
+    Admin, Eligibility. They allow it or rule the team not eligible, with a reason. Until they decide, the team is
+    shown as eligible. They can also rule out any team for a reason the results don't show.
+  - A team that's not eligible keeps racing and keeps its place: the leaderboard shows its name in grey, with the
+    reason on hover, and the team's page says why (`TeamEligibility` in the domain project).
 - **Mountains:** each team's total over the mountain stages (flagged per stage), counting those run so far.
   Organisers only: spectators and captains don't see it, nor which stages are mountain stages.
 - **Following a team:** each team has a public page (`/teams/{id}/results`) with every stage's runner, time and

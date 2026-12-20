@@ -402,3 +402,25 @@ public record CorrectionDto(
     string? ReviewedBy,
     DateTimeOffset? ReviewedAt,
     string? ReviewNote);
+
+// ---- Team eligibility ----
+/// <summary>A team the eligibility rule has something to say about, or that the organisers have decided on.</summary>
+/// <param name="Out">Why the team is no longer eligible whatever the organisers decide (a did-not-finish or a stage
+/// with no runner), or null.</param>
+/// <param name="ToDecide">Substitutions for the organisers to decide on: allowed if a runner was injured.</param>
+/// <param name="NotEligible">What the public pages show: why the team is shown as not eligible, or null.</param>
+public record TeamEligibilityDto(
+    int TeamId,
+    string Team,
+    string Category,
+    string? Out,
+    IReadOnlyList<string> ToDecide,
+    EligibilityDecision Decision,
+    string? Note,
+    string? NotEligible);
+
+/// <summary>The organisers' decision on a team.</summary>
+/// <param name="Note">The reason. Required for NotEligible, when the public pages show it.</param>
+public record EligibilityDecisionRequest(
+    EligibilityDecision Decision,
+    [property: StringLength(200)] string? Note = null);
