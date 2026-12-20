@@ -110,6 +110,7 @@ app.UseRateLimiter();
 app.MapEventEndpoints();
 app.MapStageEndpoints();
 app.MapResultEndpoints();
+app.MapCorrectionEndpoints();
 app.MapStandingsEndpoints();
 app.MapRecordEndpoints();
 app.MapTeamEndpoints();

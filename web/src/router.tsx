@@ -6,6 +6,7 @@ import { HomePage } from './pages/HomePage'
 import { LeaderboardPage } from './pages/LeaderboardPage'
 import { ForgotPasswordPage, ResetPasswordPage } from './pages/PasswordResetPages'
 import { LoginPage } from './pages/LoginPage'
+import { CorrectionPage } from './pages/CorrectionPage'
 import { MountainsPage } from './pages/MountainsPage'
 import { PrivacyPage } from './pages/PrivacyPage'
 import { RecordsPage } from './pages/RecordsPage'
@@ -13,6 +14,7 @@ import { AdminAccountsPage } from './pages/admin/AdminAccountsPage'
 import { AdminEarlyStartersPage } from './pages/admin/AdminEarlyStartersPage'
 import { AdminEventPage } from './pages/admin/AdminEventPage'
 import { AdminEventsPage } from './pages/admin/AdminEventsPage'
+import { AdminCorrectionsPage } from './pages/admin/AdminCorrectionsPage'
 import { AdminRecordsPage } from './pages/admin/AdminRecordsPage'
 import { AdminResultsPage } from './pages/admin/AdminResultsPage'
 import { AdminStageResultsPage } from './pages/admin/AdminStageResultsPage'
@@ -53,6 +55,7 @@ export const router = createBrowserRouter([
           { path: 'teams/:teamId/edit', element: <TeamEditPage /> },
           { path: 'teams/:teamId/runners/new', element: <RunnerFormPage /> },
           { path: 'teams/:teamId/runners/:runnerId', element: <RunnerFormPage /> },
+          { path: 'teams/:teamId/stages/:stageId/correction', element: <CorrectionPage /> },
         ],
       },
 
@@ -74,6 +77,7 @@ export const router = createBrowserRouter([
               { index: true, element: <Navigate to="results" replace /> },
               { path: 'results', element: <AdminResultsPage /> },
               { path: 'results/:stageId', element: <AdminStageResultsPage /> },
+              { path: 'corrections', element: <AdminCorrectionsPage /> },
               { path: 'early-starters', element: <AdminEarlyStartersPage /> },
               { path: 'records', element: <AdminRecordsPage /> },
               { path: 'events', element: <AdminEventsPage /> },

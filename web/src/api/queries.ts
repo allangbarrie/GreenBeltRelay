@@ -33,7 +33,12 @@ export const keys = {
   teamCategories: ['team-categories'] as const,
   users: ['users'] as const,
   usage: ['usage'] as const,
+  // Captains' corrections: everything under 'corrections', so sending, approving or rejecting refreshes every list.
+  teamCorrections: (teamId: number) => ['corrections', 'team', teamId] as const,
+  eventCorrections: (eventId: number, status: CorrectionStatus) => ['corrections', 'event', eventId, status] as const,
 }
+
+export type CorrectionStatus = Schema<'CorrectionStatus'>
 
 // ---- Public data ----
 
@@ -608,6 +613,68 @@ export function useSetRecord() {
         queryClient.invalidateQueries({ queryKey: keys.records }),
         // A new record changes who counts as a record breaker.
         queryClient.invalidateQueries({ queryKey: ['events'] }),
+      ]),
+  })
+}
+
+// ---- Captains' corrections ----
+//
+// A captain sends a correction to their team's result on a stage; it changes nothing until an administrator
+// approves it. Not saved for offline: it's signed-in data.
+
+/** The team's corrections, newest first: the one waiting for approval on each stage, and earlier ones. */
+export function useTeamCorrections(teamId: number) {
+  return useQuery({
+    queryKey: keys.teamCorrections(teamId),
+    queryFn: () => unwrap(api.GET('/api/teams/{teamId}/corrections', { params: { path: { teamId } } })),
+  })
+}
+
+export function useSendCorrection(teamId: number, stageId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: Schema<'CorrectionRequest'>) =>
+      unwrap(api.PUT('/api/teams/{teamId}/stages/{stageId}/correction', { params: { path: { teamId, stageId } }, body })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['corrections'] }),
+  })
+}
+
+export function useWithdrawCorrection(teamId: number, stageId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => unwrap(api.DELETE('/api/teams/{teamId}/stages/{stageId}/correction', { params: { path: { teamId, stageId } } })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['corrections'] }),
+  })
+}
+
+/**
+ * An event's corrections with one status, newest first. Administrators only. The pending list is checked every
+ * minute while a page shows it (the Admin menu's count does), since captains can send one at any time.
+ */
+export function useEventCorrections(eventId: number | undefined, status: CorrectionStatus = 'Pending', enabled = true) {
+  return useQuery({
+    queryKey: keys.eventCorrections(eventId ?? 0, status),
+    queryFn: () =>
+      unwrap(api.GET('/api/events/{eventId}/corrections', { params: { path: { eventId: eventId! }, query: { status } } })),
+    enabled: enabled && eventId !== undefined,
+    refetchInterval: status === 'Pending' ? 60_000 : false,
+  })
+}
+
+export function useReviewCorrection() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, approve, reason }: { id: number; approve: boolean; reason?: string }) =>
+      approve
+        ? unwrap(api.POST('/api/corrections/{correctionId}/approve', { params: { path: { correctionId: id } } }))
+        : unwrap(api.POST('/api/corrections/{correctionId}/reject', { params: { path: { correctionId: id } }, body: { reason: reason ?? null } })),
+    // Approving changes a result: the live connection refreshes results pages, and this refreshes the lists.
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['corrections'] }),
+        queryClient.invalidateQueries({ queryKey: ['stages'] }),
+        queryClient.invalidateQueries({ queryKey: ['events'] }),
+        queryClient.invalidateQueries({ queryKey: ['team-results'] }),
       ]),
   })
 }

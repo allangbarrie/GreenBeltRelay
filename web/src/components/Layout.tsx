@@ -1,6 +1,6 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { useLiveResults, type LiveStatus } from '../api/live'
-import { useLogout, useMe } from '../api/queries'
+import { useCurrentEvent, useEventCorrections, useLogout, useMe } from '../api/queries'
 import { usePageViews } from '../api/usage'
 import { OfflineNotice } from './OfflineNotice'
 
@@ -10,6 +10,9 @@ export function Layout() {
   const navigate = useNavigate()
   const user = me.data
   const isAdmin = user?.roles.includes('Administrator') ?? false
+  // Captains' corrections waiting for approval: only fetched for administrators.
+  const event = useCurrentEvent()
+  const waiting = useEventCorrections(event.data?.id, 'Pending', isAdmin).data?.length ?? 0
   const live = useLiveResults()
   usePageViews()
 
@@ -36,7 +39,17 @@ export function Layout() {
             {isAdmin && <NavLink to="/mountains">Mountains</NavLink>}
             {isAdmin && <NavLink to="/records">Records</NavLink>}
             <NavLink to="/teams">Teams</NavLink>
-            {isAdmin && <NavLink to="/admin">Admin</NavLink>}
+            {isAdmin && (
+              <NavLink to="/admin">
+                Admin
+                {waiting > 0 && (
+                  <span className="count" title={`${waiting} correction${waiting === 1 ? '' : 's'} waiting for approval`}>
+                    {waiting}
+                    <span className="visually-hidden"> corrections waiting</span>
+                  </span>
+                )}
+              </NavLink>
+            )}
           </nav>
           <LiveIndicator status={live} />
           <div className="account">

@@ -243,6 +243,8 @@ public static class TeamEndpoints
             return ApiProblems.Conflict("This team has results recorded. Delete its results first.");
         }
 
+        // Corrections the captain sent for stages the team has no result on; nothing else refers to them.
+        await db.ResultCorrections.Where(c => c.TeamId == teamId).ExecuteDeleteAsync(ct);
         await db.Teams.Where(t => t.Id == teamId).ExecuteDeleteAsync(ct); // bibs and runners cascade
         return TypedResults.NoContent();
     }

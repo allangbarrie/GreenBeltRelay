@@ -6,7 +6,7 @@ import { api } from './client'
 const PUBLIC_PAGE = /^\/(stages\/\d{1,9}|teams\/\d{1,9}\/results|leaderboard|teams|privacy)?$/
 
 /** A captain's pages for a team: the team, editing it, and adding or editing runners. */
-const CAPTAIN_PAGE = /^\/teams\/(\d{1,9})(\/edit|\/runners\/(new|\d{1,9}))?$/
+const CAPTAIN_PAGE = /^\/teams\/(\d{1,9})(\/edit|\/runners\/(new|\d{1,9})|\/stages\/\d{1,9}\/correction)?$/
 
 /**
  * The address to count a page under, or null if it isn't counted. A captain's pages for one team are counted

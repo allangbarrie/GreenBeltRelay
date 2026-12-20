@@ -363,3 +363,40 @@ public record UsageDayDto(DateOnly Date, int Visitors, int PageViews, int PeakWa
 
 /// <param name="Label">The page as a person would name it, such as "Leaderboard" or "Stage 4: Hilly Bit".</param>
 public record PageViewsDto(string Path, string Label, int Views);
+
+// ---- Captains' corrections ----
+/// <summary>A captain's correction to their team's result on a stage: who ran it, and their time.</summary>
+/// <param name="BibNumber">The bib of the team member who ran the stage.</param>
+/// <param name="Time">The time they ran; leave it out if it isn't known. Ignored when DidNotFinish is set.</param>
+/// <param name="Note">Anything that helps the organisers check it.</param>
+public record CorrectionRequest(
+    int BibNumber,
+    TimeSpan? Time,
+    bool DidNotFinish = false,
+    [property: StringLength(500)] string? Note = null);
+
+public record RejectCorrectionRequest([property: StringLength(500)] string? Reason);
+
+/// <param name="BibNumber">Null for a "no runner" entry.</param>
+/// <param name="Runner">The name of the runner with that bib, if one is listed.</param>
+public record CorrectionResultDto(int? BibNumber, string? Runner, TimeSpan? Time, bool DidNotFinish);
+
+/// <param name="Current">The team's result on the stage as it stands now (null if it has none). For a pending
+/// correction, it's what approving would replace.</param>
+/// <param name="Proposed">What the captain says it should be.</param>
+public record CorrectionDto(
+    int Id,
+    int StageId,
+    int StageNumber,
+    string StageName,
+    int TeamId,
+    string Team,
+    CorrectionStatus Status,
+    CorrectionResultDto? Current,
+    CorrectionResultDto Proposed,
+    string? Note,
+    string RequestedBy,
+    DateTimeOffset RequestedAt,
+    string? ReviewedBy,
+    DateTimeOffset? ReviewedAt,
+    string? ReviewNote);

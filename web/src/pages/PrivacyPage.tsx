@@ -102,7 +102,8 @@ export function PrivacyPage() {
         <li>
           <strong>Team captains and organisers:</strong> email address, and a password stored only in scrambled
           (hashed) form that nobody can read. Email addresses are used only for invites, password resets and sign-in
-          codes.
+          codes. A correction a captain sends to a result is kept with their email address, and the organiser&apos;s
+          who checked it.
         </li>
         <li>
           <strong>Security:</strong> to slow down password guessing, the site briefly keeps count of sign-in attempts

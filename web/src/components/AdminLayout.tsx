@@ -1,11 +1,25 @@
 import { NavLink, Outlet } from 'react-router'
+import { useCurrentEvent, useEventCorrections } from '../api/queries'
 
 /** Sub-navigation shared by the admin pages. */
 export function AdminLayout() {
+  // How many captains' corrections are waiting, checked every minute while an admin page is open.
+  const event = useCurrentEvent()
+  const waiting = useEventCorrections(event.data?.id).data?.length ?? 0
+
   return (
     <>
       <nav className="subnav" aria-label="Admin">
         <NavLink to="/admin/results">Results</NavLink>
+        <NavLink to="/admin/corrections">
+          Corrections
+          {waiting > 0 && (
+            <span className="count" title={`${waiting} waiting for approval`}>
+              {waiting}
+              <span className="visually-hidden"> waiting</span>
+            </span>
+          )}
+        </NavLink>
         <NavLink to="/admin/early-starters">Early starters</NavLink>
         <NavLink to="/admin/records">Records</NavLink>
         <NavLink to="/admin/events">Events and stages</NavLink>
