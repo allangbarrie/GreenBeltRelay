@@ -1,4 +1,4 @@
-﻿{
+{
   "$schema": "https://json.schemastore.org/launchsettings.json",
   "profiles": {
     "http": {
@@ -8,6 +8,18 @@
       "applicationUrl": "http://localhost:5190",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
+      }
+    },
+    "functional-test": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": false,
+      "applicationUrl": "http://localhost:5190",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ConnectionStrings__GreenBelt": "Server=localhost;Database=GreenBeltRelay_FunctionalTest;Trusted_Connection=True;TrustServerCertificate=True",
+        "Development__SampleData": "false",
+        "Bootstrap__AdminEmail": "admin@example.com"
       }
     },
     "https": {
