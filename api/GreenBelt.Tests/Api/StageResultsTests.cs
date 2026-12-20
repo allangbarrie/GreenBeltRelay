@@ -78,6 +78,45 @@ public class StageResultsTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Runners_over_the_cutoff_are_placed_by_the_time_they_ran_with_no_time_last()
+    {
+        var admin = await factory.SignedInClientAsync(DevelopmentSeeder.AdminEmail);
+        var anonymous = factory.CreateClient();
+        var stages = await anonymous.GetFromJsonAsync<List<StageDto>>("/api/events/1/stages", ApiFactory.Json);
+        var stage = stages!.Single(s => s.Number == 3);
+        async Task<List<StageResultRowDto>> RowsAsync() =>
+            (await anonymous.GetFromJsonAsync<StageResultsDto>($"/api/stages/{stage.Id}/results", ApiFactory.Json))!.Rows.ToList();
+
+        // The sample times run to 105% of the cutoff, so some runners count as the cutoff. Take one of them away
+        // ("no time taken") to check it goes to the end of its group.
+        var overCutoff = (await RowsAsync()).Where(r => r.CutoffApplied).ToList();
+        Assert.True(overCutoff.Count >= 2, "the sample data should have runners over the cutoff");
+        var noTime = overCutoff[0];
+        var set = await admin.PutAsJsonAsync($"/api/stages/{stage.Id}/results/{noTime.BibNumber}", new { time = (TimeSpan?)null });
+        Assert.Equal(HttpStatusCode.NoContent, set.StatusCode);
+
+        try
+        {
+            var rows = await RowsAsync();
+            var group = rows.Where(r => r.CountedTime == stage.Cutoff).ToList();
+
+            // Everyone who made the cutoff is ahead; then the group by the time they ran, with no time last.
+            Assert.All(rows.Where(r => r.CountedTime < stage.Cutoff), r => Assert.True(r.Position < group[0].Position));
+            var timed = group.Where(r => r.RecordedTime is not null).ToList();
+            Assert.Equal(timed.Select(r => r.RecordedTime).Order(), timed.Select(r => r.RecordedTime));
+            Assert.Equal(noTime.BibNumber, group[^1].BibNumber);
+            Assert.Null(group[^1].RecordedTime);
+            Assert.Equal(group.Select(r => r.Position).Order(), group.Select(r => r.Position));
+            Assert.True(group[^1].Position > group[^2].Position);
+            Assert.All(group, r => Assert.Equal(stage.Cutoff, r.CountedTime)); // the cutoff is still what counts
+        }
+        finally
+        {
+            await admin.PutAsJsonAsync($"/api/stages/{stage.Id}/results/{noTime.BibNumber}", new { time = noTime.RecordedTime });
+        }
+    }
+
+    [Fact]
     public async Task An_early_start_must_name_a_stage_on_the_right_day()
     {
         var admin = await factory.SignedInClientAsync(DevelopmentSeeder.AdminEmail);

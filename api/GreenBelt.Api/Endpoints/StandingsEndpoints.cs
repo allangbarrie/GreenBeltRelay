@@ -179,7 +179,7 @@ public static class StandingsEndpoints
             latest = TeamStandings.Calculate(teamKeys, times, stages.Where(s => s.Number <= stage.Number).Select(s => s.Number).ToList());
             var placed = latest.Ranked.FirstOrDefault(r => r.Item.TeamId == teamId);
 
-            var stageRanks = Ranking.Rank(entries, r => r.Counted, r => r.CategoryId);
+            var stageRanks = Ranking.Rank(entries, r => r.Counted, r => r.CategoryId, r => r.Recorded); // as the stage results page
             var mine = stageRanks.FirstOrDefault(r => r.Item.TeamId == teamId);
             var result = mine?.Item;
             if (result is not null)
