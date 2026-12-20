@@ -1,3 +1,4 @@
+using GreenBelt.Api.Auth;
 using GreenBelt.Api.Contracts;
 using GreenBelt.Data;
 using GreenBelt.Domain;
@@ -17,8 +18,13 @@ public static class StandingsEndpoints
     {
         var group = app.MapGroup("/api/events/{eventId:int}").WithTags("Standings").AllowAnonymous();
         group.MapGet("/leaderboard", GetLeaderboard);
-        group.MapGet("/mountains", GetMountains);
         group.MapGet("/runners", GetRunnerIndex);
+
+        // The mountain competition is for the organisers only. It sits outside the public group because
+        // AllowAnonymous on a group would win over RequireAuthorization on an endpoint inside it.
+        app.MapGet("/api/events/{eventId:int}/mountains", GetMountains)
+            .WithTags("Standings")
+            .RequireAuthorization(Policies.Administrator);
 
         // One team's race, for spectators following it. Public like the leaderboard: it shows nothing the stage
         // results don't already show.

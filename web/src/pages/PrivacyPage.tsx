@@ -96,8 +96,8 @@ export function PrivacyPage() {
       <ul>
         <li>
           <strong>Runners:</strong> name, age and sex category (for example "V45 Women"), race number, early starts,
-          and stage times. Results, including names, are public on this site, as at any race. Course records name the
-          record holder.
+          and stage times. Results, including names, are public on this site, as at any race. Course records, which name
+          the record holder, are seen only by the organisers.
         </li>
         <li>
           <strong>Team captains and organisers:</strong> email address, and a password stored only in scrambled

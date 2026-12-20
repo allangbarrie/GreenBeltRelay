@@ -96,7 +96,7 @@ export function useLeaderboard(eventId: number | undefined, afterStage?: number)
 
 export function useMountains(eventId: number | undefined) {
   return useQuery({
-    meta: { persist: true }, // public results: saved for offline (api/persist.ts)
+    // Organisers only, so not saved for offline (only public results are; see api/persist.ts).
     queryKey: keys.mountains(eventId ?? 0),
     queryFn: () => unwrap(api.GET('/api/events/{eventId}/mountains', { params: { path: { eventId: eventId! } } })),
     enabled: eventId !== undefined,
@@ -105,7 +105,7 @@ export function useMountains(eventId: number | undefined) {
 
 export function useRecords() {
   return useQuery({
-    meta: { persist: true }, // public results: saved for offline (api/persist.ts)
+    // Organisers only, so not saved for offline (only public results are; see api/persist.ts).
     queryKey: keys.records,
     queryFn: () => unwrap(api.GET('/api/records')),
   })

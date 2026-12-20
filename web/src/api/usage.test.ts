@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { countedPath } from './usage'
 
 describe('countedPath', () => {
-  it.each(['/', '/stages/12', '/leaderboard', '/mountains', '/records', '/teams', '/teams/3/results', '/privacy'])('counts %s as it is', (path) => {
+  it.each(['/', '/stages/12', '/leaderboard', '/teams', '/teams/3/results', '/privacy'])('counts %s as it is', (path) => {
     expect(countedPath(path)).toBe(path)
   })
 
@@ -10,7 +10,7 @@ describe('countedPath', () => {
     expect(countedPath(path)).toBe('/teams/3')
   })
 
-  it.each(['/admin', '/admin/usage', '/login', '/forgot-password', '/teams/abc/results', '/teams/3/other', '/stages/abc', '/account'])('ignores %s', (path) => {
+  it.each(['/admin', '/admin/usage', '/mountains', '/records', '/login', '/forgot-password', '/teams/abc/results', '/teams/3/other', '/stages/abc', '/account'])('ignores %s', (path) => {
     expect(countedPath(path)).toBeNull()
   })
 })

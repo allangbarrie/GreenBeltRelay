@@ -70,7 +70,8 @@ public class StandingsTests(ApiFactory factory)
     [Fact]
     public async Task Mountains_total_the_mountain_stages_run_so_far()
     {
-        var mountains = await GetAsync<MountainsDto>($"/api/events/{EventId}/mountains");
+        var admin = await factory.SignedInClientAsync(DevelopmentSeeder.AdminEmail);
+        var mountains = (await admin.GetFromJsonAsync<MountainsDto>($"/api/events/{EventId}/mountains", ApiFactory.Json))!;
 
         Assert.Equal([4, 5, 16, 18], mountains.Stages.Select(s => s.Number));
         Assert.Equal(DevelopmentSeeder.TeamCount - 1, mountains.Rows.Count(r => r.Position is not null));
@@ -88,7 +89,7 @@ public class StandingsTests(ApiFactory factory)
     public async Task Record_breakers_beat_their_category_record_and_can_be_accepted()
     {
         var admin = await factory.SignedInClientAsync(DevelopmentSeeder.AdminEmail);
-        var records = await GetAsync<List<RecordDto>>("/api/records");
+        var records = (await admin.GetFromJsonAsync<List<RecordDto>>("/api/records", ApiFactory.Json))!;
         Assert.Equal(22 * 10, records.Count);
 
         var breakers = (await admin.GetFromJsonAsync<List<RecordBreakerDto>>($"/api/events/{EventId}/record-breakers"))!;
@@ -104,7 +105,7 @@ public class StandingsTests(ApiFactory factory)
 
         var after = (await admin.GetFromJsonAsync<List<RecordBreakerDto>>($"/api/events/{EventId}/record-breakers"))!;
         Assert.DoesNotContain(after, b => b.StageNumber == first.StageNumber && b.CategoryId == first.CategoryId);
-        var updated = (await GetAsync<List<RecordDto>>("/api/records")).Single(r => r.StageNumber == first.StageNumber && r.CategoryId == first.CategoryId);
+        var updated = (await admin.GetFromJsonAsync<List<RecordDto>>("/api/records", ApiFactory.Json))!.Single(r => r.StageNumber == first.StageNumber && r.CategoryId == first.CategoryId);
         Assert.Equal((first.Time, first.Runner, (int?)2027), (updated.Time, updated.Holder, updated.Year));
 
         // Put the sample record back for the other tests.
@@ -112,9 +113,13 @@ public class StandingsTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task Only_administrators_can_change_records_or_see_record_breakers()
+    public async Task Only_administrators_can_see_or_change_records_or_see_the_mountains()
     {
         var captain = await factory.SignedInClientAsync(DevelopmentSeeder.CaptainEmail);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Anonymous.GetAsync("/api/records")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Anonymous.GetAsync($"/api/events/{EventId}/mountains")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await captain.GetAsync("/api/records")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await captain.GetAsync($"/api/events/{EventId}/mountains")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await captain.PutAsJsonAsync("/api/records/1/1", new { time = "00:10:00" })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await captain.GetAsync($"/api/events/{EventId}/record-breakers")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await Anonymous.DeleteAsync("/api/records/1/1")).StatusCode);

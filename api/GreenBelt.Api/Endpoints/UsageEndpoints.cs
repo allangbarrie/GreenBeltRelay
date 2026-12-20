@@ -97,8 +97,6 @@ public static partial class UsageEndpoints
             {
                 "/" => "Results (home page)",
                 "/leaderboard" => "Leaderboard",
-                "/mountains" => "Mountains",
-                "/records" => "Records",
                 "/teams" => "Teams",
                 "/privacy" => "Privacy and cookies",
                 _ => path,
@@ -123,7 +121,7 @@ public static partial class UsageEndpoints
     /// The pages counted, and nothing else: the public pages, the privacy page, and captains' pages for a team (all
     /// counted as /teams/{id}; the React app sends that for any of them). Admin and sign-in pages aren't counted.
     /// </summary>
-    [GeneratedRegex(@"^/(stages/\d{1,9}|teams/\d{1,9}(/results)?|leaderboard|mountains|records|teams|privacy)?$")]
+    [GeneratedRegex(@"^/(stages/\d{1,9}|teams/\d{1,9}(/results)?|leaderboard|teams|privacy)?$")]
     private static partial Regex CountedPage();
 
     [GeneratedRegex(@"^/stages/(\d{1,9})$")]
