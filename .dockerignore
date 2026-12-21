@@ -1,0 +1,24 @@
+# What `docker build` never sends to the builder: faster builds, and no secrets or local files in an image.
+.git
+.github
+.vs
+.vscode
+.idea
+**/bin
+**/obj
+**/TestResults
+**/*.user
+api/GreenBelt.Tests
+web/node_modules
+web/dist
+web/.vite
+docs
+infra
+deploy
+
+# Secrets and local settings, as in .gitignore
+**/.env
+**/.env.*
+**/*.env
+**/appsettings.*.local.json
+**/*service-account*.json

@@ -336,6 +336,10 @@ needs, migrations on startup, creating the first administrator, and email. The A
 [`infra/main.bicep`](infra/main.bicep) and created by [`infra/deploy.ps1`](infra/deploy.ps1); every merge to `main`
 that passes CI is deployed by the Deploy workflow.
 
+To learn containers and Kubernetes, the same site also builds as a container image ([`Dockerfile`](Dockerfile)) and
+runs on the Kubernetes cluster in Docker Desktop: see [docs/kubernetes.md](docs/kubernetes.md). CI checks that the
+image builds and the Kubernetes files are valid.
+
 ## Data rules
 
 Never commit real participants' names, email addresses or results. Use invented sample data,

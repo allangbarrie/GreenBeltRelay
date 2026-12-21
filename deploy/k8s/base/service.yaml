@@ -1,0 +1,14 @@
+# A Service is a fixed name and address for a changing set of pods. Pods come and go with new addresses; the Service
+# finds the ready ones by label and shares requests between them. Inside the cluster it's reachable as
+# http://greenbeltrelay. Each cluster decides how the outside world reaches it (local: a LoadBalancer on localhost).
+apiVersion: v1
+kind: Service
+metadata:
+  name: greenbeltrelay
+spec:
+  selector:
+    app: greenbeltrelay
+  ports:
+    - name: http
+      port: 80          # what callers use
+      targetPort: http  # the container's port named "http" (8080)

@@ -1,0 +1,83 @@
+# A Deployment keeps the stated number of copies ("pods") of the app running. If a pod dies, or its node does,
+# Kubernetes starts another; a new image is rolled out pod by pod. Each cluster's folder (local, later aks) adds its
+# own settings, secrets and image name on top of this file with Kustomize. See docs/kubernetes.md.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: greenbeltrelay
+spec:
+  # One copy. The app keeps some things in memory: live-update connections, the minute's spectator counts and the
+  # sign-in attempt limits. Several copies would each have their own; that needs more work first (docs/kubernetes.md).
+  replicas: 1
+  # Which pods belong to this Deployment. Must match the template's labels below.
+  selector:
+    matchLabels:
+      app: greenbeltrelay
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1        # a new release starts alongside the old pod...
+      maxUnavailable: 0  # ...and the old one is stopped only once the new one is ready: no gap in service
+  template:
+    metadata:
+      labels:
+        app: greenbeltrelay
+    spec:
+      # Seconds a stopping pod gets between "please stop" (SIGTERM) and being killed. The app uses it to finish
+      # requests and save the last minute's spectator counts.
+      terminationGracePeriodSeconds: 30
+      # The service account token lets a pod call the Kubernetes API; the app never does, so don't mount it.
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true   # refuse to start if the image would run as root (ours runs as "app", uid 1654)
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: web
+          image: greenbeltrelay  # replaced by each cluster's kustomization.yaml (images:)
+          ports:
+            - name: http
+              containerPort: 8080
+          # Settings become environment variables; "__" stands for ":" in .NET setting names (as in App Service).
+          env:
+            - name: Database__MigrateOnStartup
+              value: "true"
+          envFrom:
+            - configMapRef:
+                name: greenbeltrelay-settings  # ordinary settings, from each cluster's kustomization.yaml
+            - secretRef:
+                name: greenbeltrelay-secrets   # connection string and keys, never in the repository
+          # Kubernetes asks the app how it is:
+          #   startup:   has it finished starting? (it migrates the database first, which can take a while)
+          #   readiness: may it get requests now? Until it says yes, the Service sends it nothing.
+          #   liveness:  is it still working? If not, several times in a row, the container is restarted.
+          startupProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 5
+            failureThreshold: 36  # up to 3 minutes to start
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 20
+            failureThreshold: 3
+          # requests: what the scheduler reserves on a node for this pod. limits: the most it may use; going over
+          # the memory limit gets the container killed. .NET reads the limit and keeps its memory use below it.
+          resources:
+            requests:
+              cpu: 100m      # a tenth of a CPU core
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true  # the app can't change its own files...
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp  # ...but large uploads (results CSVs) are buffered to a temporary folder
+      volumes:
+        - name: tmp
+          emptyDir: {}  # empty when the pod starts, deleted with it

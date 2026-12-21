@@ -94,3 +94,23 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  container:
+    name: Container image and Kubernetes files
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # The same build as on a laptop (docs/kubernetes.md). Nothing is pushed anywhere: this only proves it builds.
+      - name: Build the image
+        run: docker build --tag greenbeltrelay:ci .
+
+      # Kustomize combines the files the way `kubectl apply -k` would, without a cluster. The example secrets stand
+      # in for the real ones, which only exist on the machine that deploys.
+      - name: Kubernetes files combine
+        working-directory: deploy/k8s/local
+        run: |
+          cp app.env.example app.env
+          cp sql.env.example sql.env
+          kubectl kustomize . > /dev/null
