@@ -22,6 +22,12 @@ public class EmailOptions
     /// <summary>The sender, e.g. DoNotReply@xxxxxxxx.azurecomm.net (from the resource's email domain).</summary>
     public string? SenderAddress { get; set; }
 
+    /// <summary>
+    /// Write emails, links and codes included, to the log instead of sending them. For a test copy of the site with
+    /// no email service; anyone who can read the log could then take over an account, so never on the real site.
+    /// </summary>
+    public bool WriteToLog { get; set; }
+
     public bool IsConfigured => !string.IsNullOrWhiteSpace(ConnectionString) && !string.IsNullOrWhiteSpace(SenderAddress);
 }
 
@@ -49,8 +55,8 @@ public class AzureEmailTransport(IOptions<EmailOptions> options, ILogger<AzureEm
 }
 
 /// <summary>
-/// Development: writes emails, links included, to the console, so the reset flow can be tried locally.
-/// Never used in production, where a reset link in the logs would let anyone with log access take over an account.
+/// Development (or Email:WriteToLog): writes emails, links included, to the console, so the reset flow can be tried
+/// locally. Never on the real site, where a reset link in the logs would let anyone with log access take over an account.
 /// </summary>
 public class LoggingEmailTransport(ILogger<LoggingEmailTransport> logger) : IEmailTransport
 {

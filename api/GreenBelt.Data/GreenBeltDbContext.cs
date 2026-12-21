@@ -1,4 +1,5 @@
 using GreenBelt.Domain.Entities;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -6,8 +7,14 @@ using Microsoft.EntityFrameworkCore;
 namespace GreenBelt.Data;
 
 public class GreenBeltDbContext(DbContextOptions<GreenBeltDbContext> options)
-    : IdentityDbContext<AppUser>(options)
+    : IdentityDbContext<AppUser>(options), IDataProtectionKeyContext
 {
+    /// <summary>
+    /// The keys that protect sign-in cookies, password links and the emailed codes (ASP.NET Core "data protection").
+    /// Kept here rather than on the server's disk, so they survive a container being replaced. See Auth/AuthSetup.cs.
+    /// </summary>
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
+
     public DbSet<Event> Events => Set<Event>();
     public DbSet<Stage> Stages => Set<Stage>();
     public DbSet<Category> Categories => Set<Category>();

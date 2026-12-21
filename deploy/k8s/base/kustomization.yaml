@@ -1,0 +1,7 @@
+# Kustomize (built into kubectl as `kubectl apply -k`) combines YAML files and changes them for each cluster without
+# templates. This is the part every cluster shares; deploy/k8s/local builds on it.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - deployment.yaml
+  - service.yaml

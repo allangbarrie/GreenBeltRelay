@@ -2,10 +2,15 @@ using System.Net;
 using System.Text;
 using GreenBelt.Api.Email;
 using GreenBelt.Api.Hosting;
+using GreenBelt.Api.Auth;
 using GreenBelt.Data;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Hosting.Internal;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
@@ -77,6 +82,35 @@ public class HostingTests(ApiFactory factory)
 
         Assert.Contains("https://relay.example.org/reset-password?email=sam%2Btest%40example.com&code=Q2Rl_ZA-", email.Text);
         Assert.Contains("href=\"https://relay.example.org/reset-password?email=sam%2Btest%40example.com&amp;code=Q2Rl_ZA-\"", email.Html);
+    }
+
+    [Fact]
+    public async Task Sign_in_keys_are_kept_in_the_database()
+    {
+        // A container starts with an empty disk: keys kept only there would sign everybody out at each deploy.
+        var protector = factory.Services.GetRequiredService<IDataProtectionProvider>().CreateProtector("test");
+        var secret = protector.Protect("hello");
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<GreenBeltDbContext>();
+        Assert.NotEmpty(db.DataProtectionKeys.ToList());
+        Assert.Equal("hello", protector.Unprotect(secret));
+    }
+
+    [Theory]
+    [InlineData(null, typeof(DisabledEmailTransport))]
+    [InlineData("false", typeof(DisabledEmailTransport))]
+    [InlineData("true", typeof(LoggingEmailTransport))]
+    public void Outside_development_emails_go_to_the_log_only_when_asked(string? writeToLog, Type expected)
+    {
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Email:WriteToLog"] = writeToLog })
+            .Build();
+        var services = new ServiceCollection().AddLogging();
+
+        services.AddGreenBeltAuth(new HostingEnvironment { EnvironmentName = Environments.Production }, config);
+
+        Assert.IsType(expected, services.BuildServiceProvider().GetRequiredService<IEmailTransport>());
     }
 
     [Fact]

@@ -1,0 +1,55 @@
+# The site on the Kubernetes cluster in Docker Desktop, for learning and trying things out. See docs/kubernetes.md.
+#
+#   docker build -t greenbeltrelay:dev .
+#   ./deploy/k8s/local/new-secrets.ps1      (once: makes app.env and sql.env, which git ignores)
+#   kubectl apply -k deploy/k8s/local
+#
+# Then open http://localhost:8080.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Everything goes in its own namespace, a folder for cluster objects: `kubectl delete namespace greenbeltrelay`
+# removes the lot.
+namespace: greenbeltrelay
+
+resources:
+  - namespace.yaml
+  - ../base
+  - sqlserver.yaml
+
+# The image `docker build` made. Docker Desktop's cluster uses the same Docker, so it finds it without a registry.
+images:
+  - name: greenbeltrelay
+    newName: greenbeltrelay
+    newTag: dev
+
+# Ordinary settings, as a ConfigMap. Kustomize adds a hash of the contents to the name, and to every reference to it,
+# so changing a setting here and applying again rolls out new pods that read it.
+configMapGenerator:
+  - name: greenbeltrelay-settings
+    literals:
+      - App__PublicUrl=http://localhost:8080
+      - Bootstrap__AdminEmail=admin@example.com
+      # No email service here: emails, sign-in codes and password links go to the pod's log (kubectl logs).
+      - Email__WriteToLog=true
+
+# Secrets, from files that new-secrets.ps1 writes and git ignores. A Secret is only base64-encoded, not encrypted:
+# what makes it secret is who may read it, and keeping it out of the repository.
+secretGenerator:
+  - name: greenbeltrelay-secrets
+    envs: [app.env]
+  - name: sql-secrets
+    envs: [sql.env]
+
+patches:
+  # Reachable from this computer: Docker Desktop answers a LoadBalancer Service on localhost.
+  - target:
+      kind: Service
+      name: greenbeltrelay
+    patch: |-
+      - op: replace
+        path: /spec/type
+        value: LoadBalancer
+      - op: replace
+        path: /spec/ports/0/port
+        value: 8080

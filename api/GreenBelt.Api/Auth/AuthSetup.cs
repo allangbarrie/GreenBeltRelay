@@ -3,6 +3,7 @@ using GreenBelt.Api.Hosting;
 using GreenBelt.Data;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 
 namespace GreenBelt.Api.Auth;
@@ -45,6 +46,14 @@ public static class AuthSetup
             .AddSignInManager<AppSignInManager>(); // administrators always need the emailed code (SignInProtection.cs)
 
         services.AddSignInProtection(config);
+
+        // Sign-in cookies, password links and "trust this device" are encrypted with keys that ASP.NET Core makes and
+        // rotates itself. By default they live in memory or on the server's disk: App Service keeps its disk between
+        // releases, but a container starts empty every time, so each deploy would sign everybody out and break the
+        // captains' invite links. In the database, every copy of the app shares the same keys and they outlive any one.
+        services.AddDataProtection()
+            .SetApplicationName("GreenBeltRelay")
+            .PersistKeysToDbContext<GreenBeltDbContext>();
 
         // Every cookie the site sets is listed on the Privacy and cookies page (web/src/pages/PrivacyPage.tsx).
         // "Trust this device": a cookie that lets an administrator skip the emailed code on this browser for a while.
@@ -101,11 +110,13 @@ public static class AuthSetup
         // Account emails (password resets, the first administrator's welcome). Identity calls IEmailSender; it picks
         // the message, and the transport sends it: written to the console in development, Azure Communication
         // Services in production once Email settings exist, otherwise nothing (with a warning in the log).
+        // Email:WriteToLog sends them to the log outside development too: only for a test copy of the site with no
+        // email service, such as the local Kubernetes cluster (deploy/k8s/local), never the real one.
         services.Configure<AppOptions>(config.GetSection("App"));
         services.Configure<EmailOptions>(config.GetSection("Email"));
         services.AddSingleton<AccountEmails>();
         services.AddTransient<IEmailSender<AppUser>, IdentityEmailSender>();
-        if (env.IsDevelopment())
+        if (env.IsDevelopment() || config.GetValue<bool>("Email:WriteToLog"))
         {
             services.AddSingleton<IEmailTransport, LoggingEmailTransport>();
         }

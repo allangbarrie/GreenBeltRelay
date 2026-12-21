@@ -80,9 +80,12 @@ out who has one.
 - **WebSockets: On**, or live updates fall back to slower long polling.
 - **HTTPS Only: On.**
 - **Health check path:** `/healthz`.
-- **One instance.** Sign-in cookies are encrypted with keys that App Service keeps in its shared `/home` storage, so
-  they survive restarts. The spectator counts (README, "Spectator counts") are also kept in the instance's memory
+- **One instance.** The spectator counts (README, "Spectator counts") are also kept in the instance's memory
   between saves, so a second instance would count its own spectators separately.
+
+Sign-in cookies, password links and emailed codes are encrypted with keys that ASP.NET Core makes and rotates
+itself. They're kept in the database (the `DataProtectionKeys` table), so they survive restarts, new releases and
+moving to containers ([kubernetes.md](kubernetes.md)), where the disk starts empty each time.
 
 ## The Azure resources
 

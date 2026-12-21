@@ -13,6 +13,11 @@ public static class StartupTasks
         var services = scope.ServiceProvider;
         var config = app.Configuration;
 
+        if (!app.Environment.IsDevelopment() && config.GetValue<bool>("Email:WriteToLog"))
+        {
+            app.Logger.LogWarning("Email:WriteToLog is on: emails, with their sign-in codes and password links, go to this log. Test sites only.");
+        }
+
         // Database migrations. Production runs them here too, when Database:MigrateOnStartup is true: this app runs
         // as a single instance, so there's no race between copies of the app migrating at once, and a release can't
         // go live against a database it doesn't match. (A site running many instances would run them as a separate

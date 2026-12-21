@@ -1,0 +1,73 @@
+# A SQL Server for the local cluster only (in Azure the site uses Azure SQL instead). A StatefulSet rather than a
+# Deployment: its pod keeps the same name (sql-0) and the same disk however often it's replaced, which a database needs.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: sql
+spec:
+  serviceName: sql
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sql
+  template:
+    metadata:
+      labels:
+        app: sql
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        fsGroup: 10001  # SQL Server runs as uid 10001: let it write to the disk below
+      containers:
+        - name: sql
+          image: mcr.microsoft.com/mssql/server:2022-latest
+          ports:
+            - name: sql
+              containerPort: 1433
+          env:
+            - name: ACCEPT_EULA
+              value: "Y"
+            - name: MSSQL_PID
+              value: Developer  # the free edition for development and testing
+            - name: MSSQL_SA_PASSWORD
+              valueFrom:
+                secretKeyRef:   # one value from a Secret, rather than all of them (envFrom)
+                  name: sql-secrets
+                  key: MSSQL_SA_PASSWORD
+          readinessProbe:
+            exec:
+              command: ["/bin/sh", "-c", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1'"]
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            requests:
+              memory: 2Gi  # SQL Server won't start with less
+            limits:
+              memory: 3Gi
+          volumeMounts:
+            - name: data
+              mountPath: /var/opt/mssql
+  # Each pod gets its own PersistentVolumeClaim, a request for a disk. It outlives the pod, and the StatefulSet:
+  # deleting it is a separate, deliberate step (docs/kubernetes.md, "Starting again").
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 5Gi
+---
+# The address the app connects to: sql,1433.
+apiVersion: v1
+kind: Service
+metadata:
+  name: sql
+spec:
+  selector:
+    app: sql
+  ports:
+    - name: sql
+      port: 1433
+      targetPort: sql
