@@ -94,7 +94,7 @@ All in one resource group, `rg-greenbeltrelay` in UK South. Names start with the
 
 | Resource | Name | What it's for | Cost |
 |---|---|---|---|
-| App Service plan (Linux) | `greenbeltrelay-plan` | The machine the site runs on | B1: roughly £10 a month. F1: free, but sleeps when idle and has daily limits |
+| App Service plan (Linux) | `greenbeltrelay-plan` | The machine the site runs on | F1 (normally): free, but sleeps when idle and has daily limits. B1 (race weekend): roughly £10 a month while it's on |
 | App Service | `greenbeltrelay` | The site (API and React app) | included in the plan |
 | Azure SQL server and database | `greenbeltrelay-sql` / `greenbelt` | The data | free offer: a monthly allowance; it pauses rather than charges when used up |
 | Key Vault | `greenbeltrelay-kv` | The Google key | pennies (charged per 10,000 reads) |
@@ -125,8 +125,9 @@ Sign in to both CLIs first (`az login`, `gh auth login`), then from the reposito
 ./infra/deploy.ps1 -AdminEmail <organiser's address>
 ```
 
-It is safe to run again: Bicep only changes what differs from the file. Options: `-Sku F1` for the free plan,
-`-Name` for different resource names, `-GoogleSheetsKeyInVault` once the Google key is stored (see
+It is safe to run again: Bicep only changes what differs from the file. Options: `-Sku B1` for the paid plan (the
+default is the free F1, and the script sets the plan each time it runs, so pass `-Sku B1` if you run it during race
+weekend), `-Name` for different resource names, `-GoogleSheetsKeyInVault` once the Google key is stored (see
 [results-import.md](results-import.md#give-the-key-to-the-api)), `-SkipGitHub` to leave GitHub alone.
 
 Step 3 opens the database firewall to your computer's address for a moment (found with api.ipify.org) to create the
@@ -134,6 +135,19 @@ web app's database user, then closes it again.
 
 To remove everything: `az group delete --name rg-greenbeltrelay`. Key Vault keeps deleted vaults for 7 days, so
 reusing the same name within a week needs `az keyvault purge --name greenbeltrelay-kv` first.
+
+### Race weekend
+
+F1 is enough for the rest of the year, but not for race day: it sleeps when idle, stops for the day after 60 CPU
+minutes, and allows few live-update connections. Switch to B1 a day or two before the race and back afterwards. B1
+is charged by the hour, roughly £10 a month while it's on:
+
+```powershell
+az appservice plan update -g rg-greenbeltrelay -n greenbeltrelay-plan --sku B1
+az appservice plan update -g rg-greenbeltrelay -n greenbeltrelay-plan --sku F1
+```
+
+The switch takes a minute and restarts the site. Nobody stays signed out: the sign-in keys are in the database.
 
 ## Deploying
 

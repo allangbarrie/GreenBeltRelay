@@ -25,7 +25,9 @@ param(
     [string] $ResourceGroup = 'rg-greenbeltrelay',
     [string] $Location = 'uksouth',
     [string] $Name = 'greenbeltrelay',
-    [ValidateSet('F1', 'B1', 'B2')] [string] $Sku = 'B1',
+    # F1 is free and fine outside race weekend; scale up for the race (docs/production.md, "Race weekend"). Running
+    # this script sets the plan to -Sku, so pass -Sku B1 if you run it while the site is scaled up.
+    [ValidateSet('F1', 'B1', 'B2')] [string] $Sku = 'F1',
     [string] $GitHubRepo = 'allangbarrie/GreenBeltRelay',
     [switch] $GoogleSheetsKeyInVault,
     [switch] $SkipGitHub

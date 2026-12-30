@@ -16,7 +16,7 @@ param location string = resourceGroup().location
 
 @description('App Service plan size. B1 is the smallest paid size (always on, health checks). F1 is free but sleeps when idle, allows 60 CPU minutes a day and few live-update connections.')
 @allowed(['F1', 'B1', 'B2'])
-param appServiceSku string = 'B1'
+param appServiceSku string = 'F1'
 
 @description('Object ID of the person who administers the database and Key Vault (from `az ad signed-in-user show`).')
 param adminObjectId string
