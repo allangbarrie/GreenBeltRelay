@@ -30,6 +30,9 @@ param bootstrapAdminEmail string
 @description('GitHub repository (owner/name) whose deploy workflow may publish the app.')
 param githubRepo string = 'allangbarrie/GreenBeltRelay'
 
+@description('How GitHub names this repository in its deploy tokens (deploy.ps1 asks GitHub). Newer repositories use an "immutable" form with ID numbers, such as repo:owner@123/name@456, so a deleted and re-created repository of the same name can\'t deploy.')
+param githubSubjectPrefix string = 'repo:${githubRepo}'
+
 @description('Set to true once the Google service-account key is stored in Key Vault (see docs/results-import.md).')
 param googleSheetsKeyInVault bool = false
 
@@ -252,7 +255,7 @@ resource githubTrust 'Microsoft.ManagedIdentity/userAssignedIdentities/federated
   name: 'github-production'
   properties: {
     issuer: 'https://token.actions.githubusercontent.com'
-    subject: 'repo:${githubRepo}:environment:production'
+    subject: '${githubSubjectPrefix}:environment:production'
     audiences: ['api://AzureADTokenExchange']
   }
 }

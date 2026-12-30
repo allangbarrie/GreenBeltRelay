@@ -51,11 +51,19 @@ Write-Step "1. Resource group $ResourceGroup ($Location)"
 Invoke-Az group create --name $ResourceGroup --location $Location --tags app=greenbeltrelay -o none
 
 Write-Step '2. Resources from main.bicep (a few minutes the first time)'
+# The name GitHub puts in this repository's deploy tokens, which Azure must match exactly. Newer repositories use an
+# "immutable" form with ID numbers (repo:owner@123/name@456), so ask GitHub rather than guess.
+$subjectPrefix = "repo:$GitHubRepo"
+if (-not $SkipGitHub) {
+    $prefix = & gh api "repos/$GitHubRepo/actions/oidc/customization/sub" --jq '.sub_claim_prefix // empty'
+    if ($LASTEXITCODE -eq 0 -and $prefix) { $subjectPrefix = $prefix.Trim() }
+}
+Write-Host "GitHub deploy tokens name this repository: $subjectPrefix"
 $outputs = Invoke-Az deployment group create `
     --resource-group $ResourceGroup `
     --name "greenbeltrelay-$(Get-Date -Format yyyyMMdd-HHmmss)" `
     --template-file "$PSScriptRoot/main.bicep" `
-    --parameters name=$Name appServiceSku=$Sku githubRepo=$GitHubRepo `
+    --parameters name=$Name appServiceSku=$Sku githubRepo=$GitHubRepo githubSubjectPrefix=$subjectPrefix `
         adminObjectId=$($me.id) adminLogin=$($me.upn) bootstrapAdminEmail=$AdminEmail `
         googleSheetsKeyInVault=$($GoogleSheetsKeyInVault.IsPresent.ToString().ToLower()) `
     --query properties.outputs -o json | ConvertFrom-Json
