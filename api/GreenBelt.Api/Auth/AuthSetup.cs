@@ -110,13 +110,11 @@ public static class AuthSetup
         // Account emails (password resets, the first administrator's welcome). Identity calls IEmailSender; it picks
         // the message, and the transport sends it: written to the console in development, Azure Communication
         // Services in production once Email settings exist, otherwise nothing (with a warning in the log).
-        // Email:WriteToLog sends them to the log outside development too: only for a test copy of the site with no
-        // email service, such as the local Kubernetes cluster (deploy/k8s/local), never the real one.
         services.Configure<AppOptions>(config.GetSection("App"));
         services.Configure<EmailOptions>(config.GetSection("Email"));
         services.AddSingleton<AccountEmails>();
         services.AddTransient<IEmailSender<AppUser>, IdentityEmailSender>();
-        if (env.IsDevelopment() || config.GetValue<bool>("Email:WriteToLog"))
+        if (env.IsDevelopment())
         {
             services.AddSingleton<IEmailTransport, LoggingEmailTransport>();
         }
