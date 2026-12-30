@@ -109,7 +109,11 @@ How they trust each other, with no passwords anywhere:
   username or password to leak.
 - **GitHub deploys with a token, not a key.** Each workflow run asks GitHub for a signed token saying "this is the
   production environment of allangbarrie/GreenBeltRelay". The `greenbeltrelay-github` identity trusts exactly that
-  (a *federated credential*) and may publish to this one web app. Nothing secret is stored in GitHub.
+  (a *federated credential*) and may publish to this one web app. Nothing secret is stored in GitHub. GitHub now
+  names the repository by its ID numbers too (`repo:allangbarrie@51610478/GreenBeltRelay@1502371095`), so a
+  re-created repository with the same name couldn't deploy; `deploy.ps1` asks GitHub for the exact form. If a deploy
+  fails at "azure/login" with `AADSTS700213: No matching federated identity record`, the two have drifted apart:
+  run `deploy.ps1` again.
 - **The email connection string** is copied from the Communication Services resource into the app setting by the
   deployment itself, so it never passes through a person or the repository.
 
