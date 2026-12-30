@@ -85,7 +85,7 @@ out who has one.
 
 Sign-in cookies, password links and emailed codes are encrypted with keys that ASP.NET Core makes and rotates
 itself. They're kept in the database (the `DataProtectionKeys` table), so they survive restarts, new releases and
-moving to containers ([kubernetes.md](kubernetes.md)), where the disk starts empty each time.
+scaling between plans (F1 and B1), and every copy of the app uses the same keys.
 
 ## The Azure resources
 

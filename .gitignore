@@ -18,7 +18,6 @@ dist/
 .env.*
 !.env.example
 *service-account*.json
-deploy/k8s/**/*.env
 
 # Editors / OS
 .vscode/*
