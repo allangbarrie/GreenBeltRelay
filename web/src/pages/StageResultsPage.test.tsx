@@ -123,6 +123,25 @@ describe('StageResultsPage', () => {
     expect(cellsFor('Morgan Wright')).toMatchObject({ 'Pos.': '2', Behind: '+2:37', 'Cat. pos.': '1', 'Cat. behind': '' })
   })
 
+  it('shows the time behind the category leader when one category is chosen', async () => {
+    renderPage()
+    const user = userEvent.setup()
+    await user.selectOptions(screen.getByLabelText('Category'), 'V35 Women')
+
+    // Second overall, but leading the category: no gap, on wide screens or phones.
+    const cells = cellsFor('Morgan Wright')
+    expect(cells).toMatchObject({ 'Pos.': '2', Behind: '', 'Cat. pos.': '1', Bib: '61' })
+    expect(cells).not.toHaveProperty('Cat. behind')
+    expect(phoneLinesFor('Morgan Wright')).toEqual(['Team · 1st V35 Women', ''])
+    expect(screen.getByTitle('Time behind the V35 Women leader')).toHaveTextContent('Behind')
+
+    await user.selectOptions(screen.getByLabelText('Category'), 'V35 Men')
+    expect(cellsFor('Jordan Hall')).toMatchObject({ Behind: '+4:10' })
+
+    await user.selectOptions(screen.getByLabelText('Category'), 'All runners')
+    expect(cellsFor('Morgan Wright')).toMatchObject({ Behind: '+2:37', 'Cat. behind': '' })
+  })
+
   it('on phones, puts the team and category place under the runner, and the gap under the time', () => {
     renderPage()
     expect(phoneLinesFor('Jordan Hall')).toEqual(['Team · 2nd V35 Men', '+4:10'])
