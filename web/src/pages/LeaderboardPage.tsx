@@ -130,7 +130,7 @@ export function LeaderboardPage() {
                       {/* A team no longer eligible for the team results keeps its place, its name in grey. */}
                       <Link
                         to={`/teams/${row.teamId}/results`}
-                        className={row.notEligible ? 'team--out' : undefined}
+                        className={row.notEligible ? 'team-link team--out' : 'team-link'}
                         title={row.notEligible ? `No longer eligible for the team results: ${row.notEligible}` : undefined}
                       >
                         {row.team}
