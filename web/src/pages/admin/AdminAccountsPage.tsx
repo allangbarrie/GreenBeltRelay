@@ -51,7 +51,7 @@ export function AdminAccountsPage() {
       <FormAlert message={formError(setRole.error ?? deleteUser.error ?? sendInvites.error)} />
       {sendInvites.data && <InvitesSent result={sendInvites.data} />}
       <div className="table-wrap">
-        <table>
+        <table className="accounts">
           <thead>
             <tr>
               <th scope="col">Email</th>
@@ -68,7 +68,7 @@ export function AdminAccountsPage() {
               const isMe = user.id === me.data?.id
               return (
                 <tr key={user.id}>
-                  <td>
+                  <td className="accounts__email">
                     {user.email}
                     {isMe && <span className="badge">You</span>}
                     {user.lockedOut && (

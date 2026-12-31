@@ -750,6 +750,25 @@ td.wrap {
   white-space: normal;
 }
 
+/* Accounts: long email addresses wrap, so they don't push the row's buttons off the page. In narrower windows the
+   buttons wrap too, one under another. */
+.accounts__email {
+  min-width: 12rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 62rem) {
+  .accounts td.actions {
+    white-space: normal;
+  }
+
+  .accounts td.actions .button {
+    margin-block: 0.15rem;
+    white-space: nowrap;
+  }
+}
+
 .link-button {
   font: inherit;
   background: none;
