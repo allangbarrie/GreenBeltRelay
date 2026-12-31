@@ -93,7 +93,7 @@ export function StageResultsPage() {
                 {rows.map((row) => (
                   <tr key={row.teamId}>
                     <td className="num">{row.position}</td>
-                    <td className={`wrap-phone${row.noRunner ? ' muted' : ''}`}>
+                    <td className={`wrap${row.noRunner ? ' muted' : ''}`}>
                       {row.runner}
                       {/* Phones: the team, and the place within the category, under the name. */}
                       <span className="cell-sub">
@@ -101,7 +101,7 @@ export function StageResultsPage() {
                         {row.category && row.categoryPosition && ` · ${ordinal(row.categoryPosition)} ${row.category}`}
                       </span>
                     </td>
-                    <td className="hide-phone">{row.team}</td>
+                    <td className="wrap hide-phone">{row.team}</td>
                     <td className="num">
                       {formatDuration(row.countedTime)}
                       <ResultBadges row={row} penalties={penalties} />

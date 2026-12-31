@@ -214,7 +214,7 @@ function PreviewTable({ preview }: { preview: Preview }) {
                   <td className="num">{r.line}</td>
                   <td className="num">{r.stageNumber ?? r.stage}</td>
                   <td className="num">{r.bibNumber ?? r.bib}</td>
-                  <td>
+                  <td className="wrap">
                     {r.runner}
                     {r.team && <span className="muted small"> {r.team}</span>}
                   </td>
@@ -235,7 +235,7 @@ function PreviewTable({ preview }: { preview: Preview }) {
                       <span className="muted small"> was {r.currentDidNotFinish ? 'DNF' : r.currentTime ? formatDuration(r.currentTime) : 'no time'}</span>
                     )}
                   </td>
-                  <td className="small">{[r.error, ...r.notes].filter(Boolean).join(' ')}</td>
+                  <td className="small wrap">{[r.error, ...r.notes].filter(Boolean).join(' ')}</td>
                 </tr>
               ))}
             </tbody>
