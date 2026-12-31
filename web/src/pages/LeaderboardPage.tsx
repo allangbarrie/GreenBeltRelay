@@ -126,7 +126,7 @@ export function LeaderboardPage() {
                     <td>
                       <Movement now={row.position} before={row.previousPosition} />
                     </td>
-                    <td className="wrap-phone">
+                    <td className="wrap">
                       {/* A team no longer eligible for the team results keeps its place, its name in grey. */}
                       <Link
                         to={`/teams/${row.teamId}/results`}

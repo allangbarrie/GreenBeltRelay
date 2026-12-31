@@ -659,14 +659,22 @@ textarea {
   }
 }
 
-/* Tables on phones. Wide tables keep their key columns; the rest drop out (.hide-phone) and reappear as a small
-   second line inside a key cell (.cell-sub), so nothing is lost and nothing scrolls sideways. On wider screens
-   the second line is hidden, since its details have their own columns there. */
+/* Tables on phones and tablets. Wide tables keep their key columns; the rest drop out (.hide-phone) and reappear as
+   a small second line inside a key cell (.cell-sub), so nothing is lost and nothing scrolls sideways. On wider
+   screens the second line is hidden, since its details have their own columns there. */
 .cell-sub {
   display: none;
 }
 
-@media (max-width: 40rem) {
+/* Narrower laptop windows: closer columns, so the widest tables still fit. */
+@media (max-width: 62rem) {
+  th,
+  td {
+    padding-inline: 0.45rem;
+  }
+}
+
+@media (max-width: 56rem) {
   th,
   td {
     padding: 0.5rem 0.45rem;

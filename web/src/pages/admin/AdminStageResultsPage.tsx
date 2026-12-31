@@ -157,8 +157,8 @@ function ResultTable({ stageId, rows }: { stageId: number; rows: Schema<'StageRe
               <tr key={row.teamId}>
                 <td className="num">{row.position}</td>
                 <td className="num">{row.bibNumber ?? '—'}</td>
-                <td className={row.noRunner ? 'muted' : undefined}>{row.runner}</td>
-                <td>{row.team}</td>
+                <td className={`wrap${row.noRunner ? ' muted' : ''}`}>{row.runner}</td>
+                <td className="wrap">{row.team}</td>
                 {editing === row.teamId && row.bibNumber !== null ? (
                   <EditTimeCells stageId={stageId} row={row} bibNumber={row.bibNumber} onDone={() => setEditing(null)} />
                 ) : (
