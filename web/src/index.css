@@ -1448,6 +1448,17 @@ textarea.textarea--prose {
   color: var(--error-text);
 }
 
+/* Team names on the leaderboard: no underline until pointed at or tabbed to; their colour marks them as links. */
+.team-link {
+  text-decoration: none;
+}
+
+.team-link:hover,
+.team-link:focus-visible {
+  text-decoration: underline;
+  text-decoration-color: currentcolor;
+}
+
 /* A team still racing but no longer eligible for the team results: its name in grey (the leaderboard). */
 .team--out,
 a.team--out {
