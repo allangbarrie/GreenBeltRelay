@@ -9,7 +9,7 @@ public class TeamRulesTests
     static readonly TeamCategory Women = new() { Id = 2, Name = "Women", WomenOnly = true };
     static readonly TeamCategory Mixed = new() { Id = 3, Name = "Mixed", MinimumWomen = 2 };
     static readonly TeamCategory Veterans = new() { Id = 4, Name = "Veterans", MinimumAge = 35 };
-    static readonly TeamCategory SuperVets = new() { Id = 5, Name = "Super Vets", MinimumAge = 55 };
+    static readonly TeamCategory SuperVets = new() { Id = 5, Name = "Super Vets", MinimumAge = 45 };
 
     static TeamRules.Member Man(string name, int age = 0) => new(name, age == 0 ? "Senior Men" : $"V{age} Men", Sex.Male, age);
     static TeamRules.Member Woman(string name, int age = 0) => new(name, age == 0 ? "Senior Women" : $"V{age} Women", Sex.Female, age);
@@ -21,7 +21,7 @@ public class TeamRulesTests
         Assert.Equal("Women only, any age.", TeamRules.Describe(Women));
         Assert.Equal("At least 2 women, any age.", TeamRules.Describe(Mixed));
         Assert.Equal("Any sex, every runner V35 or older.", TeamRules.Describe(Veterans));
-        Assert.Equal("Any sex, every runner V55 or older.", TeamRules.Describe(SuperVets));
+        Assert.Equal("Any sex, every runner V45 or older.", TeamRules.Describe(SuperVets));
     }
 
     [Fact]
@@ -56,12 +56,12 @@ public class TeamRulesTests
     }
 
     [Fact]
-    public void Super_vet_teams_need_everyone_V55_or_older()
+    public void Super_vet_teams_need_everyone_V45_or_older()
     {
-        Assert.Empty(TeamRules.Check(SuperVets, [Man("Alex", 55), Woman("Jo", 65)]));
+        Assert.Empty(TeamRules.Check(SuperVets, [Man("Alex", 45), Woman("Jo", 55)]));
         Assert.Equal(
-            ["Super Vets teams need every runner to be V55 or older: Chris (V45 Men) is not."],
-            TeamRules.Check(SuperVets, [Man("Alex", 55), Man("Chris", 45)]));
+            ["Super Vets teams need every runner to be V45 or older: Chris (V35 Men) is not."],
+            TeamRules.Check(SuperVets, [Man("Alex", 45), Man("Chris", 35)]));
     }
 
     [Fact]

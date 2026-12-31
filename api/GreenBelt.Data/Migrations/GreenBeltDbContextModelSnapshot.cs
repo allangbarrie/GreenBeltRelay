@@ -600,7 +600,7 @@ namespace GreenBelt.Data.Migrations
                         new
                         {
                             Id = 5,
-                            MinimumAge = 55,
+                            MinimumAge = 45,
                             MinimumWomen = 0,
                             Name = "Super Vets",
                             WomenOnly = false

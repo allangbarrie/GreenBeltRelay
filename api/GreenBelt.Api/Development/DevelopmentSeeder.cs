@@ -52,7 +52,7 @@ public static class DevelopmentSeeder
     {
         2 => [2, 4, 6, 8, 10],        // Women
         4 => [3, 4, 5, 6, 7, 8, 9, 10], // Veterans: V35 or older
-        5 => [7, 8, 9, 10],            // Super Vets: V55 or older
+        5 => [5, 6, 7, 8, 9, 10],     // Super Vets: V45 or older
         _ => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
     };
 

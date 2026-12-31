@@ -85,7 +85,7 @@ public class GreenBeltDbContext(DbContextOptions<GreenBeltDbContext> options)
                 new TeamCategory { Id = 2, Name = "Women", WomenOnly = true },         // women only, any age
                 new TeamCategory { Id = 3, Name = "Mixed", MinimumWomen = 2 },         // any age, at least 2 women
                 new TeamCategory { Id = 4, Name = "Veterans", MinimumAge = 35 },       // any sex, all in a V category
-                new TeamCategory { Id = 5, Name = "Super Vets", MinimumAge = 55 });    // any sex, all V55 or older
+                new TeamCategory { Id = 5, Name = "Super Vets", MinimumAge = 45 });    // any sex, all V45 or older
         });
 
         builder.Entity<Team>(e =>

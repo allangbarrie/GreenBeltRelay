@@ -11,7 +11,7 @@ public static class TeamRules
     /// <summary>A runner as the rules see them.</summary>
     public record Member(string Name, string Category, Sex Sex, int MinimumAge);
 
-    /// <summary>The rule in words, e.g. "Any sex, every runner V55 or older."</summary>
+    /// <summary>The rule in words, e.g. "Any sex, every runner V45 or older."</summary>
     public static string Describe(TeamCategory category)
     {
         var who = category.WomenOnly ? "Women only"

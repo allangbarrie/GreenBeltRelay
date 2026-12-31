@@ -15,6 +15,6 @@ public class TeamCategory
     /// <summary>At least this many runners must be women (0 for no rule).</summary>
     public int MinimumWomen { get; set; }
 
-    /// <summary>Every runner must be in a category for this age or older, e.g. 55 for V55 (0 for no rule).</summary>
+    /// <summary>Every runner must be in a category for this age or older, e.g. 45 for V45 (0 for no rule).</summary>
     public int MinimumAge { get; set; }
 }

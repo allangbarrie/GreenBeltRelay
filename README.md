@@ -110,7 +110,7 @@ React app affected by the change. Commit both generated files with the API chang
   | Women | Women only, any age |
   | Mixed | Any age, at least 2 women |
   | Veterans | Any sex, every runner in a V category (V35 or older) |
-  | Super Vets | Any sex, every runner V55 or older |
+  | Super Vets | Any sex, every runner V45 or older |
 
   These aren't enforced, because a team's line-up changes up to race day. The team page shows a gentle warning when
   the runners don't fit, and the rule shows as a hint when choosing a category. The rules are stored as data on each
