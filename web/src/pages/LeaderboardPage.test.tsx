@@ -76,6 +76,40 @@ describe('LeaderboardPage', () => {
     expect(screen.getByRole('link', { name: 'Riverside Runners' })).not.toHaveClass('team--out')
   })
 
+  it('shows the time behind the category leader when one category is chosen', async () => {
+    vi.mocked(useCurrentEvent).mockReturnValue({ data: { id: 1, name: 'Relay 2027', year: 2027, startDate: '2027-05-15' }, isPending: false, isError: false } as never)
+    vi.mocked(useLeaderboard).mockReturnValue({
+      data: {
+        ...board,
+        rows: [
+          row({ teamId: 1, team: 'Riverside Runners', teamCategory: 'Open' }),
+          row({ teamId: 2, team: 'Hilltop Harriers', position: 2, behindLeader: '00:03:10' }),
+          row({ teamId: 3, team: 'Canal Path AC', position: 3, categoryPosition: 2, behindLeader: '00:05:00', behindCategoryLeader: '00:01:50' }),
+        ],
+      },
+      isPending: false,
+      isError: false,
+      isPlaceholderData: false,
+    } as never)
+    render(<RouterProvider router={createMemoryRouter([{ path: '/leaderboard', element: <LeaderboardPage /> }], { initialEntries: ['/leaderboard'] })} />)
+    const rowOf = (team: string) => screen.getByRole('link', { name: team }).closest('tr')!
+
+    // All teams: behind the race leader, with the category gap in its own column.
+    expect(rowOf('Canal Path AC')).toHaveTextContent('+5:00')
+    expect(rowOf('Canal Path AC')).toHaveTextContent('+1:50')
+
+    const user = userEvent.setup()
+    await user.selectOptions(screen.getByLabelText('Category'), 'Mixed')
+    expect(rowOf('Hilltop Harriers')).not.toHaveTextContent('+') // leads the category
+    expect(rowOf('Canal Path AC')).toHaveTextContent('+1:50')
+    expect(rowOf('Canal Path AC')).not.toHaveTextContent('+5:00')
+    expect(screen.getByTitle('Time behind the Mixed leader')).toHaveTextContent('Behind')
+    expect(screen.queryByText('Cat. behind')).not.toBeInTheDocument()
+
+    await user.selectOptions(screen.getByLabelText('Category'), 'All teams')
+    expect(rowOf('Canal Path AC')).toHaveTextContent('+5:00')
+  })
+
   it('puts an earlier stage in the address so the view can be shared', async () => {
     const router = setup()
     await userEvent.setup().selectOptions(screen.getByLabelText('After stage'), '2')
