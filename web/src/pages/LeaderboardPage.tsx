@@ -27,6 +27,9 @@ export function LeaderboardPage() {
   const { afterStage, stagesWithResults, rows: allRows } = board.data
   const categories = [...new Set(allRows.map((r) => r.teamCategory))].sort()
   const rows = allRows.filter((r) => !category || r.teamCategory === category)
+  // One category on its own: the gap that matters is to that category's leader, so "Behind" shows that instead of the
+  // race leader's (and "Cat. behind" would only repeat it).
+  const gapOf = (r: (typeof rows)[number]) => formatGap(category ? r.behindCategoryLeader : r.behindLeader)
   const stageName = stagesWithResults.find((s) => s.number === afterStage)?.name
   const favouriteRow = favourite && rows.find((r) => r.teamId === favourite.id)
 
@@ -97,7 +100,7 @@ export function LeaderboardPage() {
                     Total
                   </th>
                   <th scope="col" className="num hide-phone">
-                    Behind
+                    {category ? <abbr title={`Time behind the ${category} leader`}>Behind</abbr> : 'Behind'}
                   </th>
                   <th scope="col" className="group-start hide-phone">
                     Category
@@ -105,9 +108,11 @@ export function LeaderboardPage() {
                   <th scope="col" className="num hide-phone">
                     <abbr title="Position in category">Cat. pos.</abbr>
                   </th>
-                  <th scope="col" className="num hide-phone">
-                    <abbr title="Time behind the category leader">Cat. behind</abbr>
-                  </th>
+                  {!category && (
+                    <th scope="col" className="num hide-phone">
+                      <abbr title="Time behind the category leader">Cat. behind</abbr>
+                    </th>
+                  )}
                 </tr>
               </thead>
               <tbody>
@@ -145,12 +150,12 @@ export function LeaderboardPage() {
                           No time for stage {row.missingStages.join(', ')}
                         </span>
                       )}
-                      <span className="cell-sub">{formatGap(row.behindLeader)}</span>
+                      <span className="cell-sub">{gapOf(row)}</span>
                     </td>
-                    <td className="num muted hide-phone">{formatGap(row.behindLeader)}</td>
+                    <td className="num muted hide-phone">{gapOf(row)}</td>
                     <td className="group-start hide-phone">{row.teamCategory}</td>
                     <td className="num hide-phone">{row.categoryPosition ?? '—'}</td>
-                    <td className="num muted hide-phone">{formatGap(row.behindCategoryLeader)}</td>
+                    {!category && <td className="num muted hide-phone">{formatGap(row.behindCategoryLeader)}</td>}
                   </tr>
                 ))}
               </tbody>
