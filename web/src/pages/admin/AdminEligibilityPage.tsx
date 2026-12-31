@@ -62,7 +62,7 @@ function EligibilityLists({ eventId, teams }: { eventId: number; teams: TeamElig
       {allowed.length === 0 ? <p>None.</p> : <TeamList teams={allowed} decide={decide} />}
 
       <h2>Rule out another team</h2>
-      <RuleOut eventId={eventId} ruledOut={teams.filter((t) => t.decision === 'NotEligible').map((t) => t.teamId)} decide={decide} />
+      <RuleOut eventId={eventId} ruledOut={out.map((t) => t.teamId)} decide={decide} />
     </>
   )
 }
@@ -101,7 +101,10 @@ function TeamCard({ team: t, decide }: { team: TeamEligibility; decide: Decide }
         </ul>
       )}
 
+      {/* A result already rules this team out, so its substitutions need no decision. (Correct the result, and it goes
+          back to "To decide" if it has any.) */}
       {t.decision === 'None' ? (
+        t.out === null &&
         t.toDecide.length > 0 && (
           <form
             className="correction__actions"

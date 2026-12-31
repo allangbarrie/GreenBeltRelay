@@ -78,6 +78,22 @@ describe('AdminEligibilityPage', () => {
     expect(mutate).toHaveBeenCalledWith({ teamId: 7, decision: 'None', note: undefined })
   })
 
+  it('asks for no decision on a team a result already rules out', async () => {
+    const substitution = 'Sam Sample (bib 31) ran stage 14 without running a Saturday stage'
+    setup([{ ...base, out: 'Alex Smith (bib 45) didn’t finish stage 3', notEligible: 'Alex Smith (bib 45) didn’t finish stage 3' }])
+    expect(screen.getByText('No substitutions waiting.')).toBeInTheDocument()
+    expect(screen.getByText(substitution)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Canal Path AC/ })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Reason for Canal Path AC')).not.toBeInTheDocument()
+    expect(within(screen.getByLabelText('Team')).queryByRole('option', { name: 'Canal Path AC' })).not.toBeInTheDocument()
+  })
+
+  it('still lets a decision made on such a team be taken back', async () => {
+    const mutate = setup([{ ...base, out: 'Alex Smith (bib 45) didn’t finish stage 3', decision: 'NotEligible', note: 'DNF', notEligible: 'DNF' }])
+    await userEvent.click(screen.getByRole('button', { name: /^Take back ?the decision on Canal/ }))
+    expect(mutate).toHaveBeenCalledWith({ teamId: 7, decision: 'None', note: undefined })
+  })
+
   it('rules out another team for a reason the results don’t show', async () => {
     const mutate = setup([{ ...base, decision: 'NotEligible', note: 'Not an injury', notEligible: 'Not an injury' }])
     const select = screen.getByLabelText('Team')
