@@ -18,7 +18,7 @@ public class TeamCategoryTests(ApiFactory factory)
                 new TeamCategoryDto(2, "Women", "Women only, any age."),
                 new TeamCategoryDto(3, "Mixed", "At least 2 women, any age."),
                 new TeamCategoryDto(4, "Veterans", "Any sex, every runner V35 or older."),
-                new TeamCategoryDto(5, "Super Vets", "Any sex, every runner V55 or older."),
+                new TeamCategoryDto(5, "Super Vets", "Any sex, every runner V45 or older."),
             ],
             categories);
     }
