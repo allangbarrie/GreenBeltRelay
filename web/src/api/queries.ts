@@ -711,7 +711,7 @@ export function useEligibility(eventId: number | undefined, enabled = true) {
 
 /** How many teams have substitutions waiting for a decision. */
 export function waitingForDecision(teams: Schema<'TeamEligibilityDto'>[] | undefined) {
-  return teams?.filter((t) => t.toDecide.length > 0 && t.decision === 'None').length ?? 0
+  return teams?.filter((t) => t.notEligible === null && t.toDecide.length > 0 && t.decision === 'None').length ?? 0
 }
 
 export function useDecideEligibility(eventId: number) {
