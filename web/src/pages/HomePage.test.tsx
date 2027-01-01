@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Schema } from '../api/client'
@@ -63,6 +63,18 @@ describe('HomePage', () => {
     setup()
     const map = screen.getByRole('img', { name: /^Map of the 22 stages.*Bushy Park\. 14 of 22 stages have results\. Stage 15, from Place 15, is next\./ })
     expect(map.querySelectorAll('.route__run')).toHaveLength(14)
+  })
+
+  it('ends stage 14 at Davy Down, filled in once its results are in', () => {
+    setup()
+    const davyDown = () => screen.getByText('Davy Down').closest('g')
+    expect(davyDown()).toHaveClass('route__stage--done')
+    expect(davyDown()).toHaveTextContent(/^Davy Down$/) // no number
+    expect(screen.getByRole('img', { name: /Stage 14 ends at Davy Down, and stage 15 starts on the other side/ })).toBeInTheDocument()
+    cleanup()
+
+    setup(board(13))
+    expect(davyDown()).not.toHaveClass('route__stage--done')
   })
 
   it('names no leader and no next stage before the race', () => {

@@ -1,6 +1,6 @@
 import type { Schema } from '../api/client'
 import type { StageState } from '../lib/progress'
-import { crossing, FINISH, finishPoint, onCrossing, routeStarts, stagePaths, wholeRoute } from '../lib/route'
+import { crossing, CROSSING_END, crossingEnd, FINISH, finishPoint, onCrossing, routeStarts, stagePaths, transferPath, wholeRoute } from '../lib/route'
 
 /**
  * The stages in a loop around London, filling in as results arrive. One picture to a screen reader, described in a
@@ -9,12 +9,14 @@ import { crossing, FINISH, finishPoint, onCrossing, routeStarts, stagePaths, who
 export function RouteMap({ stages, states }: { stages: Schema<'StageDto'>[]; states: Map<number, StageState> }) {
   const ordered = [...stages].sort((a, b) => a.number - b.number)
   return (
-    <svg className="route" viewBox="-14 0 914 630" role="img" aria-label={`${describe(ordered, states)} A bridge marks the Dartford Crossing.`}>
+    <svg className="route" viewBox="-14 0 914 630" role="img" aria-label={`${describe(ordered, states)} Stage 14 ends at ${CROSSING_END}, and stage 15 starts on the other side of the Dartford Crossing.`}>
       <path className="route__band" d={wholeRoute} />
       <River />
-      <path className="route__ahead" d={wholeRoute} />
+      {/* No line over the bridge: nobody runs across it. */}
+      <path className="route__ahead" d={stagePaths.join('')} />
       {ordered.map((stage, i) => states.get(stage.number) === 'done' && <path key={stage.id} className="route__run" d={stagePaths[i]} />)}
       <Bridge />
+      <CrossingEnd done={states.get(14) === 'done'} />
       {ordered.map((stage, i) => {
         const { x, y, label } = routeStarts[i]
         const state = states.get(stage.number) ?? 'todo'
@@ -45,6 +47,8 @@ export function MiniRouteMap({ stages, states }: { stages: Schema<'StageDto'>[];
       <path className="route__band" d={wholeRoute} />
       <path className="route__ahead" d={wholeRoute} />
       {ordered.map((stage, i) => states.get(stage.number) === 'done' && <path key={stage.id} className="route__run" d={stagePaths[i]} />)}
+      {/* Too small for the bridge, so the line carries on over it rather than leaving a gap. */}
+      {states.get(14) === 'done' && <path className="route__run" d={transferPath} />}
       <g className="route__finish">
         <circle cx={finishPoint.x} cy={finishPoint.y} r={24} />
       </g>
@@ -69,6 +73,19 @@ function describe(stages: Schema<'StageDto'>[], states: Map<number, StageState>)
     .join(' ')
 }
 
+/** Davy Down, where stage 14 ends: a circle like the stages' own, without a number. */
+function CrossingEnd({ done }: { done: boolean }) {
+  const { x, y } = crossingEnd
+  return (
+    <g className={`route__stage route__stage--${done ? 'done' : 'todo'}`}>
+      <circle cx={x} cy={y} r={14} />
+      <text className="route__name" x={x + 38} y={y + 6}>
+        {CROSSING_END}
+      </text>
+    </g>
+  )
+}
+
 /** A chequered flag in a circle. */
 function Finish() {
   const { x, y } = finishPoint
@@ -85,8 +102,8 @@ function Finish() {
   )
 }
 
-// The Queen Elizabeth II Bridge at Dartford, seen at an angle: the race runs along its deck, between the two edges, with
-// the Thames beneath. Two tall towers carry the cables, which fan out to the far edge.
+// The Queen Elizabeth II Bridge at Dartford, seen at an angle, with the Thames beneath. It joins the end of stage 14
+// to the start of stage 15, but the race doesn't run over it, so its deck is empty. Two tall towers carry the cables, which fan out to the far edge.
 const TOWERS = [-15, 15]
 const DECK = 37
 const FAR_EDGE = -8
@@ -105,7 +122,7 @@ const cables = TOWERS.flatMap((tower) =>
   ),
 ).join('')
 
-/** The Thames, and the bridge's roadway over it. Drawn under the route, so the race crosses on top. */
+/** The Thames, and the bridge's roadway over it. */
 function River() {
   const { x, y } = crossing
   return (

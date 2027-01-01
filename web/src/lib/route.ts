@@ -4,6 +4,13 @@
 /** Where the last stage ends. Each stage's own name is where it starts. */
 export const FINISH = 'Bushy Park'
 
+/**
+ * Where stage 14 ends. Nobody can run over the Dartford Crossing, so the race stops here, north of the Thames, and stage
+ * 15 starts again on the other side. Every other stage ends where the next one starts.
+ */
+export const CROSSING_END = 'Davy Down'
+const CROSSING_STAGE = 13 // stage 14, counting from 0
+
 interface Place {
   lat: number
   lon: number
@@ -34,9 +41,8 @@ const places: Place[] = [
   { lat: 51.695, lon: 0.195, label: ABOVE }, // Toot Hill
   { lat: 51.692, lon: 0.315 }, // Blackmore
   { lat: 51.6, lon: 0.325 }, // Thorndon Park
-  // These two are moved apart, east and west, so the bridge between them slopes and the race is seen to go over it.
-  { lat: 51.538, lon: 0.34 }, // Cranham
-  { lat: 51.445, lon: 0.179 }, // Stone Lodge
+  { lat: 51.56, lon: 0.27 }, // Cranham
+  { lat: 51.427, lon: 0.182 }, // Stone Lodge: a little south-west of its true place, to leave room for the bridge
   { lat: 51.36, lon: 0.19 }, // Lullingstone Park
   { lat: 51.295, lon: 0.03 }, // Tatsfield
   { lat: 51.265, lon: -0.15, label: ABOVE }, // Merstham
@@ -57,10 +63,14 @@ export interface Point {
 const SCALE = 900
 // At London's latitude a degree of longitude is about 0.62 as long as a degree of latitude.
 const LON_SQUASH = 0.6225
-const starts: Point[] = places.map(({ lat, lon }) => ({
+const plot = ({ lat, lon }: Place): Point => ({
   x: (lon + 0.735) * LON_SQUASH * SCALE + 150,
   y: (51.785 - lat) * SCALE + 70,
-}))
+})
+const starts = places.map(plot)
+
+/** Davy Down, a little north-east of its true place so the bridge beyond it slopes. */
+export const crossingEnd = plot({ lat: 51.516, lon: 0.34 })
 
 /** Bushy Park is next to Hampton Court, so the finish is drawn a little further east to keep both readable. */
 export const finishPoint: Point = { x: starts[0].x + 54, y: starts[0].y - 2 }
@@ -82,37 +92,42 @@ function labelFor(point: Point, place: Place): Label {
 
 export const routeStarts = starts.map((point, i) => ({ ...point, label: labelFor(point, places[i]) }))
 
-/** Stage 14 crosses the Thames by the Dartford Crossing, drawn as a straight bridge between its two ends. */
-const CROSSING_STAGE = 13 // counting from 0
-
-const line: Point[] = [...starts, finishPoint]
+/** Every point the map's line passes through: the starts, with Davy Down after stage 14's, then the finish. */
+const line: Point[] = [...starts.slice(0, CROSSING_STAGE + 1), crossingEnd, ...starts.slice(CROSSING_STAGE + 1), finishPoint]
+const TRANSFER = CROSSING_STAGE + 1 // the piece of line from Davy Down to Stone Lodge, which nobody runs
 const at = (i: number) => line[Math.max(0, Math.min(line.length - 1, i))]
 const n = (value: number) => value.toFixed(1)
 
-/** One stage's stretch of line, as an SVG curve from its start to the next stage's (a Catmull-Rom spline). */
+/** One piece of the line, as an SVG curve from a point to the next (a Catmull-Rom spline). */
 function curve(i: number): string {
   const [before, from, to, after] = [at(i - 1), at(i), at(i + 1), at(i + 2)]
-  if (i === CROSSING_STAGE) return `L${n(to.x)} ${n(to.y)}`
+  if (i === TRANSFER) return `L${n(to.x)} ${n(to.y)}`
   // The last stage passes below Hampton Court rather than through it.
-  if (i === starts.length - 1) return `C${n(from.x + 24)} ${n(from.y + 24)} ${n(to.x - 22)} ${n(to.y + 44)} ${n(to.x)} ${n(to.y)}`
+  if (i === line.length - 2) return `C${n(from.x + 24)} ${n(from.y + 24)} ${n(to.x - 22)} ${n(to.y + 44)} ${n(to.x)} ${n(to.y)}`
   return (
     `C${n(from.x + (to.x - before.x) / 6)} ${n(from.y + (to.y - before.y) / 6)} ` +
     `${n(to.x - (after.x - from.x) / 6)} ${n(to.y - (after.y - from.y) / 6)} ${n(to.x)} ${n(to.y)}`
   )
 }
 
+const pieces = line.slice(0, -1).map((from, i) => `M${n(from.x)} ${n(from.y)}${curve(i)}`)
+
 /** Each stage's own piece of the line, so a stage with results can be drawn solid. */
-export const stagePaths = starts.map((from, i) => `M${n(from.x)} ${n(from.y)}${curve(i)}`)
+export const stagePaths = pieces.filter((_, i) => i !== TRANSFER)
 
-export const wholeRoute = `M${n(starts[0].x)} ${n(starts[0].y)}${starts.map((_, i) => curve(i)).join('')}`
+/** The trip over the bridge between stages 14 and 15. */
+export const transferPath = pieces[TRANSFER]
 
-const [north, south] = [starts[CROSSING_STAGE], starts[CROSSING_STAGE + 1]]
+/** The whole loop, the bridge included. */
+export const wholeRoute = `M${n(line[0].x)} ${n(line[0].y)}${pieces.map((_, i) => curve(i)).join('')}`
 
-/** The middle of the bridge: halfway between the starts of stages 14 and 15. */
-export const crossing: Point = { x: (north.x + south.x) / 2, y: (north.y + south.y) / 2 }
+const stoneLodge = starts[CROSSING_STAGE + 1]
 
-/** A point on the stage's line across the bridge, by how far east of the middle it is. */
+/** The middle of the bridge: halfway between Davy Down and Stone Lodge. */
+export const crossing: Point = { x: (crossingEnd.x + stoneLodge.x) / 2, y: (crossingEnd.y + stoneLodge.y) / 2 }
+
+/** A point on the bridge, by how far east of the middle it is. */
 export const onCrossing = (east: number): Point => ({
   x: crossing.x + east,
-  y: crossing.y + (east * (north.y - south.y)) / (north.x - south.x),
+  y: crossing.y + (east * (crossingEnd.y - stoneLodge.y)) / (crossingEnd.x - stoneLodge.x),
 })
