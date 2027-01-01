@@ -1,6 +1,6 @@
 import type { Schema } from '../api/client'
 import type { StageState } from '../lib/progress'
-import { crossing, FINISH, finishPoint, routeStarts, stagePaths, wholeRoute } from '../lib/route'
+import { crossing, CROSSING_END, crossingEnd, FINISH, finishPoint, onCrossing, routeStarts, stagePaths, transferPath, wholeRoute } from '../lib/route'
 
 /**
  * The stages in a loop around London, filling in as results arrive. One picture to a screen reader, described in a
@@ -9,11 +9,14 @@ import { crossing, FINISH, finishPoint, routeStarts, stagePaths, wholeRoute } fr
 export function RouteMap({ stages, states }: { stages: Schema<'StageDto'>[]; states: Map<number, StageState> }) {
   const ordered = [...stages].sort((a, b) => a.number - b.number)
   return (
-    <svg className="route" viewBox="-14 0 914 630" role="img" aria-label={`${describe(ordered, states)} A bridge marks the Dartford Crossing.`}>
+    <svg className="route" viewBox="-14 0 914 630" role="img" aria-label={`${describe(ordered, states)} Stage 14 ends at ${CROSSING_END}, and stage 15 starts on the other side of the Dartford Crossing.`}>
       <path className="route__band" d={wholeRoute} />
-      <path className="route__ahead" d={wholeRoute} />
+      <River />
+      {/* No line over the bridge: nobody runs across it. */}
+      <path className="route__ahead" d={stagePaths.join('')} />
       {ordered.map((stage, i) => states.get(stage.number) === 'done' && <path key={stage.id} className="route__run" d={stagePaths[i]} />)}
       <Bridge />
+      <CrossingEnd done={states.get(14) === 'done'} />
       {ordered.map((stage, i) => {
         const { x, y, label } = routeStarts[i]
         const state = states.get(stage.number) ?? 'todo'
@@ -44,6 +47,8 @@ export function MiniRouteMap({ stages, states }: { stages: Schema<'StageDto'>[];
       <path className="route__band" d={wholeRoute} />
       <path className="route__ahead" d={wholeRoute} />
       {ordered.map((stage, i) => states.get(stage.number) === 'done' && <path key={stage.id} className="route__run" d={stagePaths[i]} />)}
+      {/* Too small for the bridge, so the line carries on over it rather than leaving a gap. */}
+      {states.get(14) === 'done' && <path className="route__run" d={transferPath} />}
       <g className="route__finish">
         <circle cx={finishPoint.x} cy={finishPoint.y} r={24} />
       </g>
@@ -68,6 +73,22 @@ function describe(stages: Schema<'StageDto'>[], states: Map<number, StageState>)
     .join(' ')
 }
 
+/** Davy Down, where stage 14 ends: a circle like the stages' own, with "End" in place of a number. */
+function CrossingEnd({ done }: { done: boolean }) {
+  const { x, y } = crossingEnd
+  return (
+    <g className={`route__stage route__stage--${done ? 'done' : 'todo'}`}>
+      <circle cx={x} cy={y} r={14} />
+      <text className="route__number route__number--end" x={x} y={y + 4} textAnchor="middle">
+        End
+      </text>
+      <text className="route__name" x={x + 38} y={y + 6}>
+        {CROSSING_END}
+      </text>
+    </g>
+  )
+}
+
 /** A chequered flag in a circle. */
 function Finish() {
   const { x, y } = finishPoint
@@ -84,29 +105,54 @@ function Finish() {
   )
 }
 
-// The Queen Elizabeth II Bridge at Dartford: two tall towers, cables fanning out to a gently arched deck, the Thames.
-const TOWERS = [-21, 21]
-const deckY = (x: number) => crossing.y + 5 * ((x - crossing.x) / 54) ** 2
+// The Queen Elizabeth II Bridge at Dartford, seen at an angle, with the Thames beneath. It joins the end of stage 14
+// to the start of stage 15, but the race doesn't run over it, so its deck is empty. Two tall towers carry the cables, which fan out to the far edge.
+const TOWERS = [-12.5, 12.5]
+const DECK = 31 // half its length, measured east to west
+const ARCH = 8 // how far the middle of the deck rises
+const FAR_EDGE = -6.5
+const NEAR_EDGE = 7.5
+/** A point along the middle of the arched deck, by how far east of the bridge's middle it is. */
+const onDeck = (east: number) => {
+  const { x, y } = onCrossing(east)
+  return { x, y: y - ARCH * (1 - (east / DECK) ** 2) }
+}
+/** The deck's curve, moved up or down for its two edges. */
+const edge = (dy: number) => {
+  const [west, middle, east] = [onCrossing(-DECK), crossing, onCrossing(DECK)]
+  return `M${west.x} ${west.y + dy}Q${middle.x} ${middle.y - 2 * ARCH + dy} ${east.x} ${east.y + dy}`
+}
 const cables = TOWERS.flatMap((tower) =>
-  [7, 14, 21, 28].flatMap((reach) =>
+  [6, 12, 18].flatMap((reach) =>
     [-1, 1]
       // Between the towers the cables meet in the middle; on the outside they reach further.
-      .filter((side) => reach <= 21 || side * tower > 0)
+      .filter((side) => reach <= 12 || side * tower > 0)
       .map((side) => {
-        const foot = crossing.x + tower + side * reach
-        return `M${crossing.x + tower} ${crossing.y - 36 + reach * 0.35}L${foot} ${deckY(foot)}`
+        const top = onDeck(tower)
+        const foot = onDeck(tower + side * reach)
+        return `M${top.x} ${top.y - 37 + reach * 0.4}L${foot.x} ${foot.y + FAR_EDGE}`
       }),
   ),
 ).join('')
 
-function Bridge() {
+/** The Thames, and the bridge's roadway over it. */
+function River() {
   const { x, y } = crossing
   return (
+    <>
+      <path className="route__river" d={`M${x - 100} ${y - 16}C${x - 65} ${y - 34} ${x - 40} ${y - 4} ${x} ${y}S${x + 65} ${y + 14} ${x + 100} ${y - 4}`} />
+      <path className="route__deck" d={edge(0)} />
+    </>
+  )
+}
+
+function Bridge() {
+  const towers = TOWERS.map(onDeck)
+  return (
     <g className="route__bridge">
-      <path strokeWidth={1.3} d={cables} />
-      <path strokeWidth={4} d={TOWERS.map((tower) => `M${x + tower} ${y - 38}V${y + 14}`).join('')} />
-      <path strokeWidth={4} d={`M${x - 54} ${y + 5}Q${x} ${y - 5} ${x + 54} ${y + 5}`} />
-      <path className="route__water" strokeWidth={2} d={`M${x - 52} ${y + 16}q6.5 -5 13 0${'t13 0'.repeat(7)}`} />
+      <path strokeWidth={1.1} d={cables} />
+      <path strokeWidth={3.5} d={towers.map(({ x, y }) => `M${x} ${y - 39}V${y + FAR_EDGE}M${x} ${y + NEAR_EDGE}v9`).join('')} />
+      <path strokeWidth={2.2} d={edge(FAR_EDGE) + edge(NEAR_EDGE)} />
     </g>
   )
 }
