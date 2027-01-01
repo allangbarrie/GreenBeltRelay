@@ -2,8 +2,14 @@ using System.Net;
 using System.Net.Http.Json;
 using GreenBelt.Api.Contracts;
 using GreenBelt.Api.Development;
+using GreenBelt.Api.Usage;
+using GreenBelt.Data;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace GreenBelt.Tests.Api;
 
@@ -134,5 +140,63 @@ public class UsageTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.Unauthorized, (await factory.CreateClient().GetAsync("/api/usage")).StatusCode);
         var captain = await factory.SignedInClientAsync(DevelopmentSeeder.CaptainEmail);
         Assert.Equal(HttpStatusCode.Forbidden, (await captain.GetAsync("/api/usage")).StatusCode);
+    }
+
+    /// <summary>Shuts down the way the live site does: the app is asked to stop, and app.Run() stops everything once.</summary>
+    [Fact]
+    public async Task Counts_not_yet_saved_are_saved_when_the_app_shuts_down()
+    {
+        await using var app = factory.WithWebHostBuilder(_ => { }); // its own app, so the shared one keeps running
+        var client = app.CreateClient();
+        var before = await SavedViewsAsync("/privacy");
+
+        Assert.Equal(HttpStatusCode.NoContent, await ViewAsync(client, "/privacy"));
+        Assert.Equal(before, await SavedViewsAsync("/privacy")); // only in memory so far
+
+        var lifetime = app.Services.GetRequiredService<IHostApplicationLifetime>();
+        var stopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var registration = lifetime.ApplicationStopped.Register(() => stopped.SetResult());
+        lifetime.StopApplication();
+        await stopped.Task.WaitAsync(TimeSpan.FromSeconds(30));
+
+        Assert.Equal(before + 1, await SavedViewsAsync("/privacy"));
+    }
+
+    /// <summary>
+    /// WebApplicationFactory and app.Run() both stop the app, and whichever finishes first disposes its services.
+    /// The other must not then try to save with them.
+    /// </summary>
+    [Fact]
+    public async Task Stopping_twice_saves_only_once()
+    {
+        factory.CreateClient(); // makes sure the database exists
+        var services = new ServiceCollection()
+            .AddDbContext<GreenBeltDbContext>(o => o.UseSqlServer(ApiFactory.ConnectionString))
+            .BuildServiceProvider();
+        var logger = new RecordingLogger();
+        using var flusher = new UsageFlusher(new UsageTracker(TimeProvider.System), services.GetRequiredService<IServiceScopeFactory>(), logger);
+
+        await flusher.StopAsync(CancellationToken.None);
+        await services.DisposeAsync();
+        await flusher.StopAsync(CancellationToken.None);
+
+        Assert.Empty(logger.Messages);
+    }
+
+    /// <summary>Views of a page in the database, leaving out any still in memory.</summary>
+    static async Task<int> SavedViewsAsync(string path)
+    {
+        await using var db = new GreenBeltDbContext(new DbContextOptionsBuilder<GreenBeltDbContext>().UseSqlServer(ApiFactory.ConnectionString).Options);
+        return await db.PageViewCounts.Where(p => p.Path == path).SumAsync(p => p.Views);
+    }
+
+    sealed class RecordingLogger : ILogger<UsageFlusher>
+    {
+        public List<string> Messages { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            Messages.Add($"{formatter(state, exception)}: {exception?.Message}");
     }
 }
