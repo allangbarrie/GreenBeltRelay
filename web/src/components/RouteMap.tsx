@@ -104,20 +104,30 @@ function Finish() {
 
 // The Queen Elizabeth II Bridge at Dartford, seen at an angle, with the Thames beneath. It joins the end of stage 14
 // to the start of stage 15, but the race doesn't run over it, so its deck is empty. Two tall towers carry the cables, which fan out to the far edge.
-const TOWERS = [-15, 15]
-const DECK = 37
-const FAR_EDGE = -8
-const NEAR_EDGE = 9
-const edge = (dy: number) => `M${onCrossing(-DECK).x} ${onCrossing(-DECK).y + dy}L${onCrossing(DECK).x} ${onCrossing(DECK).y + dy}`
+const TOWERS = [-12.5, 12.5]
+const DECK = 31 // half its length, measured east to west
+const ARCH = 8 // how far the middle of the deck rises
+const FAR_EDGE = -6.5
+const NEAR_EDGE = 7.5
+/** A point along the middle of the arched deck, by how far east of the bridge's middle it is. */
+const onDeck = (east: number) => {
+  const { x, y } = onCrossing(east)
+  return { x, y: y - ARCH * (1 - (east / DECK) ** 2) }
+}
+/** The deck's curve, moved up or down for its two edges. */
+const edge = (dy: number) => {
+  const [west, middle, east] = [onCrossing(-DECK), crossing, onCrossing(DECK)]
+  return `M${west.x} ${west.y + dy}Q${middle.x} ${middle.y - 2 * ARCH + dy} ${east.x} ${east.y + dy}`
+}
 const cables = TOWERS.flatMap((tower) =>
-  [7, 14, 21].flatMap((reach) =>
+  [6, 12, 18].flatMap((reach) =>
     [-1, 1]
       // Between the towers the cables meet in the middle; on the outside they reach further.
-      .filter((side) => reach <= 14 || side * tower > 0)
+      .filter((side) => reach <= 12 || side * tower > 0)
       .map((side) => {
-        const top = onCrossing(tower)
-        const foot = onCrossing(tower + side * reach)
-        return `M${top.x} ${top.y - 46 + reach * 0.4}L${foot.x} ${foot.y + FAR_EDGE}`
+        const top = onDeck(tower)
+        const foot = onDeck(tower + side * reach)
+        return `M${top.x} ${top.y - 37 + reach * 0.4}L${foot.x} ${foot.y + FAR_EDGE}`
       }),
   ),
 ).join('')
@@ -134,12 +144,12 @@ function River() {
 }
 
 function Bridge() {
-  const towers = TOWERS.map((tower) => onCrossing(tower))
+  const towers = TOWERS.map(onDeck)
   return (
     <g className="route__bridge">
-      <path strokeWidth={1.2} d={cables} />
-      <path strokeWidth={4} d={towers.map(({ x, y }) => `M${x} ${y - 48}V${y + FAR_EDGE}M${x} ${y + NEAR_EDGE}v9`).join('')} />
-      <path strokeWidth={2.5} d={edge(FAR_EDGE) + edge(NEAR_EDGE)} />
+      <path strokeWidth={1.1} d={cables} />
+      <path strokeWidth={3.5} d={towers.map(({ x, y }) => `M${x} ${y - 39}V${y + FAR_EDGE}M${x} ${y + NEAR_EDGE}v9`).join('')} />
+      <path strokeWidth={2.2} d={edge(FAR_EDGE) + edge(NEAR_EDGE)} />
     </g>
   )
 }

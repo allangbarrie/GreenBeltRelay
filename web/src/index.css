@@ -1635,7 +1635,7 @@ a.team--out {
 /* The roadway: the band's own colour, so the river stops at the bridge's edges. */
 .route__deck {
   stroke: var(--route-band);
-  stroke-width: 15;
+  stroke-width: 11;
 }
 
 .route text {
