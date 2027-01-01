@@ -9,7 +9,7 @@ import { crossing, FINISH, finishPoint, routeStarts, stagePaths, wholeRoute } fr
 export function RouteMap({ stages, states }: { stages: Schema<'StageDto'>[]; states: Map<number, StageState> }) {
   const ordered = [...stages].sort((a, b) => a.number - b.number)
   return (
-    <svg className="route" viewBox="-14 0 914 630" role="img" aria-label={describe(ordered, states)}>
+    <svg className="route" viewBox="-14 0 914 630" role="img" aria-label={`${describe(ordered, states)} A bridge marks the Dartford Crossing.`}>
       <path className="route__band" d={wholeRoute} />
       <path className="route__ahead" d={wholeRoute} />
       {ordered.map((stage, i) => states.get(stage.number) === 'done' && <path key={stage.id} className="route__run" d={stagePaths[i]} />)}
@@ -35,6 +35,27 @@ export function RouteMap({ stages, states }: { stages: Schema<'StageDto'>[]; sta
   )
 }
 
+/** The same loop in miniature: how far the race has got, the next start and the finish, without names or numbers. */
+export function MiniRouteMap({ stages, states }: { stages: Schema<'StageDto'>[]; states: Map<number, StageState> }) {
+  const ordered = [...stages].sort((a, b) => a.number - b.number)
+  const next = ordered.findIndex((s) => states.get(s.number) === 'next')
+  return (
+    <svg className="route route--mini" viewBox="120 40 660 560" role="img" aria-label={describe(ordered, states)}>
+      <path className="route__band" d={wholeRoute} />
+      <path className="route__ahead" d={wholeRoute} />
+      {ordered.map((stage, i) => states.get(stage.number) === 'done' && <path key={stage.id} className="route__run" d={stagePaths[i]} />)}
+      <g className="route__finish">
+        <circle cx={finishPoint.x} cy={finishPoint.y} r={24} />
+      </g>
+      {next >= 0 && (
+        <g className="route__stage route__stage--next">
+          <circle cx={routeStarts[next].x} cy={routeStarts[next].y} r={26} />
+        </g>
+      )}
+    </svg>
+  )
+}
+
 function describe(stages: Schema<'StageDto'>[], states: Map<number, StageState>): string {
   const done = stages.filter((s) => states.get(s.number) === 'done').length
   const next = stages.find((s) => states.get(s.number) === 'next')
@@ -42,7 +63,6 @@ function describe(stages: Schema<'StageDto'>[], states: Map<number, StageState>)
     `Map of the ${stages.length} stages in a loop around London, from ${stages[0].name} to the finish in ${FINISH}.`,
     done === 0 ? 'No results yet.' : done === stages.length ? 'Every stage has results.' : `${done} of ${stages.length} stages have results.`,
     next && `Stage ${next.number}, from ${next.name}, is next.`,
-    'A bridge marks the Dartford Crossing.',
   ]
     .filter(Boolean)
     .join(' ')

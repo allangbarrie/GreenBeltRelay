@@ -1,13 +1,15 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { useCurrentEvent, useLeaderboard } from '../api/queries'
-import { FollowingBadge } from '../components/FollowButton'
+import { useCurrentEvent, useLeaderboard, useStages } from '../api/queries'
 import { Movement } from '../components/Movement'
+import { MiniRouteMap } from '../components/RouteMap'
 import { ErrorMessage, Loading } from '../components/Status'
 import { useFavouriteTeam } from '../lib/favourite'
 import { penaltiesOf, plusSeconds } from '../lib/penalties'
 import { formatDuration, formatGap } from '../lib/time'
 import { ordinal } from '../lib/ordinal'
+import { stageStates } from '../lib/progress'
+import { FINISH, ROUTE_STAGES } from '../lib/route'
 
 /** Team standings after any stage. The stage is in the address (?after=4) so a link shows the same table. */
 export function LeaderboardPage() {
@@ -15,6 +17,7 @@ export function LeaderboardPage() {
   const [params, setParams] = useSearchParams()
   const after = params.get('after') ? Number(params.get('after')) : undefined
   const board = useLeaderboard(event.data?.id, after)
+  const stages = useStages(event.data?.id).data ?? []
   const [category, setCategory] = useState('')
   const favourite = useFavouriteTeam(event.data?.id)
 
@@ -30,21 +33,28 @@ export function LeaderboardPage() {
   // One category on its own: the gap that matters is to that category's leader, so "Behind" shows that instead of the
   // race leader's (and "Cat. behind" would only repeat it).
   const gapOf = (r: (typeof rows)[number]) => formatGap(category ? r.behindCategoryLeader : r.behindLeader)
-  const stageName = stagesWithResults.find((s) => s.number === afterStage)?.name
+  // The map and the sentence beside it show the race as it stood after the chosen stage.
+  const states = stageStates(stages, stagesWithResults.map((s) => s.number).filter((number) => number <= (afterStage ?? 0)))
+  const next = stages.find((s) => states.get(s.number) === 'next')
   const favouriteRow = favourite && rows.find((r) => r.teamId === favourite.id)
 
   return (
-    <>
-      <h1>Leaderboard</h1>
-      <p className="lede">
-        {event.data.name}
-        {afterStage !== null && (
-          <>
-            : after stage {afterStage}
-            {stageName && `, ${stageName}`}
-          </>
-        )}
-      </p>
+    <div className="board">
+      <div className="board__top">
+        <div>
+          <h1>Leaderboard</h1>
+          <p className="board__progress">
+            {afterStage === null
+              ? event.data.name
+              : next
+                ? `After stage ${afterStage} of ${stages.length}. Stage ${next.number} starts at ${next.name}; the finish is in ${FINISH}.`
+                : stages.length > 0
+                  ? `After all ${stages.length} stages, finishing in ${FINISH}.`
+                  : `After stage ${afterStage}.`}
+          </p>
+        </div>
+        {stages.length === ROUTE_STAGES && <MiniRouteMap stages={stages} states={states} />}
+      </div>
 
       {afterStage === null ? (
         <p>No results yet. Check back once the first stage is in.</p>
@@ -86,13 +96,13 @@ export function LeaderboardPage() {
           </div>
 
           <div className="table-wrap">
-            <table>
+            <table className="standings">
               <thead>
                 <tr>
                   <th scope="col" className="num">
                     Pos.
                   </th>
-                  <th scope="col">
+                  <th scope="col" className="hide-phone">
                     <span className="visually-hidden">Change since the stage before</span>
                   </th>
                   <th scope="col">Team</th>
@@ -122,11 +132,19 @@ export function LeaderboardPage() {
                     id={`team-${row.teamId}`}
                     className={[row.position === null && 'row--incomplete', row.teamId === favourite?.id && 'row--favourite'].filter(Boolean).join(' ') || undefined}
                   >
-                    <td className="num">{row.position ?? '—'}</td>
-                    <td>
+                    <td className="num">
+                      <span className={row.position === 1 ? 'place place--first' : 'place'}>{row.position ?? '—'}</span>
+                    </td>
+                    <td className="hide-phone">
                       <Movement now={row.position} before={row.previousPosition} />
                     </td>
                     <td className="wrap">
+                      {row.teamId === favourite?.id && (
+                        <span className="standings__star">
+                          <span aria-hidden="true">★</span>
+                          <span className="visually-hidden">Following</span>{' '}
+                        </span>
+                      )}
                       {/* A team no longer eligible for the team results keeps its place, its name in grey. */}
                       <Link
                         to={`/teams/${row.teamId}/results`}
@@ -136,11 +154,10 @@ export function LeaderboardPage() {
                         {row.team}
                         {row.notEligible && <span className="visually-hidden"> (no longer eligible)</span>}
                       </Link>
-                      {row.teamId === favourite?.id && <FollowingBadge />}
-                      {/* Phones: the category, and the place within it, under the name. */}
+                      {/* Phones: the category, the place within it and the change of position, under the name. */}
                       <span className="cell-sub">
                         {row.categoryPosition ? `${ordinal(row.categoryPosition)} ${row.teamCategory}` : row.teamCategory}
-                        {row.notEligible && ' · not eligible'}
+                        {row.notEligible && ', not eligible'} <Movement now={row.position} before={row.previousPosition} />
                       </span>
                     </td>
                     <td className="num">
@@ -150,7 +167,7 @@ export function LeaderboardPage() {
                           No time for stage {row.missingStages.join(', ')}
                         </span>
                       )}
-                      <span className="cell-sub">{gapOf(row)}</span>
+                      <span className="cell-sub">{gapOf(row) || (row.position && !row.notEligible && 'Leader')}</span>
                     </td>
                     <td className="num muted hide-phone">{gapOf(row)}</td>
                     <td className="group-start hide-phone">{row.teamCategory}</td>
@@ -171,6 +188,6 @@ export function LeaderboardPage() {
           </p>
         </>
       )}
-    </>
+    </div>
   )
 }
