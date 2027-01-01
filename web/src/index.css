@@ -852,6 +852,19 @@ td.wrap {
   grid-column: 1 / -1;
 }
 
+/* Side by side, the boxes line up only if nothing of varying height sits above them, so hints and errors go below. */
+.form--grid > .field > .field__hint,
+.form--grid > .field > .field__error {
+  order: 1;
+}
+
+/* A tick box beside them lines up with the boxes, not with the labels above. */
+@media (min-width: 48rem) {
+  .form--grid > .checkbox {
+    padding-top: 2.2rem;
+  }
+}
+
 .panel {
   background: var(--surface);
   border: 1px solid var(--border);
