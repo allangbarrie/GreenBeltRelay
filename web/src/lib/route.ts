@@ -34,8 +34,9 @@ const places: Place[] = [
   { lat: 51.695, lon: 0.195, label: ABOVE }, // Toot Hill
   { lat: 51.692, lon: 0.315 }, // Blackmore
   { lat: 51.6, lon: 0.325 }, // Thorndon Park
-  { lat: 51.56, lon: 0.27 }, // Cranham
-  { lat: 51.436, lon: 0.25 }, // Stone Lodge: a touch south of its true place, to leave room for the bridge
+  // These two are moved apart, east and west, so the bridge between them slopes and the race is seen to go over it.
+  { lat: 51.538, lon: 0.34 }, // Cranham
+  { lat: 51.445, lon: 0.179 }, // Stone Lodge
   { lat: 51.36, lon: 0.19 }, // Lullingstone Park
   { lat: 51.295, lon: 0.03 }, // Tatsfield
   { lat: 51.265, lon: -0.15, label: ABOVE }, // Merstham
@@ -81,6 +82,9 @@ function labelFor(point: Point, place: Place): Label {
 
 export const routeStarts = starts.map((point, i) => ({ ...point, label: labelFor(point, places[i]) }))
 
+/** Stage 14 crosses the Thames by the Dartford Crossing, drawn as a straight bridge between its two ends. */
+const CROSSING_STAGE = 13 // counting from 0
+
 const line: Point[] = [...starts, finishPoint]
 const at = (i: number) => line[Math.max(0, Math.min(line.length - 1, i))]
 const n = (value: number) => value.toFixed(1)
@@ -88,6 +92,7 @@ const n = (value: number) => value.toFixed(1)
 /** One stage's stretch of line, as an SVG curve from its start to the next stage's (a Catmull-Rom spline). */
 function curve(i: number): string {
   const [before, from, to, after] = [at(i - 1), at(i), at(i + 1), at(i + 2)]
+  if (i === CROSSING_STAGE) return `L${n(to.x)} ${n(to.y)}`
   // The last stage passes below Hampton Court rather than through it.
   if (i === starts.length - 1) return `C${n(from.x + 24)} ${n(from.y + 24)} ${n(to.x - 22)} ${n(to.y + 44)} ${n(to.x)} ${n(to.y)}`
   return (
@@ -101,5 +106,13 @@ export const stagePaths = starts.map((from, i) => `M${n(from.x)} ${n(from.y)}${c
 
 export const wholeRoute = `M${n(starts[0].x)} ${n(starts[0].y)}${starts.map((_, i) => curve(i)).join('')}`
 
-/** The Dartford Crossing, which stage 14 takes over the Thames: halfway between the starts of stages 14 and 15. */
-export const crossing: Point = { x: (starts[13].x + starts[14].x) / 2, y: 334 }
+const [north, south] = [starts[CROSSING_STAGE], starts[CROSSING_STAGE + 1]]
+
+/** The middle of the bridge: halfway between the starts of stages 14 and 15. */
+export const crossing: Point = { x: (north.x + south.x) / 2, y: (north.y + south.y) / 2 }
+
+/** A point on the stage's line across the bridge, by how far east of the middle it is. */
+export const onCrossing = (east: number): Point => ({
+  x: crossing.x + east,
+  y: crossing.y + (east * (north.y - south.y)) / (north.x - south.x),
+})

@@ -1,6 +1,6 @@
 import type { Schema } from '../api/client'
 import type { StageState } from '../lib/progress'
-import { crossing, FINISH, finishPoint, routeStarts, stagePaths, wholeRoute } from '../lib/route'
+import { crossing, FINISH, finishPoint, onCrossing, routeStarts, stagePaths, wholeRoute } from '../lib/route'
 
 /**
  * The stages in a loop around London, filling in as results arrive. One picture to a screen reader, described in a
@@ -11,6 +11,7 @@ export function RouteMap({ stages, states }: { stages: Schema<'StageDto'>[]; sta
   return (
     <svg className="route" viewBox="-14 0 914 630" role="img" aria-label={`${describe(ordered, states)} A bridge marks the Dartford Crossing.`}>
       <path className="route__band" d={wholeRoute} />
+      <River />
       <path className="route__ahead" d={wholeRoute} />
       {ordered.map((stage, i) => states.get(stage.number) === 'done' && <path key={stage.id} className="route__run" d={stagePaths[i]} />)}
       <Bridge />
@@ -84,29 +85,44 @@ function Finish() {
   )
 }
 
-// The Queen Elizabeth II Bridge at Dartford: two tall towers, cables fanning out to a gently arched deck, the Thames.
-const TOWERS = [-21, 21]
-const deckY = (x: number) => crossing.y + 5 * ((x - crossing.x) / 54) ** 2
+// The Queen Elizabeth II Bridge at Dartford, seen at an angle: the race runs along its deck, between the two edges, with
+// the Thames beneath. Two tall towers carry the cables, which fan out to the far edge.
+const TOWERS = [-15, 15]
+const DECK = 37
+const FAR_EDGE = -8
+const NEAR_EDGE = 9
+const edge = (dy: number) => `M${onCrossing(-DECK).x} ${onCrossing(-DECK).y + dy}L${onCrossing(DECK).x} ${onCrossing(DECK).y + dy}`
 const cables = TOWERS.flatMap((tower) =>
-  [7, 14, 21, 28].flatMap((reach) =>
+  [7, 14, 21].flatMap((reach) =>
     [-1, 1]
       // Between the towers the cables meet in the middle; on the outside they reach further.
-      .filter((side) => reach <= 21 || side * tower > 0)
+      .filter((side) => reach <= 14 || side * tower > 0)
       .map((side) => {
-        const foot = crossing.x + tower + side * reach
-        return `M${crossing.x + tower} ${crossing.y - 36 + reach * 0.35}L${foot} ${deckY(foot)}`
+        const top = onCrossing(tower)
+        const foot = onCrossing(tower + side * reach)
+        return `M${top.x} ${top.y - 46 + reach * 0.4}L${foot.x} ${foot.y + FAR_EDGE}`
       }),
   ),
 ).join('')
 
-function Bridge() {
+/** The Thames, and the bridge's roadway over it. Drawn under the route, so the race crosses on top. */
+function River() {
   const { x, y } = crossing
   return (
+    <>
+      <path className="route__river" d={`M${x - 100} ${y - 16}C${x - 65} ${y - 34} ${x - 40} ${y - 4} ${x} ${y}S${x + 65} ${y + 14} ${x + 100} ${y - 4}`} />
+      <path className="route__deck" d={edge(0)} />
+    </>
+  )
+}
+
+function Bridge() {
+  const towers = TOWERS.map((tower) => onCrossing(tower))
+  return (
     <g className="route__bridge">
-      <path strokeWidth={1.3} d={cables} />
-      <path strokeWidth={4} d={TOWERS.map((tower) => `M${x + tower} ${y - 38}V${y + 14}`).join('')} />
-      <path strokeWidth={4} d={`M${x - 54} ${y + 5}Q${x} ${y - 5} ${x + 54} ${y + 5}`} />
-      <path className="route__water" strokeWidth={2} d={`M${x - 52} ${y + 16}q6.5 -5 13 0${'t13 0'.repeat(7)}`} />
+      <path strokeWidth={1.2} d={cables} />
+      <path strokeWidth={4} d={towers.map(({ x, y }) => `M${x} ${y - 48}V${y + FAR_EDGE}M${x} ${y + NEAR_EDGE}v9`).join('')} />
+      <path strokeWidth={2.5} d={edge(FAR_EDGE) + edge(NEAR_EDGE)} />
     </g>
   )
 }

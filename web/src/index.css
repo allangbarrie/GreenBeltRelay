@@ -31,6 +31,7 @@
   --on-green: #fff; /* text on --green */
   --on-accent: #1d2621; /* text on --accent */
   --route-band: #d9e5c0; /* the map's green belt */
+  --river: #a5cbdc; /* the map's Thames */
   --page-width: 70rem; /* the header and the page line up */
   --radius: 10px;
   --shadow: 0 1px 2px rgb(40 35 20 / 6%), 0 2px 8px rgb(40 35 20 / 5%);
@@ -69,6 +70,7 @@
     --on-green: #0f1512;
     --on-accent: #0f1512;
     --route-band: #1f3a2b;
+    --river: #2c5d78;
     --shadow: 0 1px 2px rgb(0 0 0 / 30%);
   }
 }
@@ -1625,8 +1627,15 @@ a.team--out {
   stroke: var(--text);
 }
 
-.route__water {
-  stroke: var(--muted);
+.route__river {
+  stroke: var(--river);
+  stroke-width: 22;
+}
+
+/* The roadway: the band's own colour, so the river stops at the bridge's edges. */
+.route__deck {
+  stroke: var(--route-band);
+  stroke-width: 15;
 }
 
 .route text {
