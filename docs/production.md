@@ -28,7 +28,7 @@ Caching: `index.html` is sent with `Cache-Control: no-cache`, so browsers always
 
 ## Settings
 
-The deploy script sets all of these; this table says what each is for. App Service "Environment variables" become
+The deploy script sets all of these except `App__HideFromSearchEngines`; this table says what each is for. App Service "Environment variables" become
 .NET configuration. A double underscore stands for the `:` in a setting
 name, so `Email__SenderAddress` is `Email:SenderAddress`. Secrets go here (or in Key Vault), never in the repository.
 
@@ -37,6 +37,7 @@ name, so `Email__SenderAddress` is `Email:SenderAddress`. Secrets go here (or in
 | `ConnectionStrings__GreenBelt` | `Server=tcp:greenbeltrelay-sql.database.windows.net,1433;Database=greenbelt;Authentication=Active Directory Managed Identity;Encrypt=True` | The Azure SQL database. `Active Directory Managed Identity` signs in as the App Service's own identity, so the connection string holds no password. |
 | `Database__MigrateOnStartup` | `true` | Brings the database up to date when the app starts (below). |
 | `App__PublicUrl` | the site's `https://…azurewebsites.net` address | The site's address, for links in emails. |
+| `App__HideFromSearchEngines` | `false` | Whether search engines are asked not to list the site ("Search engines" below). |
 | `Bootstrap__AdminEmail` | an organiser's address | Creates the first administrator in a new database (below). |
 | `Email__ConnectionString` | from the Communication Services resource's "Keys" | Sends account emails. **Secret.** |
 | `Email__SenderAddress` | `DoNotReply@<id>.azurecomm.net` | The address emails come from (the resource's email domain). |
@@ -86,6 +87,13 @@ out who has one.
 Sign-in cookies, password links and emailed codes are encrypted with keys that ASP.NET Core makes and rotates
 itself. They're kept in the database (the `DataProtectionKeys` table), so they survive restarts, new releases and
 scaling between plans (F1 and B1), and every copy of the app uses the same keys.
+
+### Search engines
+
+The site currently asks search engines not to list it (`App:HideFromSearchEngines` is `true` in `appsettings.json`),
+because it can hold a test event. It's only a request: anyone with the link can still open the site. To let the site
+be found before a real event, change that to `false` in a pull request. Setting `App__HideFromSearchEngines` in Azure
+works too, but the next run of the deploy script removes it. Search engines can take days or weeks to notice.
 
 ## The Azure resources
 
