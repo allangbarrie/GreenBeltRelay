@@ -16,7 +16,7 @@ public class Stage
     /// <summary>Position in the relay, 1-22. Stored as a number rather than the old "Stage 2" text.</summary>
     public int Number { get; set; }
 
-    /// <summary>Finish location, e.g. "Staines".</summary>
+    /// <summary>Where the stage starts, e.g. "Staines". It ends where the next one starts; the last ends in Bushy Park.</summary>
     public required string Name { get; set; }
 
     /// <summary>Which day the stage is run. Each runner runs one stage per day, and early starts are flagged per day.</summary>

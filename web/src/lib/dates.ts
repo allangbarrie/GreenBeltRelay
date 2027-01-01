@@ -20,3 +20,17 @@ const dayMonth = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'shor
 export function formatDayMonth(isoMoment: string) {
   return dayMonth.format(new Date(isoMoment))
 }
+
+const utcPart = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { ...options, timeZone: 'UTC' })
+const weekdayDay = utcPart({ weekday: 'long', day: 'numeric' })
+const weekdayDayMonth = utcPart({ weekday: 'long', day: 'numeric', month: 'long' })
+
+/** "Saturday 15 and Sunday 16 May" from the first day, "2027-05-15". The month is given twice only if it changes. */
+export function formatWeekend(isoDate: string) {
+  const first = new Date(`${isoDate}T00:00:00Z`)
+  const second = new Date(first)
+  second.setUTCDate(second.getUTCDate() + 1)
+  const start = (first.getUTCMonth() === second.getUTCMonth() ? weekdayDay : weekdayDayMonth).format(first)
+  // Some browsers put a comma after the weekday.
+  return `${start} and ${weekdayDayMonth.format(second)}`.replaceAll(',', '')
+}

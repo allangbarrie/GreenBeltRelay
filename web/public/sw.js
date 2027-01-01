@@ -14,7 +14,7 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
       const shell = await caches.open(SHELL)
-      await shell.addAll(['/manifest.webmanifest', '/brand/logo-landscape-reverse.webp', '/brand/logo-compact-colour.webp', '/brand/logo-compact-reverse.webp', '/brand/icon-192.png'])
+      await shell.addAll(['/manifest.webmanifest', '/brand/logo-compact-lime.webp', '/brand/icon-192.png'])
       // The first visit fetched the page's scripts before this worker existed, so fetch them again into the cache.
       await saveIndex(await fetch('/', { cache: 'no-cache' }))
     })(),

@@ -224,7 +224,7 @@ function StageTable({ eventId, stages }: { eventId: number; stages: Schema<'Stag
             <th scope="col" className="num">
               Stage
             </th>
-            <th scope="col">Finish</th>
+            <th scope="col">Start</th>
             <th scope="col">Day</th>
             <th scope="col" className="num">
               Cutoff

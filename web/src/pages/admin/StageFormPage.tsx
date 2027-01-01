@@ -76,8 +76,8 @@ function StageForm({ eventId, stage, nextNumber }: { eventId: number; stage?: Sc
           error={errors.number}
         />
         <TextField
-          label="Finish"
-          hint="Where the stage ends, e.g. a village or landmark"
+          label="Start"
+          hint="Where the stage starts, e.g. a village or landmark"
           value={name}
           onChange={(e) => setName(e.target.value)}
           error={errors.name}
