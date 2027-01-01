@@ -66,10 +66,9 @@ function Day({ day, stages, states }: { day: string; stages: Schema<'StageDto'>[
   if (stages.length === 0) return null
   return (
     <section aria-labelledby={`${day}-heading`}>
-      <div className="day__heading">
-        <h2 id={`${day}-heading`}>{day}</h2>
-        <span aria-hidden="true">Cutoff</span>
-      </div>
+      <h2 id={`${day}-heading`} className="day__heading">
+        {day}
+      </h2>
       <ol className="stage-list">
         {stages.map((stage) => {
           const state = states.get(stage.number) ?? 'todo'
@@ -88,11 +87,7 @@ function Day({ day, stages, states }: { day: string; stages: Schema<'StageDto'>[
                     </span>
                   )}
                 </span>{' '}
-                <span className="stage-row__status">{state === 'done' ? 'Results in' : state === 'next' && 'Next up'}</span>{' '}
-                <span className="stage-row__cutoff">
-                  <span className="visually-hidden">cutoff</span>{' '}
-                  {formatDuration(stage.cutoff)}
-                </span>
+                <span className="stage-row__status">{state === 'done' ? 'Results in' : state === 'next' && 'Next up'}</span>
               </Link>
             </li>
           )
