@@ -1,4 +1,4 @@
-/* The home page's typeface. One variable font file covers every weight; Latin only, and bundled like the others. */
+/* The typeface of the home page and the leaderboard. One variable font file covers every weight; Latin only, and bundled like the others. */
 @font-face {
   font-family: 'Overpass Variable';
   src: url('@fontsource-variable/overpass/files/overpass-latin-wght-normal.woff2') format('woff2-variations');
@@ -1675,5 +1675,190 @@ a.team--out {
 @media (max-width: 40rem) {
   .route__name {
     display: none;
+  }
+}
+
+/* ---- Leaderboard: the standings, with a small map of how far the race has got ---- */
+
+/* The home page's typeface throughout, including the times and column headings. */
+.board {
+  --font-body: 'Overpass Variable', system-ui, sans-serif;
+  --font-display: var(--font-body);
+  font-family: var(--font-body);
+}
+
+.board__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+}
+
+.board h1 {
+  font-size: clamp(2rem, 5vw, 2.9rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.board__progress {
+  margin: 0.5rem 0 0;
+  font-size: 1.05rem;
+  line-height: 1.4;
+  max-width: 38rem;
+  text-wrap: balance;
+}
+
+.route--mini {
+  flex: none;
+  width: clamp(7.3rem, 20vw, 12rem);
+}
+
+.route--mini .route__run {
+  stroke-width: 12;
+}
+
+.route--mini .route__ahead {
+  stroke-width: 5;
+  stroke-dasharray: 4 14;
+}
+
+.route--mini .route__stage circle,
+.route--mini .route__finish circle {
+  stroke-width: 6;
+}
+
+.board .toolbar label {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.9rem;
+}
+
+.board .toolbar {
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.board .toolbar select {
+  min-width: 11rem;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0 0.7rem;
+  border: 2px solid var(--green);
+  border-radius: 22px;
+  font-size: 1rem;
+}
+
+.board .toolbar .button {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  border-radius: 22px;
+  font-size: 0.95rem;
+}
+
+/* The rows sit straight on the page, divided by lines, rather than in a card. */
+.board .table-wrap {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.standings {
+  font-size: 1rem;
+}
+
+.standings th {
+  background: none;
+  border-bottom: 3px solid var(--green);
+  font-size: 0.9rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.standings td {
+  height: 3.1rem;
+}
+
+.standings tbody tr + tr td {
+  border-top-color: var(--border);
+}
+
+.standings .num {
+  font-size: 1em;
+}
+
+.standings th.num {
+  font-size: 0.9rem;
+}
+
+/* Position sits at the left edge, in line with the page. */
+.standings th:first-child,
+.standings td:first-child {
+  width: 3.2rem;
+  padding-left: 0.4rem;
+  text-align: left;
+}
+
+.place {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.1rem;
+  height: 2.1rem;
+  border: 2px solid var(--green);
+  border-radius: 1.05rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.place--first {
+  background: var(--green);
+  color: var(--on-green);
+}
+
+.row--incomplete .place {
+  border-color: var(--muted);
+  color: var(--muted);
+}
+
+.standings .team-link {
+  font-weight: 700;
+}
+
+.standings .team-link:not(.team--out) {
+  color: inherit;
+}
+
+.standings tbody td:nth-child(4) {
+  font-weight: 700;
+}
+
+.board .row--favourite td:first-child {
+  box-shadow: none;
+}
+
+@media (max-width: 56rem) {
+  .standings td {
+    height: 4rem;
+  }
+
+  .standings .cell-sub {
+    font-size: 0.88rem;
+  }
+}
+
+@media (max-width: 40rem) {
+  .board .toolbar label {
+    flex: 1 1 9rem;
+    min-width: 0;
+  }
+
+  .board .toolbar select {
+    width: 100%;
+    min-width: 0;
   }
 }
