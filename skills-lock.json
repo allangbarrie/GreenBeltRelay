@@ -1,0 +1,21 @@
+{
+  "skills": {
+    "accessibility": {
+      "commit": "afa8da942115f2961fdbfa80807ea0b232ff6c00",
+      "computedHash": "c668809f5df57feb87cc06f1bc37fb340d1d92e26bacb6edbeab9258d22e76a5",
+      "installMode": "copy",
+      "skillPath": "skills/accessibility/SKILL.md",
+      "source": "addyosmani/web-quality-skills",
+      "sourceType": "github"
+    },
+    "optimizing-ef-core-queries": {
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "computedHash": "a2b00ae9fb490c274cd8fc32e76a701a7702a973892a537c2a4bbb451fcd2d9d",
+      "installMode": "copy",
+      "skillPath": "plugins/dotnet-data/skills/optimizing-ef-core-queries/SKILL.md",
+      "source": "dotnet/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
