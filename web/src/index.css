@@ -1507,26 +1507,16 @@ a.team--out {
   gap: 2rem 3.75rem;
 }
 
-.day__heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  padding-bottom: 0.4rem;
-  border-bottom: 3px solid var(--green);
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-
-.home .day__heading h2 {
+.home .day__heading {
   margin: 0;
-  padding: 0;
+  padding: 0 0 0.4rem;
   border: 0;
+  border-bottom: 3px solid var(--green);
   font-family: inherit;
   font-size: 1.55rem;
   font-weight: 800;
   text-transform: none;
   letter-spacing: 0;
-  color: var(--text);
 }
 
 .stage-list {
@@ -1537,7 +1527,7 @@ a.team--out {
 
 .stage-row {
   display: grid;
-  grid-template-columns: 2.15rem minmax(0, 1fr) auto 3.9rem;
+  grid-template-columns: 2.15rem minmax(0, 1fr) auto;
   gap: 0.8rem;
   align-items: center;
   min-height: 49px;
@@ -1588,11 +1578,6 @@ a.team--out {
 .stage-row__status {
   color: var(--muted);
   font-size: 0.9rem;
-}
-
-.stage-row__cutoff {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
 }
 
 .route {

@@ -52,7 +52,7 @@ describe('HomePage', () => {
 
   it('links each stage to its results, showing which are in and which is next', () => {
     setup()
-    expect(stageLink(/^Stage 1 Place 1 Results in cutoff 1:30:00$/)).toHaveAttribute('href', '/stages/101')
+    expect(stageLink(/^Stage 1 Place 1 Results in$/)).toHaveAttribute('href', '/stages/101')
     expect(stageLink(/^Stage 15 Place 15 Next up/)).toHaveClass('stage-row--next')
     expect(stageLink(/^Stage 16 Place 16/)).not.toHaveTextContent(/Results in|Next up/)
     expect(within(screen.getByRole('region', { name: 'Saturday' })).getAllByRole('link')).toHaveLength(11)
