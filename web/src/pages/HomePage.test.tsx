@@ -69,7 +69,7 @@ describe('HomePage', () => {
     setup()
     const davyDown = () => screen.getByText('Davy Down').closest('g')
     expect(davyDown()).toHaveClass('route__stage--done')
-    expect(davyDown()).toHaveTextContent(/^Davy Down$/) // no number
+    expect(davyDown()).toHaveTextContent(/^EndDavy Down$/) // "End" in the circle, not a number
     expect(screen.getByRole('img', { name: /Stage 14 ends at Davy Down, and stage 15 starts on the other side/ })).toBeInTheDocument()
     cleanup()
 

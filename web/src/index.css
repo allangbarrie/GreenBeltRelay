@@ -1652,6 +1652,10 @@ a.team--out {
   font-weight: 700;
 }
 
+.route__number--end {
+  font-size: 11px;
+}
+
 .route__stage circle {
   fill: var(--surface);
   stroke: var(--muted);

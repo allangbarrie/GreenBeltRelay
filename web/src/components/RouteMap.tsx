@@ -73,12 +73,15 @@ function describe(stages: Schema<'StageDto'>[], states: Map<number, StageState>)
     .join(' ')
 }
 
-/** Davy Down, where stage 14 ends: a circle like the stages' own, without a number. */
+/** Davy Down, where stage 14 ends: a circle like the stages' own, with "End" in place of a number. */
 function CrossingEnd({ done }: { done: boolean }) {
   const { x, y } = crossingEnd
   return (
     <g className={`route__stage route__stage--${done ? 'done' : 'todo'}`}>
       <circle cx={x} cy={y} r={14} />
+      <text className="route__number route__number--end" x={x} y={y + 4} textAnchor="middle">
+        End
+      </text>
       <text className="route__name" x={x + 38} y={y + 6}>
         {CROSSING_END}
       </text>
