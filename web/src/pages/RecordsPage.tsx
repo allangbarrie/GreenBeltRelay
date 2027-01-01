@@ -57,7 +57,7 @@ export function RecordsPage() {
                 <th scope="col" className="num">
                   Stage
                 </th>
-                <th scope="col">Finish</th>
+                <th scope="col">Start</th>
                 <th scope="col" className="num">
                   Time
                 </th>

@@ -89,7 +89,7 @@ export function TeamResultsPage() {
                   </th>
                   <th scope="col">Runner</th>
                   <th scope="col" className="hide-phone">
-                    Finish
+                    Start
                   </th>
                   <th scope="col" className="num">
                     Time
