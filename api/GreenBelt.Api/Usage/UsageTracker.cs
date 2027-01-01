@@ -201,6 +201,9 @@ public sealed class UsageFlusher(UsageTracker tracker, IServiceScopeFactory scop
 {
     static readonly TimeSpan Interval = TimeSpan.FromMinutes(1);
 
+    readonly Lock _stopLock = new();
+    Task? _stopping;
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         using var timer = new PeriodicTimer(Interval);
@@ -217,7 +220,17 @@ public sealed class UsageFlusher(UsageTracker tracker, IServiceScopeFactory scop
         }
     }
 
-    public override async Task StopAsync(CancellationToken cancellationToken)
+    // The app can be asked to stop twice at once: in the tests, by both app.Run() and WebApplicationFactory. Whichever
+    // finishes first disposes the services the other would save with, so both share one stop and one final save.
+    public override Task StopAsync(CancellationToken cancellationToken)
+    {
+        lock (_stopLock)
+        {
+            return _stopping ??= StopOnceAsync(cancellationToken);
+        }
+    }
+
+    async Task StopOnceAsync(CancellationToken cancellationToken)
     {
         await base.StopAsync(cancellationToken);
         await SaveAsync(cancellationToken); // the last minute's counts
