@@ -5,6 +5,7 @@ using GreenBelt.Api.Hosting;
 using GreenBelt.Api.Auth;
 using GreenBelt.Data;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Configuration;
@@ -64,6 +65,28 @@ public class HostingTests(ApiFactory factory)
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.DoesNotContain(ApiFactory.IndexMarker, await response.Content.ReadAsStringAsync());
+    }
+
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/leaderboard")]
+    [InlineData("/assets/index-abc123.js")]
+    [InlineData("/api/events")]
+    [InlineData("/api/no-such-thing")]
+    public async Task Search_engines_are_asked_not_to_list_the_site(string path)
+    {
+        var response = await factory.CreateClient().GetAsync(path);
+        Assert.Equal("noindex", Assert.Single(response.Headers.GetValues(SearchEngines.Header)));
+    }
+
+    [Fact]
+    public async Task Search_engines_may_list_the_site_when_the_setting_is_off()
+    {
+        using var listed = factory.WithWebHostBuilder(host => host.UseSetting(SearchEngines.Setting, "false"));
+        var response = await listed.CreateClient().GetAsync("/");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.False(response.Headers.Contains(SearchEngines.Header));
     }
 
     [Fact]

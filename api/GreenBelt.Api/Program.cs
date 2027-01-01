@@ -72,6 +72,9 @@ var app = builder.Build();
 
 // ---- HTTP pipeline ----
 
+// First, so that it covers the page, the API and errors alike. See Hosting/SearchEngines.cs.
+app.UseSearchEngineSetting();
+
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
